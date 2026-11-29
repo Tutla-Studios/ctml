@@ -111,8 +111,13 @@ public record Length(float value, Unit unit) {
     }
 
     private static Float number(String value){
+        return decimal(value.strip());
+    }
+
+    /** A number as written, or null where it is not one. */
+    static Float decimal(String value){
         try {
-            return Float.parseFloat(value.strip());
+            return Float.parseFloat(value);
         } catch (NumberFormatException e) {
             return null;
         }

@@ -787,7 +787,7 @@ public final class TailwindParser {
         return (style, value) -> {
             String raw = unwrap(value);
             if (raw.endsWith("deg")) raw = raw.substring(0, raw.length() - 3);
-            Float degrees = decimal(raw);
+            Float degrees = Length.decimal(raw);
             if (degrees != null) kind(style, key, kind, degrees);
             else refuse(key.cssName);
         };
@@ -827,7 +827,7 @@ public final class TailwindParser {
     private static Float position(String value){
         String raw = unwrap(value);
         if (!raw.endsWith("%")) return null;
-        Float percent = decimal(raw.substring(0, raw.length() - 1));
+        Float percent = Length.decimal(raw.substring(0, raw.length() - 1));
         return percent == null ? null : percent / 100.0f;
     }
 
@@ -937,7 +937,7 @@ public final class TailwindParser {
         if (value.startsWith("[") && value.endsWith("]")) return Length.parse(value.substring(1, value.length() - 1));
         if (value.indexOf('/') > 0 || value.equals("min") || value.equals("max") || value.equals("fit")) return Length.parse(value);
 
-        Float units = decimal(value);
+        Float units = Length.decimal(value);
         return units == null ? null : Length.px(units * SPACING_UNIT); // the scale is in units, not pixels
     }
 
@@ -948,17 +948,9 @@ public final class TailwindParser {
     }
 
     private static Integer number(String value){
-        Float parsed = decimal(value.startsWith("[") && value.endsWith("]")
+        Float parsed = Length.decimal(value.startsWith("[") && value.endsWith("]")
                 ? value.substring(1, value.length() - 1)
                 : value);
         return parsed == null ? null : Math.round(parsed);
-    }
-
-    private static Float decimal(String value){
-        try {
-            return Float.parseFloat(value);
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 }

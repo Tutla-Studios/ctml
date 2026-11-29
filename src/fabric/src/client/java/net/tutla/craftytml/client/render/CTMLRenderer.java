@@ -18,6 +18,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import static net.tutla.craftytml.client.render.CTMLLayout.BORDER_COLORS;
+import static net.tutla.craftytml.client.render.CTMLLayout.BORDER_STYLES;
+import static net.tutla.craftytml.client.render.CTMLLayout.borderWidth;
+import static net.tutla.craftytml.client.render.CTMLLayout.fade;
+
 /**
  * Lays a tree out into boxes and draws them. The two halves are public and separate on purpose: a
  * host with a gui of its own can call {@link #layout} to get the boxes, do what it likes with them,
@@ -41,9 +46,6 @@ public class CTMLRenderer {
     /** The four sides, in the order every border array is written in. */
     private static final int TOP = 0, RIGHT = 1, BOTTOM = 2, LEFT = 3;
 
-    private static final ElementStyle.Key<Integer>[] BORDER_WIDTHS = widths();
-    private static final ElementStyle.Key<Integer>[] BORDER_COLORS = colors();
-    private static final ElementStyle.Key<ElementStyle.BorderStyle>[] BORDER_STYLES = styles();
 
     /** Where a clip reaches on an axis that is not clipped at all, which is anywhere the screen goes. */
     private static final int UNBOUNDED = 1 << 20;
@@ -810,10 +812,10 @@ public class CTMLRenderer {
         boolean any = false;
 
         for (int side = 0; side < 4; side++) {
-            kinds[side] = style.get(BORDER_STYLES[side], ElementStyle.BorderStyle.SOLID);
+            kinds[side] = style.get(BORDER_STYLES.get(side), ElementStyle.BorderStyle.SOLID);
             widths[side] = borderWidth(style, side);
             // css starts a border off at the colour of the text, which is what currentColor means
-            colors[side] = fade(style.get(BORDER_COLORS[side],
+            colors[side] = fade(style.get(BORDER_COLORS.get(side),
                     style.get(ElementStyle.COLOR, DEFAULT_BORDER_COLOR)), alpha);
             any |= widths[side] > 0 && (colors[side] >>> 24) != 0;
         }
@@ -839,10 +841,6 @@ public class CTMLRenderer {
             doubled |= twice;
         }
         if (doubled) ring(graphics, box, radius, outer, thick, colors, kinds);
-    }
-
-    private static int borderWidth(ElementStyle style, int side){
-        return CTMLLayout.borderWidth(style, BORDER_WIDTHS[side], BORDER_STYLES[side]);
     }
 
     /**
@@ -1058,31 +1056,5 @@ public class CTMLRenderer {
 
             advance += glyphWidth * scale + line.spacing();
         }
-    }
-
-    static int fade(int color, float alpha){
-        if (alpha >= 1.0f) return color;
-        int faded = Math.round(((color >>> 24) & 0xFF) * alpha);
-        return (color & 0x00FFFFFF) | (faded << 24);
-    }
-
-    // ---- the border keys, in side order ----
-
-    @SuppressWarnings("unchecked")
-    private static ElementStyle.Key<Integer>[] widths(){
-        return new ElementStyle.Key[]{ ElementStyle.BORDER_TOP_WIDTH, ElementStyle.BORDER_RIGHT_WIDTH,
-                ElementStyle.BORDER_BOTTOM_WIDTH, ElementStyle.BORDER_LEFT_WIDTH };
-    }
-
-    @SuppressWarnings("unchecked")
-    private static ElementStyle.Key<Integer>[] colors(){
-        return new ElementStyle.Key[]{ ElementStyle.BORDER_TOP_COLOR, ElementStyle.BORDER_RIGHT_COLOR,
-                ElementStyle.BORDER_BOTTOM_COLOR, ElementStyle.BORDER_LEFT_COLOR };
-    }
-
-    @SuppressWarnings("unchecked")
-    private static ElementStyle.Key<ElementStyle.BorderStyle>[] styles(){
-        return new ElementStyle.Key[]{ ElementStyle.BORDER_TOP_STYLE, ElementStyle.BORDER_RIGHT_STYLE,
-                ElementStyle.BORDER_BOTTOM_STYLE, ElementStyle.BORDER_LEFT_STYLE };
     }
 }

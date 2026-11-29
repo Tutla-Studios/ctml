@@ -36,6 +36,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import static net.tutla.craftytml.client.render.CTMLLayout.BORDER_COLORS;
+import static net.tutla.craftytml.client.render.CTMLLayout.borderWidth;
+import static net.tutla.craftytml.client.render.CTMLLayout.fade;
+
 /**
  * A ctml tree drawn into the world out of text displays: laid out against {@link GlyphMetrics}, and every
  * box that paints something turned into a flat display on one plane. A surface knows where it is, which way
@@ -87,18 +91,6 @@ public final class CTMLSurface {
     private static final int DEFAULT_TEXT_COLOR = 0xFFFFFFFF;
     private static final int DEFAULT_BORDER_COLOR = 0xFFFFFFFF;
     private static final int TOP = 0, RIGHT = 1, BOTTOM = 2, LEFT = 3;
-    @SuppressWarnings("unchecked")
-    private static final ElementStyle.Key<Integer>[] BORDER_WIDTHS = new ElementStyle.Key[]{
-            ElementStyle.BORDER_TOP_WIDTH, ElementStyle.BORDER_RIGHT_WIDTH,
-            ElementStyle.BORDER_BOTTOM_WIDTH, ElementStyle.BORDER_LEFT_WIDTH };
-    @SuppressWarnings("unchecked")
-    private static final ElementStyle.Key<Integer>[] BORDER_COLORS = new ElementStyle.Key[]{
-            ElementStyle.BORDER_TOP_COLOR, ElementStyle.BORDER_RIGHT_COLOR,
-            ElementStyle.BORDER_BOTTOM_COLOR, ElementStyle.BORDER_LEFT_COLOR };
-    @SuppressWarnings("unchecked")
-    private static final ElementStyle.Key<ElementStyle.BorderStyle>[] BORDER_STYLES = new ElementStyle.Key[]{
-            ElementStyle.BORDER_TOP_STYLE, ElementStyle.BORDER_RIGHT_STYLE,
-            ElementStyle.BORDER_BOTTOM_STYLE, ElementStyle.BORDER_LEFT_STYLE };
 
     /** What a control's own marks are drawn in, the same as on a client. */
     private static final int THUMB = 4;
@@ -575,7 +567,7 @@ public final class CTMLSurface {
         for (int side = 0; side < 4; side++) {
             widths[side] = borderWidth(style, side);
             // a border starts off the colour of the text, which is what css's currentColor is
-            colors[side] = fade(style.get(BORDER_COLORS[side],
+            colors[side] = fade(style.get(BORDER_COLORS.get(side),
                     style.get(ElementStyle.COLOR, DEFAULT_BORDER_COLOR)), alpha);
         }
         int x = box.x(), y = box.y(), w = box.width(), h = box.height();
@@ -757,10 +749,6 @@ public final class CTMLSurface {
                 Math.min(own[2], clip[2]), Math.min(own[3], clip[3]) };
     }
 
-    private static int borderWidth(ElementStyle style, int side){
-        return CTMLLayout.borderWidth(style, BORDER_WIDTHS[side], BORDER_STYLES[side]);
-    }
-
     /**
      * A line with a text gradient, every glyph given the colour the ramp has under its middle. The ramp is
      * measured across the whole content box, the way a client draws it, so every line of a block agrees.
@@ -796,12 +784,6 @@ public final class CTMLSurface {
         if (style.get(ElementStyle.UNDERLINE, false)) out.append("§n");
         if (style.get(ElementStyle.STRIKETHROUGH, false)) out.append("§m");
         return out.toString();
-    }
-
-    private static int fade(int color, float alpha){
-        if (alpha >= 1.0f) return color;
-        int faded = Math.round(((color >>> 24) & 0xFF) * alpha);
-        return (color & 0x00FFFFFF) | (faded << 24);
     }
 
     // ---- entities ------------------------------------------------------------------------------------

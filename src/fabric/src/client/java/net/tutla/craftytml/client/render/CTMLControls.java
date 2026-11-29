@@ -60,7 +60,7 @@ public final class CTMLControls {
         if (!(box.element().getElement() instanceof FormControl control)) return;
 
         float faded = control.isDisabled() ? alpha * 0.5f : alpha;
-        int color = CTMLRenderer.fade(box.style().get(ElementStyle.COLOR, TEXT_COLOR), faded);
+        int color = CTMLLayout.fade(box.style().get(ElementStyle.COLOR, TEXT_COLOR), faded);
 
         if (control instanceof Select) {
             int middle = box.right() - 8;
@@ -88,13 +88,13 @@ public final class CTMLControls {
                     CTMLPickers.checker(graphics, box.contentX(), box.contentY(), box.contentWidth(), box.contentHeight());
                 }
                 graphics.fill(box.contentX(), box.contentY(), box.contentRight(), box.contentBottom(),
-                        CTMLRenderer.fade(input.argb(), faded));
+                        CTMLLayout.fade(input.argb(), faded));
             }
             case DATE -> {
                 int left = box.right() - 12;
                 int top = box.y() + box.height() / 2 - 4;
                 graphics.fill(left, top, left + 9, top + 9, color);
-                graphics.fill(left + 1, top + 3, left + 8, top + 8, CTMLRenderer.fade(0xFF111827, faded));
+                graphics.fill(left + 1, top + 3, left + 8, top + 8, CTMLLayout.fade(0xFF111827, faded));
                 graphics.fill(left + 2, top + 4, left + 3, top + 5, color);
                 graphics.fill(left + 4, top + 4, left + 5, top + 5, color);
                 graphics.fill(left + 6, top + 4, left + 7, top + 5, color);
@@ -103,7 +103,7 @@ public final class CTMLControls {
             }
             case RANGE -> {
                 int middle = box.y() + box.height() / 2;
-                graphics.fill(box.x(), middle - 1, box.right(), middle + 1, CTMLRenderer.fade(TRACK, faded));
+                graphics.fill(box.x(), middle - 1, box.right(), middle + 1, CTMLLayout.fade(TRACK, faded));
                 int reach = Math.max(0, box.width() - THUMB);
                 int left = box.x() + Math.round(input.share() * reach);
                 graphics.fill(left, box.y(), left + THUMB, box.bottom(), color);
@@ -125,7 +125,7 @@ public final class CTMLControls {
         String value = control.value();
         int from = control.selectionStart();
         int to = control.selectionEnd();
-        int color = CTMLRenderer.fade(box.style().get(ElementStyle.SELECTION_COLOR, SELECTION), alpha);
+        int color = CTMLLayout.fade(box.style().get(ElementStyle.SELECTION_COLOR, SELECTION), alpha);
 
         int start = 0;
         for (int row = 0; row < lines.size() && start <= value.length(); row++) {
@@ -161,7 +161,7 @@ public final class CTMLControls {
         int x = box.contentX() + at[0] - box.port().scrollX();
         int y = box.contentY() + at[1] - box.port().scrollY();
         int own = box.style().get(ElementStyle.COLOR, TEXT_COLOR);
-        graphics.fill(x, y, x + 1, y + at[2], CTMLRenderer.fade(box.style().get(ElementStyle.CARET_COLOR, own), alpha));
+        graphics.fill(x, y, x + 1, y + at[2], CTMLLayout.fade(box.style().get(ElementStyle.CARET_COLOR, own), alpha));
     }
 
     /**

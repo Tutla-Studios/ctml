@@ -3584,6 +3584,27 @@ public final class CTMLLayout {
         return style.get(kind) == ElementStyle.BorderStyle.NONE ? 0 : style.get(width, 0);
     }
 
+    /** The border keys of each side, in side order: top, right, bottom, left. */
+    public static final List<ElementStyle.Key<Integer>> BORDER_WIDTHS = List.of(ElementStyle.BORDER_TOP_WIDTH,
+            ElementStyle.BORDER_RIGHT_WIDTH, ElementStyle.BORDER_BOTTOM_WIDTH, ElementStyle.BORDER_LEFT_WIDTH);
+    public static final List<ElementStyle.Key<Integer>> BORDER_COLORS = List.of(ElementStyle.BORDER_TOP_COLOR,
+            ElementStyle.BORDER_RIGHT_COLOR, ElementStyle.BORDER_BOTTOM_COLOR, ElementStyle.BORDER_LEFT_COLOR);
+    public static final List<ElementStyle.Key<ElementStyle.BorderStyle>> BORDER_STYLES = List.of(
+            ElementStyle.BORDER_TOP_STYLE, ElementStyle.BORDER_RIGHT_STYLE,
+            ElementStyle.BORDER_BOTTOM_STYLE, ElementStyle.BORDER_LEFT_STYLE);
+
+    /** The same, for a side by its place in that order. */
+    public static int borderWidth(ElementStyle style, int side){
+        return borderWidth(style, BORDER_WIDTHS.get(side), BORDER_STYLES.get(side));
+    }
+
+    /** A colour with its alpha scaled by an opacity, which is how every renderer fades what it draws. */
+    public static int fade(int color, float alpha){
+        if (alpha >= 1.0f) return color;
+        int faded = Math.round(((color >>> 24) & 0xFF) * alpha);
+        return (color & 0x00FFFFFF) | (faded << 24);
+    }
+
     /** Padding and border together, which is what sits between the border box and the content. */
     private Edges frame(ElementStyle style, int basis){
         return edges(style, ElementStyle.PADDING_TOP, ElementStyle.PADDING_RIGHT, ElementStyle.PADDING_BOTTOM, ElementStyle.PADDING_LEFT, basis)

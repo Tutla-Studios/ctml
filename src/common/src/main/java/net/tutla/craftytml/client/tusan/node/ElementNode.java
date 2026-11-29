@@ -74,10 +74,8 @@ public class ElementNode extends Node {
     }
 
     private DOMTreeElement createElementAndAppendToTree(CTMLElement element){
-        // adding to the tree //
         DOMTreeElement domTreeElementNodeCreated = new DOMTreeElement(element);
 
-        // checking if its the head node
         if (element instanceof CTML && DOMTreeParentElementNode.getElement() instanceof CTML){
             DOMTreeParentElementNode = domTreeElementNodeCreated; // replace the template head with ts.
             return domTreeElementNodeCreated; // appending it to itself would make the tree its own parent

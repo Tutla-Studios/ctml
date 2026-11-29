@@ -55,13 +55,16 @@ public class CTMLAPI {
     }
 
     /**
-     * Runs a script and hands back the tree it builds
+     * Runs a script and hands back the tree it builds, or null where it builds none. The tree is not
+     * registered and every call builds a new one, which is what a server wants when each player is to
+     * have their own. The variables are in scope before the script's first line. Any event the script
+     * listens for is never heard, since nothing registers it.
      */
     public static DOMTreeElement buildUI(Path script, Map<String, Object> variables){
         return build(null, script, variables);
     }
 
-    /**  Runs a script and hands back the tree it builds for markup. */
+    /** The same, for markup held in a string rather than a file. */
     public static DOMTreeElement buildUI(String markup, Map<String, Object> variables){
         return build(markup, null, variables);
     }
@@ -83,18 +86,13 @@ public class CTMLAPI {
 
     private static Interpreter setupInterpreter(String script, Path scriptPath){
         Interpreter interpreter = new Interpreter(tusan);
-        if (script != null){
-            interpreter.setup(null,null,script, null, environment);
-        } else {
-            interpreter.setup(null,null, null, scriptPath, environment);
-        }
-
+        interpreter.setup(null, null, script, scriptPath, environment);
         return interpreter;
     }
 
     private static void runScript(String name, Interpreter interpreter){
         try{
-            interpreter.compile(); // where every script in the dir gets executed
+            interpreter.compile();
         } catch (Exception e){
             e.printStackTrace();
         }

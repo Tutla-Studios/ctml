@@ -50,14 +50,12 @@ public final class CraftytmlPaper extends JavaPlugin {
         CTMLTusan.init();
         CTMLAPI.runAllScripts(ui);
 
-        // Window event handler
         windows = new CTMLWindows(this);
         windows.start();
         holograms = new CTMLHolograms(this);
         holograms.start();
         getServer().getPluginManager().registerEvents(new CTMLWindowListener(windows, holograms), this);
 
-        // ctml command
         PluginCommand command = getCommand("ctml");
         if (command != null) {
             CTMLCommand ctml = new CTMLCommand(ui);

@@ -48,11 +48,9 @@ final class PaperImages {
             if (material != null && material.isItem()) return new ItemStack(material);
         }
         ItemStack stack = new ItemStack(Material.PAPER);
-        ItemMeta meta = stack.getItemMeta();
-        if (meta != null) {
-            meta.setItemModel(model);
-            stack.setItemMeta(meta);
-        }
+        ItemMeta meta = stack.getItemMeta(); // only air has no meta
+        meta.setItemModel(model);
+        stack.setItemMeta(meta);
         return stack;
     }
 }

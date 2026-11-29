@@ -2629,7 +2629,6 @@ public final class CTMLLayout {
         Integer start = item.style.get(across ? ElementStyle.GRID_COLUMN_START : ElementStyle.GRID_ROW_START);
         Integer end = item.style.get(across ? ElementStyle.GRID_COLUMN_END : ElementStyle.GRID_ROW_END);
         if (start != null && end != null) return Math.max(1, end - start);
-        if (end != null && start == null) return 1;
         return 1;
     }
 

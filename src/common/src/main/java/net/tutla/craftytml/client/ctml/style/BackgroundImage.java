@@ -154,7 +154,7 @@ public record BackgroundImage(String source, Fit fit, Length width, Length heigh
      * of the image up with that much of the box, which is how css places a background: 50% centres it
      * whatever size either of them is. Anything else is a straight distance from the edge.
      */
-    private static int offset(Length length, int area, int image, int viewWidth, int viewHeight){
+    public static int offset(Length length, int area, int image, int viewWidth, int viewHeight){
         if (length == null) return 0;
         if (length.isPercent()) return Math.round((area - image) * length.value() / 100.0f);
         return length.resolve(area, viewWidth, viewHeight, 0);

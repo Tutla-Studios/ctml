@@ -5,6 +5,7 @@ import net.tutla.craftytml.client.ctml.element.input.FormControl;
 import net.tutla.craftytml.client.ctml.element.input.Input;
 import net.tutla.craftytml.client.ctml.element.input.Select;
 import net.tutla.craftytml.client.ctml.element.markdown.Img;
+import net.tutla.craftytml.client.ctml.style.BackgroundImage;
 import net.tutla.craftytml.client.ctml.style.Gradient;
 import net.tutla.craftytml.client.ctml.style.Length;
 import net.tutla.craftytml.client.dom.DOMTreeElement;
@@ -641,8 +642,10 @@ public final class CTMLSurface {
             case SCALE_DOWN -> w = h = Math.min(side, PaperImages.SIZE);
             default -> { w = width; h = height; } // fill, and cover as near as a display can come
         }
-        int x = box.contentX() + along(style.get(ElementStyle.OBJECT_POSITION_X, CENTRED), width - w);
-        int y = box.contentY() + along(style.get(ElementStyle.OBJECT_POSITION_Y, CENTRED), height - h);
+        int x = box.contentX() + BackgroundImage.offset(style.get(ElementStyle.OBJECT_POSITION_X, CENTRED),
+                width, w, frame.width(), frame.height());
+        int y = box.contentY() + BackgroundImage.offset(style.get(ElementStyle.OBJECT_POSITION_Y, CENTRED),
+                height, h, frame.width(), frame.height());
 
         int left = box.contentX(), top = box.contentY(), right = left + width, bottom = top + height;
         if (clip != null) {
@@ -657,12 +660,6 @@ public final class CTMLSurface {
         double u = (x + w / 2.0) * px - frame.widthBlocks() / 2;
         double v = frame.heightBlocks() / 2 - (y + h / 2.0) * px;
         out.add(new Paint(u, v, (float) (w * px), (float) (h * px), "", 0, (byte) -1, false, model));
-    }
-
-    /** How far into the room left over an object-position puts a picture: a share of it, or a length. */
-    private int along(Length position, int free){
-        if (position.isPercent()) return Math.round(position.value() / 100f * free);
-        return position.resolve(0, frame.width(), frame.height());
     }
 
     /** The part of a control drawn over its box: the tick, the dot, the slider, the swatch and the arrow. */

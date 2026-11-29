@@ -14,8 +14,6 @@ import net.tutla.tums.tusan.lexer.util.prebuilt.PrebuiltTusanTokenType;
 import net.tutla.tums.tusan.node.Node;
 import net.tutla.tums.tusan.nodes.expression.Expression;
 
-import java.lang.reflect.InvocationTargetException;
-
 public class ElementNode extends Node {
     private DOMTreeElement DOMTreeParentElementNode;
     public ElementNode(TusanContext ctx) {
@@ -51,7 +49,7 @@ public class ElementNode extends Node {
         } else {
             CTMLElement registered = ElementRegistry.getElementFromTokenType(ctx.getCurrentToken().type);
             if (registered != null){
-                CTMLElement element = createElementFromClass(registered);
+                CTMLElement element = registered.newInstance();
                 registerAllProperties(element);
                 DOMTreeElement domTreeElementNodeCreated = createElementAndAppendToTree(element);
 
@@ -87,15 +85,6 @@ public class ElementNode extends Node {
         DOMTreeParentElementNode.append(domTreeElementNodeCreated);
 
         return domTreeElementNodeCreated;
-    }
-
-    private CTMLElement createElementFromClass(CTMLElement element){
-        try {
-            return element.getClass().getDeclaredConstructor().newInstance();
-        } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
-                NoSuchMethodException e) {
-            throw new RuntimeException(e);
-        }
     }
 
     private void registerAllProperties(CTMLElement element){

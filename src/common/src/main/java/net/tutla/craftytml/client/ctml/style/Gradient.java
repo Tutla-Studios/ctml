@@ -193,18 +193,14 @@ public record Gradient(Kind kind, float angle, Stop from, Stop via, Stop to) {
     @Override
     public String toString(){
         StringBuilder sb = new StringBuilder(switch (kind) {
-            case LINEAR -> "linear-gradient(" + trim(angle) + "deg";
+            case LINEAR -> "linear-gradient(" + Length.trim(angle) + "deg";
             case RADIAL -> "radial-gradient(circle";
-            case CONIC -> "conic-gradient(from " + trim(angle) + "deg";
+            case CONIC -> "conic-gradient(from " + Length.trim(angle) + "deg";
         });
         for (Stop stop : stops()) {
             sb.append(", #").append(String.format("%08X", stop.color()));
             sb.append(" ").append(Math.round(stop.at() * 100)).append("%");
         }
         return sb.append(")").toString();
-    }
-
-    private static String trim(float value){
-        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
     }
 }

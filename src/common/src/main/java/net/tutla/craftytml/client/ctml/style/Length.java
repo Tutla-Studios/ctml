@@ -137,7 +137,8 @@ public record Length(float value, Unit unit) {
         };
     }
 
-    private static String trim(float value){
-        return value == Math.rint(value) ? String.valueOf((int) value) : String.valueOf(value);
+    /** A float as css writes it: whole numbers without the ".0". */
+    static String trim(float value){
+        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
     }
 }

@@ -55,16 +55,13 @@ public class CTMLAPI {
     }
 
     /**
-     * Runs a script and hands back the tree it builds, without registering it, or null where it builds
-     * none. Every call is a tree of its own, which is what a server wants when each player is to have
-     * theirs. The variables are in the script's scope before its first line, so a script can be told who
-     * it is running for. Any event the script listens for is not heard, since nothing registers it.
+     * Runs a script and hands back the tree it builds
      */
     public static DOMTreeElement buildUI(Path script, Map<String, Object> variables){
         return build(null, script, variables);
     }
 
-    /** The same, for markup held in a string rather than a file. */
+    /**  Runs a script and hands back the tree it builds for markup. */
     public static DOMTreeElement buildUI(String markup, Map<String, Object> variables){
         return build(markup, null, variables);
     }

@@ -20,13 +20,13 @@ public class ElementProperty {
         if (type == ElementPropertyType.INTEGER && val instanceof Number number){
             value = number.intValue(); //every number a script reads is a decimal, so the whole of it is taken here
         } else if (type == ElementPropertyType.INTEGER){
-            ctx.getInterpreter().error("UnexpectedValue", "Expected integer value for property: "+name+"; got"+val.getClass(), null);
+            ctx.getInterpreter().error("UnexpectedValue", "Expected integer value for property: "+name+"; got "+(val == null ? "null" : val.getClass()), null);
         } else if (type == ElementPropertyType.STRING && !(val instanceof String)){
-            ctx.getInterpreter().error("UnexpectedValue", "Expected string value for property: "+name+"; got"+val.getClass(), null);
+            ctx.getInterpreter().error("UnexpectedValue", "Expected string value for property: "+name+"; got "+(val == null ? "null" : val.getClass()), null);
         } else if (type == ElementPropertyType.STRING){
             value = unquote((String) val);
         } else if (type == ElementPropertyType.BOOLEAN && !(val instanceof Boolean)){
-            ctx.getInterpreter().error("UnexpectedValue", "Expected boolean value for property: "+name+"; got"+val.getClass(), null);
+            ctx.getInterpreter().error("UnexpectedValue", "Expected boolean value for property: "+name+"; got "+(val == null ? "null" : val.getClass()), null);
         } else {
             value = val;
         }

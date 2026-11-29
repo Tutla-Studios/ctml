@@ -4,7 +4,6 @@ import net.tutla.craftytml.client.tusan.register.PropertyRegistry;
 import net.tutla.tums.tusan.TusanContext;
 
 import java.lang.reflect.InvocationTargetException;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -23,10 +22,6 @@ public class CTMLElementProperties {
 
     public ElementProperty propertyFromName(String name){
         return mapping.get(name);
-    }
-
-    public Map<String, ElementProperty> getProperties(){
-        return Collections.unmodifiableMap(mapping);
     }
 
     public Map<String, ElementProperty> getAssignedProperties(){

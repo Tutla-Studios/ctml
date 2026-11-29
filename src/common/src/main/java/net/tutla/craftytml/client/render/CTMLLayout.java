@@ -72,7 +72,6 @@ public final class CTMLLayout {
         /** Where the flow put the box, with any offset taken back off again. */
         public int flowX(){ return x - offsetX; }
         public int flowY(){ return y - offsetY; }
-        public int flowRight(){ return right() - offsetX; }
 
         public boolean clipsX(){ return CTMLScroll.clips(CTMLScroll.overflowX(style)); }
         public boolean clipsY(){ return CTMLScroll.clips(CTMLScroll.overflowY(style)); }

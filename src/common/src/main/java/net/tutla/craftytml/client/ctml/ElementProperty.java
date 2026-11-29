@@ -41,11 +41,6 @@ public class ElementProperty {
         return raw;
     }
 
-    public ElementProperty withValue(Object val, TusanContext ctx){
-        setValue(val, ctx);
-        return this;
-    }
-
     public Object getValue(){
         return value;
     }

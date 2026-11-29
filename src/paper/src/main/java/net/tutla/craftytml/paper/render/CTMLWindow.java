@@ -371,6 +371,7 @@ public final class CTMLWindow {
         if (player != null) unfreeze(player);
     }
 
+    /** min wins where it is above max, which a frame smaller than its margins asks for; Math.clamp would throw. */
     private static double clamp(double value, double min, double max){
         return Math.max(min, Math.min(max, value));
     }

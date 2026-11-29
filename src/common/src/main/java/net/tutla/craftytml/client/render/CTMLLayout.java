@@ -3661,6 +3661,7 @@ public final class CTMLLayout {
                 box.offsetX(), box.offsetY(), box.port(), box.baseline(), box.lines(), children);
     }
 
+    /** min wins where it is above max, as css has min-width beat max-width; Math.clamp would throw there. */
     private static int clamp(int value, int min, int max){
         return Math.max(min, Math.min(max, value));
     }

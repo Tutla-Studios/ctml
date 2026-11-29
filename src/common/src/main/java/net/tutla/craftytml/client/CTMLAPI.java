@@ -99,8 +99,8 @@ public class CTMLAPI {
 
         Tums.getRegister().add(interpreter.data);
 
-        if (interpreter.returned != null){
-            UIRegistry.register(name, (DOMTreeElement) interpreter.returned);
+        if (interpreter.returned instanceof DOMTreeElement tree){
+            UIRegistry.register(name, tree);
         }
     }
 }

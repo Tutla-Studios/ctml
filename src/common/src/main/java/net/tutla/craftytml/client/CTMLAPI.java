@@ -95,6 +95,7 @@ public class CTMLAPI {
             interpreter.compile();
         } catch (Exception e){
             e.printStackTrace();
+            return; // a script that fails is skipped, its listeners and half built tree with it
         }
 
         Tums.getRegister().add(interpreter.data);

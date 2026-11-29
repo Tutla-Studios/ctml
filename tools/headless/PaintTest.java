@@ -4,7 +4,6 @@ import net.tutla.craftytml.client.render.CTMLLayout;
 import net.tutla.craftytml.client.render.CTMLRenderer;
 import net.tutla.craftytml.client.tusan.register.PropertyRegistry;
 
-import java.util.List;
 
 /**
  * The parts of painting that can be checked without a window: what order the boxes come out in once

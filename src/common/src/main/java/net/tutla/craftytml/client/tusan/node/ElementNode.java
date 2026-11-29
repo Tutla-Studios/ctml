@@ -4,7 +4,6 @@ import net.tutla.craftytml.client.ctml.CTMLElement;
 import net.tutla.craftytml.client.ctml.ElementProperty;
 import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.ctml.element.CTML;
-import net.tutla.craftytml.client.ctml.element.Span;
 import net.tutla.craftytml.client.dom.DOMTreeElement;
 import net.tutla.craftytml.client.dom.DOMTreeText;
 import net.tutla.craftytml.client.tusan.CTMLTokenGroup;
@@ -31,7 +30,6 @@ public class ElementNode extends Node {
 
     @Override
     public DOMTreeElement create() {
-        //Object value = false;
         if (interpreter.end){
             return DOMTreeParentElementNode;
         }

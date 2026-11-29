@@ -1,5 +1,4 @@
 import net.tutla.craftytml.client.ctml.ElementStyle;
-import net.tutla.craftytml.client.ctml.element.markdown.Img;
 import net.tutla.craftytml.client.ctml.style.BackgroundImage;
 import net.tutla.craftytml.client.ctml.style.Length;
 import net.tutla.craftytml.client.ctml.style.TailwindParser;

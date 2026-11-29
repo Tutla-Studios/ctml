@@ -4,7 +4,6 @@ import net.tutla.craftytml.client.ctml.CTMLElement;
 import net.tutla.craftytml.client.ctml.CTMLElementProperties;
 import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.ctml.style.Length;
-import net.tutla.craftytml.client.dom.DOMTreeElement;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**

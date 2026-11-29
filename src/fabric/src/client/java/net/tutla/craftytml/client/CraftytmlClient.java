@@ -12,7 +12,6 @@ import net.tutla.craftytml.client.demo.DemoHUD;
 import net.tutla.craftytml.client.demo.FabricDemo;
 import net.tutla.craftytml.client.render.CTMLTextures;
 import net.tutla.craftytml.client.tusan.CTMLTusan;
-import net.tutla.tums.tusan.MinecraftEnvironment;
 
 import java.io.IOException;
 import java.nio.file.Files;

@@ -83,7 +83,6 @@ public abstract class CTMLElement implements Variant.State {
     private float dragShareX = -1;
     private float dragShareY = -1;
     public final Boolean hasChildren;
-    //private Boolean isFirstNode = false;
 
     public final CTMLTokenType tokenType;
     public final CTMLTokenType closingTokenType;

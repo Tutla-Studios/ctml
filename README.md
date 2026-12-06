@@ -1,7 +1,5 @@
 # CraftyTML
 
-CraftyTML is a Minecraft mod for Fabric and a plugin for Paper, Spigot and Bukkit that lets you write screens and huds as markup/html instead of java.
-
 ![intro screen](https://cdn.modrinth.com/data/y5uBAABM/images/904230d2ff6219d10e03adc17ba50cb2e8a73c7d.png)
 
 It work on both client and server. Elements are written like html, styled with tailwind-like classes, and powered by [Tusan](https://wiki.tutla.net/tusan) interpreter that powers [Tums](https://modrinth.com/mod/tums). Made for developers to avoid mixins, messy gui code and other gui issues.
@@ -40,20 +38,20 @@ Holograms are UIs that float in your world. Dedicated for Spigot/Paper using Dis
 
 #### Command List
 
-| Command | What it does |
-| --- | --- |
-| `/ctml open <name> [player]` | Shows a ui from the ui folder |
-| `/ctml run <script> [player]` | Runs a script from the ui folder again, as a ui of that player's own |
-| `/ctml execute [targets] [name] [json] <ctml>` | Shows ctml written into the command itself. `targets` is a player or a selector like `@a`, the name defaults to `default`, and the json maps callbacks to commands: `{"buy":"give {player} diamond 1"}` |
-| `/ctml variable list\|put\|remove [name] [variable] [value]` | Lists, sets or clears the variables of an executed ui or a hologram, on every window of it straight away |
-| `/ctml callback list\|put\|remove [name] [callback] [command]` | Lists, sets or clears the callback commands of an executed ui or a hologram, on every window of it straight away |
-| `/ctml hologram create <id> [x y z] [yaw] [--options] [json] <ctml>` | Stands ctml in the world for everyone to see and click, at a place (`~` works) facing a yaw. `--pitch=` and `--roll=` turn it, `--face=camera` or `--face=vertical` turn it to face each viewer, and `--per-player` gives every player a ui of their own. `open <id> <ui>` does the same with a registered ui, `demo` puts up the intro, and `move`, `remove` and `list` manage them. Players looking at one get a cursor and can click, drag and scroll it |
-| `/ctml demo [player]` | Shows the intro and the demo |
-| `/ctml close [player]` | Closes a player's window |
-| `/ctml list [registered\|running]` | Names the registered uis, the windows open right now and who has them open, or both |
-| `/ctml help [command]` | Lists every command, or explains one |
+| Command | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --- |-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `/ctml open <name> [player]` | Shows a ui from the ui folder                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/ctml run <script> [player]` | Runs a script from the ui folder again, as a ui of that player's own                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/ctml execute [targets] [name] [json] <ctml>` | Shows ctml written into the command itself. `targets` is a player or a selector like `@a`, the name defaults to `default`, and the json maps callbacks to commands: `{"buy":"give {player} diamond 1"}`                                                                                                                                                                                                                                                           |
+| `/ctml variable list\|put\|remove [name] [variable] [value]` | Lists, sets or clears the variables of an executed ui or a hologram, on every window of it straight away                                                                                                                                                                                                                                                                                                                                                          |
+| `/ctml callback list\|put\|remove [name] [callback] [command]` | Lists, sets or clears the callback commands of an executed ui or a hologram, on every window of it straight away                                                                                                                                                                                                                                                                                                                                                  |
+| `/ctml hologram create <id> [x y z] [yaw] [--options] [json] <ctml>` | Completely customizable hologram for everyone to see and click, at a place (`~` works) facing yaw. `--pitch=` and `--roll=` turn it, `--face=camera` or `--face=vertical` turn it to face each viewer, and `--per-player` gives every player a ui of their own. `open <id> <ui>` does the same with a registered ui, and `move`, `remove` and `list` manage them. Players looking at one get a cursor and can click, drag and scroll it |
+| `/ctml demo [player]` | Shows the intro and the demo                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/ctml close [player]` | Closes a player's window                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `/ctml list [registered\|running]` | Names the registered uis, the windows open right now and who has them open, or both                                                                                                                                                                                                                                                                                                                                                                               |
+| `/ctml help [command]` | Lists every command, or explains one                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-A player works a window or a hologram by looking at it and clicking. The look moves a cursor, the hotbar scrolls, a draggable box or a scrollbar is picked up with one click and put down with the next, a click focuses what it lands on, and typing into a form opens one of minecraft's own dialogs on Paper. Sneaking closes a window.
+A player uses a window or a hologram by looking at it and clicking. Sneaking closes it.
 
 ## For Developers
 
@@ -139,23 +137,25 @@ A string anywhere in the markup can name a variable with `${name}`, and it is re
 
 | | |
 | --- | --- |
-| 🧱 **Elements** | `ctml`, `div`, `span`, `img`, `button`, the inputs (`input`, `textarea`, `select`, `option`), the table tags (`table`, `thead`, `tbody`, `tfoot`, `caption`, `tr`, `th`, `td`) and the markdown set (`h1`–`h6`, `p`, `ul`, `ol`, `li`, `blockquote`, `pre`, `code`, `hr`, `br`, `b`, `strong`, `i`, `em`, `s`, `del`, `u`, `ins`) |
-| 🏷️ **Properties** | `class`, `text`, `id`, `callback`, `draggable`, `tabindex`, `src`, `colspan`, `rowspan`, `start`, `reversed`, `value`, `scrollx`, `scrolly`, `scrollinto` |
-| 🎨 **Layout** | block flow, inline text, flexbox, grid, floats, multi-column, tables, sticky and fixed, z-index |
-| 🖌️ **Paint** | colours and `/50` alphas, borders and radii, gradients, background images, opacity, text sizes, weights, alignment, text shadow and box shadows |
-| 📜 **Overflow** | scrollports, scrollbars you can style, the wheel, the keys, smooth scrolling, scroll anchoring |
-| ✨ **Variants** | `hover:`, `focus:`, `focus-within:`, `active:`, `dark:`, `first:`, `last:`, `odd:`, `even:`, `only:` and the `sm:` to `2xl:` breakpoints |
+| **Elements** | `ctml`, `div`, `span`, `img`, `button`, the inputs (`input`, `textarea`, `select`, `option`), the table tags (`table`, `thead`, `tbody`, `tfoot`, `caption`, `tr`, `th`, `td`) and the markdown set (`h1`–`h6`, `p`, `ul`, `ol`, `li`, `blockquote`, `pre`, `code`, `hr`, `br`, `b`, `strong`, `i`, `em`, `s`, `del`, `u`, `ins`) |
+| **Properties** | `class`, `text`, `id`, `callback`, `draggable`, `tabindex`, `src`, `colspan`, `rowspan`, `start`, `reversed`, `value`, `scrollx`, `scrolly`, `scrollinto` |
+| **Layout** | block flow, inline text, flexbox, grid, floats, multi-column, tables, sticky and fixed, z-index |
+| **Paint** | colours and `/50` alphas, borders and radii, gradients, background images, opacity, text sizes, weights, alignment, text shadow and box shadows |
+| **Overflow** | scrollports, scrollbars you can style, the wheel, the keys, smooth scrolling, scroll anchoring |
+| **Variants** | `hover:`, `focus:`, `focus-within:`, `active:`, `dark:`, `first:`, `last:`, `odd:`, `even:`, `only:` and the `sm:` to `2xl:` breakpoints |
+
+*Not full list, refer the documentation for the full one*
 
 ### Screens, Huds & Callbacks
 
-The same file is both. Nothing in the markup says which it is, whichever class you build it with decides:
+These are all the various UI renderers you can render using CTML:
 
 - **`CTMLScreen`** opens it as a screen. The mouse and the keyboard reach it, so callbacks fire, boxes drag, scrollbars can be grabbed and `hover:` and other variants work.
-- **`CTMLHud`** draws it over the game as a hud. Everything a script drives still works like variables, class lists, scrolling, but a hud hears nothing from the user, so callbacks never fire.
-- **`WindowRenderer`** shows it on a server, as a window in front of one player, who is held still until it closes. Callbacks, variables, drags, scrolling and `hover:` work the same as in a screen, and forms open a dialog on Paper.
-- **`HologramRenderer`** stands it in the world on a server, at any place, for everyone to see, fixed at a yaw, pitch and roll or turning to face each viewer. Everyone looking at it gets a cursor of their own and can click, drag and scroll it, and `hover:` follows the nearest of them. A per-player hologram gives every player near it a ui of their own instead. Holograms are gone after a restart.
+- **`CTMLHud`** draws it over the game as a hud. Everything a script runs still works except callbacks.
+- **`WindowRenderer`** shows it on a server, as a window in front of one player, who is held still until it closes. Works the same as a screen
+- **`HologramRenderer`** Creates a customizable hologram floating in the world. Everyone looking at it gets a cursor of their own and can click, drag and scroll it. A per-player hologram gives every player near it a ui of their own instead. Holograms are gone after a restart.
 
-A window (server) or a hologram is drawn out of display entities, so rounded corners, shadows, images and letter-spacing are left out there, and gradients are drawn in bands.
+*Note: A window (server) or a hologram is drawn out of display entities, so rounded corners, shadows, images and letter-spacing are left out there, and gradients are drawn in bands.*
 
 Everything before showing a tree, building it with `CTMLAPI`, its context, its variables and callbacks, is the same code on a client and on a server. Only the renderer at the end is different.
 
@@ -175,7 +175,7 @@ ctx.putCallBack("sayHi", callback -> {
 
 1. Create the UI
 ```java
-// a tree out of the ui folder or from a written script, and the context its variables and callbacks live in
+// create a tree from ui folder or markup and register it
 CTMLAPI.createUI(uiPath);               // a file of your own, from anywhere
 CTMLAPI.createUI("myui.ctml", markup);  // or markup you wrote in java, under a name you pick
 DOMTreeElement tree = UIRegistry.getUIFromName("myui.ctml");
@@ -226,7 +226,7 @@ On server, as hologram
 
 ## For Tusan developers
 
-CraftyTML, Tums & Tusan are fully open source: anything that can be done here, your mod can do to it too.
+CraftyTML, Tums & Tusan are fully open source
 
 `CTMLAPI` runs and registers scripts, and `CTMLRenderer.layout` and `CTMLRenderer.paint` are public as well, so you can lay a tree out and draw it inside a gui of your own. Anything that shows trees, the demos included, can take a `UIRenderer` and run unchanged on both platforms: `ScreenRenderer` on a client, `WindowRenderer` or `HologramRenderer` on a server.
 
@@ -236,7 +236,7 @@ The layout engine is pure arithmetic over a dom tree, so all of it can be checke
 
 The project is an Architectury build in three modules under `src/`:
 
-| Module | What is in it |
+| Module | What it is |
 | --- | --- |
 | `common` | Everything that is the same everywhere: the ctml language, the dom, layout, `CTMLAPI`, `UIRegistry`, `UIRenderer` and the demos |
 | `fabric` | The client mod: screens, huds and painting with minecraft's gui |
@@ -245,7 +245,7 @@ The project is an Architectury build in three modules under `src/`:
 - `./gradlew build` builds one universal jar, `build/libs/craftytml-<version>.jar`, which loads as a Fabric mod and as a Paper, Spigot or Bukkit plugin.
 - `./gradlew :fabric:runClient` starts a dev client with `run/ctml/ui` as its ui folder.
 - `./gradlew :paper:runServer` starts a Paper test server with Tums beside it, `run/ctml/ui` is loaded on each start.
-- `./docs/generate.sh` writes the reference pages, the docs' front page from this README included, from the source. `--check` fails where they have fallen behind.
+- `./docs/generate.sh` writes the reference pages, README and tutorials. 
 
 Read the full developer docs in the [CraftyTML reference](https://wiki.tutla.net/ctml/reference/), including the [java API](https://wiki.tutla.net/ctml/reference/java) and the [commands](https://wiki.tutla.net/ctml/reference/commands).
 

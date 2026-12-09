@@ -27,6 +27,12 @@ subprojects {
         archivesName = "${rootProject.archives_base_name}-${project.name}"
     }
 
+    // Jars are named <name>-<mc version>-<ctml version>; project.version stays the plain ctml version,
+    // since that is what fabric.mod.json and plugin.yml report.
+    tasks.withType(AbstractArchiveTask).configureEach {
+        archiveVersion = "${rootProject.minecraft_version}-${project.version}"
+    }
+
     repositories {
         mavenCentral()
     }
@@ -78,7 +84,7 @@ subprojects {
     }
 }
 
-// One universal jar for Fabric and Spigot/Paper: build/libs/craftytml-<version>.jar
+// One universal jar for Fabric and Spigot/Paper: build/libs/craftytml-<mc version>-<version>.jar
 // Each loader only reads its own metadata (fabric.mod.json / plugin.yml) and only loads its own
 // entrypoint, so the other platform's classes are never touched.
 def mergedPlatforms = ['fabric', 'paper']
@@ -88,7 +94,7 @@ tasks.register('mergedJar', Jar) {
     description = 'Merges the Fabric and Paper jars into one universal jar.'
 
     archiveBaseName = rootProject.archives_base_name
-    archiveVersion = project.version.toString()
+    archiveVersion = "${project.minecraft_version}-${project.version}"
     destinationDirectory = layout.buildDirectory.dir('libs')
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 

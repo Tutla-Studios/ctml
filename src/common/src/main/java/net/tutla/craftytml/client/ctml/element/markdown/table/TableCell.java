@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * One cell of a table. colspan and rowspan say how many of them it takes up.
+ * A table cell. colspan and rowspan set how many cells it covers.
  *
  * @ctml.group table
  * @ctml.properties colspan, rowspan

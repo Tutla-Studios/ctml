@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A table's caption: a line of its own above the table, or below it with caption-bottom.
+ * A table caption, above the table or below with caption-bottom.
  *
  * @ctml.group table
  * @ctml.properties none

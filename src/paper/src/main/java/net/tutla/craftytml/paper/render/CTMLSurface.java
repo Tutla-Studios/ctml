@@ -42,32 +42,24 @@ import static net.tutla.craftytml.client.render.CTMLLayout.borderWidth;
 import static net.tutla.craftytml.client.render.CTMLLayout.fade;
 
 /**
- * A ctml tree drawn into the world out of text displays: laid out against {@link GlyphMetrics}, and every
- * box that paints something turned into a flat display on one plane. A surface knows where it is, which way
- * it faces and who can see it, and nothing about who is looking at it or what they do: a window in front of
- * one player and a hologram anyone can walk past are both a surface with something else on top.
- *
+ * A ctml tree drawn in the world with text displays, laid out against {@link GlyphMetrics}, each painted box a flat
+ * display on one plane. Knows its position, facing and viewers, but not interaction; windows and holograms add that.
  * <h2>Coordinates</h2>
  * <ul>
- *   <li><b>Layout (x, y)</b>: the gui pixels the tree is laid out in, origin top left, y down.</li>
- *   <li><b>Plane (u, v)</b>: blocks on the plane, origin at its centre, +u to the right as you face it and
- *       +v up. {@code u = x * px - W/2}, {@code v = H/2 - y * px}.</li>
+ * <li><b>Layout (x, y)</b>: gui pixels, origin top left, y down.</li>
+ * <li><b>Plane (u, v)</b>: blocks, origin at the centre, +u right as you face it, +v up. {@code u = x * px - W/2},
+ * {@code v = H/2 - y * px}.</li>
  * </ul>
- *
  * <h2>What is drawn</h2>
- * Background colours, borders as four flat sides, text in its colour, weight and slant, scrollbars, form
- * controls and opacity. A background gradient is drawn as bands of flat colour, finer the further it
- * travels, and a text gradient colours each glyph off the ramp. A box that clips drops the text lines that
- * do not fit wholly inside it. An image is an item display of the item its texture belongs to (see
- * {@link PaperImages}), squashed flat onto the plane, and dropped like a line of text where a clip would cut
- * it; an item cannot be faded, so one under half opacity is left out. Rounded corners, shadows, focus rings
- * and letter-spacing are not drawn: a display has no way to.
+ * Background colours, borders as four flat sides, text (colour, bold, italic), scrollbars, form controls and opacity.
+ * Background gradients become flat bands; text gradients colour each glyph. Clipping boxes drop text lines that don't
+ * fit wholly. Images are flattened item displays (see {@link PaperImages}), dropped if clipped, and omitted below half
+ * opacity. Not drawn: rounded corners, shadows, focus rings, letter-spacing.
  */
 public final class CTMLSurface {
     /**
-     * Which way a surface faces. FIXED keeps the orientation it was put down with. CAMERA and VERTICAL turn
-     * it towards whoever is looking, on their own client: every viewer sees it face them, CAMERA all the way
-     * round and VERTICAL only about the upright, the way a sign on a post would turn.
+     * FIXED keeps its placed orientation. CAMERA faces each viewer fully; VERTICAL turns only around the vertical axis.
+     * Both are client-side.
      */
     public enum Facing { FIXED, VERTICAL, CAMERA }
 
@@ -83,42 +75,42 @@ public final class CTMLSurface {
     private static final double SPACE_LEFT = 2 * PX; // how far left of the entity the space's background starts
     private static final int TEXT_TOP = 9;
 
-    /** How far each thing drawn sits in front of the one before it, so later paint covers earlier. */
+    /** Depth offset between successive paints so later ones cover earlier. */
     private static final double DEPTH_STEP = 0.001;
 
-    /** Below this text opacity the client draws text fully opaque, so fainter text is not drawn at all. */
+    /** Text alpha below which the client draws it opaque, so it's skipped instead. */
     private static final int FAINTEST_TEXT = 26;
 
     private static final int DEFAULT_TEXT_COLOR = 0xFFFFFFFF;
     private static final int DEFAULT_BORDER_COLOR = 0xFFFFFFFF;
     private static final int TOP = 0, RIGHT = 1, BOTTOM = 2, LEFT = 3;
 
-    /** What a control's own marks are drawn in, the same as on a client. */
+    /** Control mark size, matching the client. */
     private static final int THUMB = 4;
     private static final int TRACK = 0xFF6B7280;
     private static final int FIELD_BACKGROUND = 0xFF111827;
 
-    /** How fine a gradient is cut: a band every this many pixels, and no more than so many bands a side. */
+    /** Gradient band size in pixels (with a cap on band count). */
     private static final int GRADIENT_BAND = 4;
     private static final int GRADIENT_BANDS = 24;
     private static final int GRADIENT_CELLS = 12;
 
     private static final float SECONDS_PER_TICK = 0.05f;
 
-    /** Where a picture sits in its box when nothing says, and how thin its item is squashed. */
+    /** Default object-position (centre); also how thin an item is squashed. */
     private static final Length CENTRED = Length.percent(50);
     private static final float IMAGE_DEPTH = (float) (DEPTH_STEP / 4);
-    /** The turn an item display gives its item, which a picture undoes so the item's front faces out. */
+    /** The item display's built-in rotation, undone so the item faces out. */
     private static final Quaternionf ITEM_FRONT = new Quaternionf().rotateY((float) Math.PI);
 
     private final Plugin plugin;
     private final NamespacedKey entityKey;
     private final DOMTreeElement tree;
     private final CTMLWindow.Frame frame;
-    /** Who can see it, or null for everyone, the ones who join later included. */
+    /** Who can see it, or null for everyone, including later joiners. */
     private final Set<UUID> viewers;
     private final Facing facing;
-    /** The roll about the facing, in radians, which a billboarded surface turns its own frame by. */
+    /** Roll in radians, applied in a billboarded surface's own frame. */
     private float roll;
 
     private final List<Display> displays = new ArrayList<>();
@@ -133,9 +125,8 @@ public final class CTMLSurface {
     private long revision = -1;
 
     /**
-     * One display's worth of paint: where it sits on the plane, how it is scaled, and what it shows. A paint
-     * with an image is an item display showing that item model, centred on (u, v) and scaled to its size in
-     * blocks; anything else is a text display.
+     * One display's paint: plane position, scale and content. With an image it's an item display centred at (u, v);
+     * otherwise a text display.
      */
     private record Paint(double u, double v, float scaleX, float scaleY, String text, int background,
                          byte opacity, boolean shadow, NamespacedKey image) {
@@ -146,15 +137,15 @@ public final class CTMLSurface {
     }
 
     /**
-     * A surface for a tree, owned by a plugin and marked with its key, so whatever a crash leaves behind can
-     * be found again. Seen by the viewers named, or by everyone where they are null.
+     * Creates a surface owned by the plugin and tagged with its key, so crash leftovers can be found. Visible to the
+     * given viewers, or everyone if null.
      */
     public CTMLSurface(Plugin plugin, NamespacedKey entityKey, DOMTreeElement tree, CTMLWindow.Frame frame,
                        Collection<UUID> viewers){
         this(plugin, entityKey, tree, frame, viewers, Facing.FIXED);
     }
 
-    /** The same, turning towards whoever looks at it rather than keeping still, where the facing says. */
+    /** Same, with a facing (turning towards viewers if billboarded). */
     public CTMLSurface(Plugin plugin, NamespacedKey entityKey, DOMTreeElement tree, CTMLWindow.Frame frame,
                        Collection<UUID> viewers, Facing facing){
         this.plugin = plugin;
@@ -165,25 +156,21 @@ public final class CTMLSurface {
         this.facing = facing == null ? Facing.FIXED : facing;
     }
 
-    /** Whether each viewer's client turns it to face them, rather than it keeping one orientation. */
+    /** Whether clients turn it to face them. */
     private boolean billboarded(){
         return facing != Facing.FIXED;
     }
 
     /**
-     * Puts the plane in the world: its middle at center, turned to face someone looking along {@code along}.
-     * Right is level and across that line, up is across the two, and the normal points back along it.
-     * {@code fallbackRight} is the right to use when along is straight up or down and has no level side.
-     * Anything already drawn is drawn again in the new place.
+     * Places the plane centred at center, facing someone looking along {@code along}: right is horizontal and
+     * perpendicular to it, up is perpendicular to both, the normal points back. {@code fallbackRight} is used when
+     * along is vertical. Redraws in the new place.
      */
     public void place(World world, Vector center, Vector along, Vector fallbackRight){
         place(world, center, along, fallbackRight, 0);
     }
 
-    /**
-     * The same, rolled about the facing by so many degrees, clockwise as you look at its front. A surface
-     * that turns to face its viewers keeps the roll in its own frame, so it stays rolled whichever way it turns.
-     */
+    /** Same, rolled clockwise (viewed from the front) by degrees. Billboarded surfaces keep the roll as they turn. */
     public void place(World world, Vector center, Vector along, Vector fallbackRight, double rollDegrees){
         this.world = world;
         this.center = center.clone();
@@ -220,8 +207,8 @@ public final class CTMLSurface {
     }
 
     /**
-     * Moves any smooth scroll on and lays the tree out again where anything in it changed since. Says
-     * whether it did, which is when the boxes may have moved under whoever is pointing at them.
+     * Advances smooth scrolls and relays out if anything changed. Returns whether it did (boxes may have moved under
+     * cursors).
      */
     public boolean refresh(){
         CTMLScroll.animate(layout, SECONDS_PER_TICK);
@@ -230,7 +217,7 @@ public final class CTMLSurface {
         return true;
     }
 
-    /** The boxes as they were last laid out, or null before the first time. */
+    /** The last layout, or null before the first. */
     public CTMLLayout.Box layout(){ return layout; }
     public DOMTreeElement tree(){ return tree; }
     public World world(){ return world; }
@@ -239,14 +226,12 @@ public final class CTMLSurface {
     public Quaternionf rotation(){ return new Quaternionf(rotation); }
     public CTMLWindow.Frame frame(){ return frame; }
 
-    /** How many displays it is drawn with, which is how far in front of the plane its paint reaches. */
+    /** Display count; also how far paint extends in front of the plane. */
     public int size(){ return displays.size(); }
 
     /**
-     * Where a ray from origin along dir meets the plane, as { u, v, t }: the point on the plane in blocks and
-     * how far along the ray it is. Null where the ray runs away from the front of the plane or never meets
-     * it. A ray O + tD meets the plane (P - C) . N = 0 at t = ((C - O) . N) / (D . N); N faces out of the
-     * front, so a ray looking at the front makes D . N negative.
+     * Ray-plane intersection as { u, v, t }, or null if the ray misses or hits from behind. t = ((C - O) . N) / (D .
+     * N); N faces out, so a ray at the front has D . N negative.
      */
     public double[] hit(Vector origin, Vector dir){
         Vector[] basis = basisFor(dir);
@@ -260,8 +245,8 @@ public final class CTMLSurface {
     }
 
     /**
-     * The right, up and normal the plane has for someone looking along dir. A fixed surface has the one it
-     * was put down with; a billboard has whatever the viewer's client turned it to, which is their camera's.
+     * Right, up and normal for a viewer looking along dir: the placed basis if fixed, the camera-facing one if
+     * billboarded.
      */
     private Vector[] basisFor(Vector dir){
         if (!billboarded()) return new Vector[]{ right, up, normal };
@@ -288,16 +273,14 @@ public final class CTMLSurface {
     }
 
     /**
-     * Where a display goes for a spot on the plane pushed out of its front by depth, as a transformation's
-     * translation: along the world's axes for a fixed surface, whose displays stand on their own depth
-     * already, and along its own turned frame for a billboard, whose displays all stand on its middle.
+     * Translation for a plane point pushed out by depth: in world axes if fixed, in the turned frame if billboarded.
      */
     private Vector3f offset(double u, double v, double depth){
         if (billboarded()) return rotation.transform(new Vector3f((float) u, (float) v, (float) depth));
         return right.clone().multiply(u).add(up.clone().multiply(v)).toVector3f();
     }
 
-    /** Where a display at that depth is spawned: on its own depth when fixed, on the middle when billboarded. */
+    /** Spawn location for a display at a depth: at that depth if fixed, the centre if billboarded. */
     private Location standing(double depth){
         return (billboarded() ? center.clone() : onPlane(0, 0, depth)).toLocation(world, 0f, 0f);
     }
@@ -312,7 +295,7 @@ public final class CTMLSurface {
 
     // ---- a viewer's own cursor ----
 
-    /** A dot only one viewer sees, to point with on this surface. */
+    /** Spawns a pointer dot visible to one viewer. */
     public TextDisplay spawnMarker(Player viewer, String glyph){
         Quaternionf turned = rotation();
         return spawnFor(viewer, standing(0), TextDisplay.class, d -> {
@@ -329,9 +312,8 @@ public final class CTMLSurface {
     }
 
     /**
-     * Puts a dot over a spot on the plane, just in front of everything painted there. On a fixed surface it
-     * is brought towards the eye along the line of sight, so from where the viewer stands it covers that very
-     * spot however far off centre it is; a billboard faces the viewer square on, so it only needs lifting.
+     * Places the dot over a plane point, in front of all paint. On a fixed surface it moves toward the eye along the
+     * line of sight so it covers the exact spot; on a billboard it's just lifted.
      */
     public void moveMarker(TextDisplay marker, Vector eye, double u, double v){
         // the dot's middle is 1 px right of the entity and its glyph about 5 px up
@@ -350,14 +332,14 @@ public final class CTMLSurface {
         marker.teleport(point.add(toEye.multiply(depth)).toLocation(world));
     }
 
-    /** A point on the plane in layout pixels, { x, y }, or null where it is off the edge. */
+    /** A plane point in layout pixels { x, y }, or null if off the edge. */
     public double[] toLayout(double u, double v){
         double halfW = frame.widthBlocks() / 2, halfH = frame.heightBlocks() / 2;
         if (Math.abs(u) > halfW || Math.abs(v) > halfH) return null;
         return new double[]{ (u + halfW) / frame.blocksPerPixel(), (halfH - v) / frame.blocksPerPixel() };
     }
 
-    /** A point on the plane, pushed out of its front by depth. */
+    /** A plane point pushed out by depth. */
     public Vector onPlane(double u, double v, double depth){
         return center.clone()
                 .add(right.clone().multiply(u))
@@ -365,16 +347,13 @@ public final class CTMLSurface {
                 .add(normal.clone().multiply(depth));
     }
 
-    /**
-     * Whether every display it drew is still in the world. An unloaded chunk throws away what is not saved
-     * with it, which these never are, so a surface left behind by everyone can come back to find them gone.
-     */
+    /** Whether all displays still exist. They aren't saved, so a chunk unload removes them. */
     public boolean intact(){
         for (Entity e : displays) if (!e.isValid()) return false;
         return true;
     }
 
-    /** Removes everything it drew. It draws again on the next layout. */
+    /** Removes all displays. Redrawn on the next layout. */
     public void remove(){
         removeDisplays();
         layout = null;
@@ -389,7 +368,7 @@ public final class CTMLSurface {
 
     // ---- painting ------------------------------------------------------------------------------------
 
-    /** Lays the tree out again and repaints whatever came out different. */
+    /** Relays out and repaints what changed. */
     public void relayout(){
         layout = new CTMLLayout(GlyphMetrics.VANILLA, frame.width(), frame.height())
                 .layout(tree, 0, 0, frame.width(), frame.height());
@@ -399,8 +378,8 @@ public final class CTMLSurface {
     }
 
     /**
-     * Walks the boxes in the order they paint and hands each thing drawn its own display, the display at
-     * the same place in the list as last time where there is one, so most of a repaint changes nothing.
+     * Paints the boxes in order, reusing the display at the same list index where possible, so most repaints change
+     * little.
      */
     private void repaint(){
         List<Paint> paints = new ArrayList<>();
@@ -433,7 +412,7 @@ public final class CTMLSurface {
         }
     }
 
-    /** A new display for a paint, dressed before it is added to the world so its first frame is already right. */
+    /** Spawns a display for a paint, configured before it enters the world. */
     private Display spawnFor(Paint paint, double depth){
         if (paint.image() != null) return spawnImage(depth, d -> apply(d, paint, null, depth));
         return spawnDisplay(depth, d -> apply(d, paint, null, depth));
@@ -479,7 +458,7 @@ public final class CTMLSurface {
         }
     }
 
-    /** One box and everything inside it, in paint order, under the clip it is drawn through. */
+    /** Paints a box and its contents under a clip. */
     private void paint(CTMLLayout.Box box, int[] clip, float alpha, List<Paint> out){
         ElementStyle style = box.style();
         alpha *= style.get(ElementStyle.OPACITY, 1.0f);
@@ -532,8 +511,8 @@ public final class CTMLSurface {
     }
 
     /**
-     * A gradient as bands of flat colour, each the colour the ramp has at its middle. A linear one that
-     * runs straight across or down is cut along that axis only; anything else is cut both ways, coarser.
+     * A gradient as flat bands coloured at their midpoints. Axis-aligned linear gradients are banded along one axis;
+     * others both ways, coarser.
      */
     private void gradient(Gradient gradient, int x, int y, int width, int height, float alpha, int[] clip,
                           List<Paint> out){
@@ -621,9 +600,8 @@ public final class CTMLSurface {
     }
 
     /**
-     * An img as its item, fitted into the content box the way object-fit says. The picture is square, and
-     * a display cannot be cut, so cover fills the box the way fill does rather than spilling out of it, and
-     * a picture the box or the clip would cut is left out whole.
+     * An img as its item, fitted per object-fit. Items are square and can't be cropped, so cover acts as fill, and a
+     * clipped picture is omitted.
      */
     private void picture(CTMLLayout.Box box, int[] clip, float alpha, List<Paint> out){
         if (!(box.element().getElement() instanceof Img element)) return;
@@ -662,7 +640,7 @@ public final class CTMLSurface {
         out.add(new Paint(u, v, (float) (w * px), (float) (h * px), "", 0, (byte) -1, false, model));
     }
 
-    /** The part of a control drawn over its box: the tick, the dot, the slider, the swatch and the arrow. */
+    /** Draws a control's tick, dot, slider, swatch or arrow. */
     private void control(CTMLLayout.Box box, int[] clip, float alpha, List<Paint> out){
         if (!(box.element().getElement() instanceof FormControl control)) return;
         float faded = control.isDisabled() ? alpha * 0.5f : alpha;
@@ -710,7 +688,7 @@ public final class CTMLSurface {
                 fade(CTMLScroll.thumbColor(style), alpha), clip, out);
     }
 
-    /** A flat rectangle in layout pixels, cut to the clip, as a single space with its background stretched. */
+    /** A flat clipped rectangle, as one space with a stretched background. */
     private void rect(int x, int y, int width, int height, int argb, int[] clip, List<Paint> out){
         if ((argb >>> 24) == 0) return;
         int right = x + width, bottom = y + height;
@@ -732,7 +710,7 @@ public final class CTMLSurface {
                 (byte) -1, false));
     }
 
-    /** The clip everything inside a box is drawn through: its scrollport on the axes it clips. */
+    /** The clip inside a box: its scrollport on clipped axes. */
     private static int[] inside(CTMLLayout.Box box, int[] clip){
         if (!box.clipsX() && !box.clipsY()) return clip;
         CTMLLayout.Port port = box.port();
@@ -747,8 +725,8 @@ public final class CTMLSurface {
     }
 
     /**
-     * A line with a text gradient, every glyph given the colour the ramp has under its middle. The ramp is
-     * measured across the whole content box, the way a client draws it, so every line of a block agrees.
+     * A line with a text gradient, each glyph coloured at its midpoint. The ramp spans the content box, as on the
+     * client.
      */
     private static String ramped(CTMLLayout.TextLine line, Gradient ramp, CTMLLayout.Box box){
         boolean bold = line.style().get(ElementStyle.BOLD, false);
@@ -769,10 +747,7 @@ public final class CTMLSurface {
         return out.toString();
     }
 
-    /**
-     * The colour and the weight a line is drawn in, as legacy formatting codes, which every server can
-     * hand a text display: the colour goes first, since a colour code clears the formats before it.
-     */
+    /** Colour and style as legacy formatting codes. Colour comes first, since it resets formats. */
     private static String legacy(int color, ElementStyle style){
         StringBuilder out = new StringBuilder("§x");
         for (char digit : String.format("%06x", color & 0xFFFFFF).toCharArray()) out.append('§').append(digit);
@@ -785,10 +760,7 @@ public final class CTMLSurface {
 
     // ---- entities ------------------------------------------------------------------------------------
 
-    /**
-     * Spawns something that belongs to this surface, set up before it is added to the world: never saved
-     * with the chunk, marked with the key, and seen by this surface's viewers alone.
-     */
+    /** Spawns an entity for this surface: not saved, tagged with the key, visible only to its viewers. */
     public <T extends Entity> T spawn(Location at, Class<T> type, Consumer<T> setup){
         T entity = world.spawn(at, type, e -> {
             e.setVisibleByDefault(viewers == null);
@@ -806,8 +778,7 @@ public final class CTMLSurface {
     }
 
     /**
-     * Spawns something only one player sees, whoever else sees the surface: a cursor of their own on a
-     * hologram everyone is looking at. Never saved with the chunk, and marked with the key like the rest.
+     * Spawns an entity only one player sees (e.g. their cursor on a shared hologram). Not saved, tagged with the key.
      */
     public <T extends Entity> T spawnFor(Player viewer, Location at, Class<T> type, Consumer<T> setup){
         T entity = world.spawn(at, type, e -> {
@@ -820,7 +791,7 @@ public final class CTMLSurface {
         return entity;
     }
 
-    /** An item display for a picture, set up the way {@link #spawnDisplay} sets up a text one. */
+    /** An item display for a picture, set up like {@link #spawnDisplay}. */
     private ItemDisplay spawnImage(double depth, Consumer<ItemDisplay> dress){
         return spawn(standing(depth), ItemDisplay.class, d -> {
             d.setBillboard(billboard());
@@ -834,8 +805,7 @@ public final class CTMLSurface {
     }
 
     /**
-     * A display on the plane's middle, pushed out of the front by depth. Its transformation alone moves it
-     * about the plane, so a repaint never has to teleport it.
+     * A display at the plane centre, offset by depth. Moved only via its transformation, so repaints never teleport it.
      */
     public TextDisplay spawnDisplay(double depth, Consumer<TextDisplay> dress){
         return spawn(standing(depth), TextDisplay.class, d -> {

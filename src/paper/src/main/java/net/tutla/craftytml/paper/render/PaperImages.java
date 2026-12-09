@@ -8,21 +8,18 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.Locale;
 
 /**
- * What an {@code <img>} shows on a server, which has no pictures to load: the item the texture belongs to,
- * drawn by each viewer's own client out of its own resources. {@code minecraft:textures/item/diamond.png}
- * is the diamond and {@code minecraft:textures/block/stone.png} the stone block, seen face on; an item id
- * such as {@code minecraft:diamond} names the same thing. Outside the minecraft namespace the name is taken
- * as an item model, so a resource pack's own items can be shown too.
+ * Server-side <img>: shows the texture's item, drawn by the client. {@code minecraft:textures/item/diamond.png} is the
+ * diamond, {@code minecraft:textures/block/stone.png} the stone block; item ids like {@code minecraft:diamond} also
+ * work. Other namespaces are item models, for resource pack items.
  *
- * <p>A minecraft texture with no item of the same name, {@code block/oak_log_top} say, has nothing to show
- * and is left out. Every picture is taken as 16 pixels square, the size of a vanilla item.
+ * <p>Minecraft textures without a matching item (e.g. {@code block/oak_log_top}) are omitted. All images are 16x16.
  */
 final class PaperImages {
     static final int SIZE = 16;
 
     private PaperImages(){}
 
-    /** The item model a source stands for, or null where it names nothing a client could draw. */
+    /** The item model for a source, or null. */
     static NamespacedKey model(String source){
         if (source == null || source.isBlank()) return null;
         String name = source.trim().toLowerCase(Locale.ROOT);
@@ -41,7 +38,7 @@ final class PaperImages {
         return material != null && material.isItem() ? key : null;
     }
 
-    /** The stack an item display shows the model with. */
+    /** The display stack for a model. */
     static ItemStack stack(NamespacedKey model){
         if (model.getNamespace().equals(NamespacedKey.MINECRAFT)) {
             Material material = Material.matchMaterial(model.toString());

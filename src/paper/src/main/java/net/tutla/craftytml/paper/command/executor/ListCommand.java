@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** {@code /ctml list [registered|running]}: the registered uis, and the windows and holograms up now. */
+/** {@code /ctml list [registered|running]}: registered uis, or open windows and holograms. */
 public final class ListCommand extends Subcommand {
     private final Path ui;
 
@@ -49,7 +49,7 @@ public final class ListCommand extends Subcommand {
         return args.length == 2 ? Args.matching(List.of("registered", "running"), args[1]) : List.of();
     }
 
-    /** The uis in the registry, which open and demo show. */
+    /** Lists registry uis (what open and demo use). */
     private boolean registered(CommandSender sender){
         if (UIRegistry.isEmpty()) return Reply.fail(sender, "No uis are registered. Put .ctml files in " + ui + " and restart.");
         sender.sendMessage(ChatColor.GOLD + "Registered uis (" + UIRegistry.getAllNames().size() + "): "
@@ -57,7 +57,7 @@ public final class ListCommand extends Subcommand {
         return true;
     }
 
-    /** Every window open right now, by the name it was opened under, with who has it open, then the holograms. */
+    /** Lists open windows by name with their viewers, then holograms. */
     private static boolean running(CommandSender sender){
         List<CTMLWindow> open = CraftytmlPaper.windows().all();
         if (open.isEmpty()) {

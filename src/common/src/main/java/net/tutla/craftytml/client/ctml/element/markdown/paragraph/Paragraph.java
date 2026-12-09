@@ -7,7 +7,7 @@ import net.tutla.craftytml.client.ctml.style.Length;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A paragraph: a block with room above and below it.
+ * A paragraph: a block with margin above and below.
  *
  * @ctml.group text
  * @ctml.properties none

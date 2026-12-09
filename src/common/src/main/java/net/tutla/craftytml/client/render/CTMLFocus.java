@@ -8,29 +8,24 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * What the keyboard is talking to, and where the ring is drawn.
+ * Keyboard focus and the focus ring.
  *
- * <p>An element is focusable when it says so with tabindex, and a scroll container is focusable without
- * saying anything, since scrolling is the one thing the keys can do to it. tabindex works the way html's
- * does: zero puts the element in the tab order at its place in the markup, a positive number puts it
- * ahead of those in that number's order, and below zero leaves it out of the order while keeping it
- * something a press can focus.
+ * <p>Elements are focusable with a tabindex; scroll containers always are. tabindex works as in html: 0 is markup
+ * order, positive goes first in ascending order, negative is click-focusable only.
  *
- * <p>A press focuses whatever it lands on, or the nearest thing above it that can be focused. The wheel
- * leaves the focus where it is, the way a browser does: what the keys talk to is not meant to wander
- * off under the cursor.
+ * <p>A press focuses the element under it or its nearest focusable ancestor. The wheel doesn't change focus.
  */
 public final class CTMLFocus {
     private CTMLFocus(){}
 
-    /** Whether the keyboard can be put on this box at all. */
+    /** Whether the box can take focus. */
     public static boolean focusable(CTMLLayout.Box box){
         if (!CTMLScroll.shown(box)) return false;
         int index = box.element().getTabIndex();
         return index != TabIndex.UNSET || box.userScrollsX() || box.userScrollsY();
     }
 
-    /** Whether tab stops on it, which the ones taken out of the order with a negative tabindex do not. */
+    /** Whether tab stops on it (not with a negative tabindex). */
     public static boolean tabbable(CTMLLayout.Box box){
         if (!focusable(box)) return false;
         int index = box.element().getTabIndex();
@@ -38,11 +33,7 @@ public final class CTMLFocus {
         return index >= 0 || index == TabIndex.UNSET;
     }
 
-    /**
-     * Everything tab stops on, in the order it stops: the ones with a tabindex of their own first, in
-     * that number's order, and then everything else where it comes in the markup. Equal numbers keep
-     * the order they were written in, which is what html does with them.
-     */
+    /** Tab order: positive tabindex ascending, then the rest in markup order. Ties keep markup order. */
     public static List<CTMLLayout.Box> order(CTMLLayout.Box root){
         List<CTMLLayout.Box> found = new ArrayList<>();
         gather(root, found);
@@ -62,8 +53,8 @@ public final class CTMLFocus {
     }
 
     /**
-     * Where tab goes next, wrapping round at either end, or null where there is nothing to focus.
-     * With nothing focused yet it starts at the first in the order, or the last going backwards.
+     * The next tab target, wrapping at the ends, or null. With no focus, starts at the first (or last, going
+     * backwards).
      */
     public static DOMTreeElement next(CTMLLayout.Box root, DOMTreeElement from, boolean backwards){
         if (root == null) return null;
@@ -84,9 +75,8 @@ public final class CTMLFocus {
     }
 
     /**
-     * What a press at this spot focuses: the innermost box under the cursor that can be focused, or the
-     * nearest one above it that can, so a press on a line of text focuses the box holding the text.
-     * Null where nothing under the cursor can be focused at all, which leaves the focus where it was.
+     * What a press here focuses: the innermost focusable box under the cursor or its nearest focusable ancestor. Null
+     * leaves focus unchanged.
      */
     public static DOMTreeElement at(CTMLLayout.Box root, double x, double y){
         List<CTMLLayout.Box> under = path(root, x, y);
@@ -97,21 +87,14 @@ public final class CTMLFocus {
         return null;
     }
 
-    /**
-     * Every box under the cursor, outermost first, ending at the innermost one the cursor is actually
-     * over. Empty where the cursor is over nothing at all. What a press lands on is worked out from
-     * this, both for the focus and for the callbacks.
-     */
+    /** Boxes under the cursor, outermost first. Empty if none. */
     public static List<CTMLLayout.Box> path(CTMLLayout.Box root, double x, double y){
         List<CTMLLayout.Box> under = new ArrayList<>();
         if (root == null || !hit(root, x, y, under)) return List.of();
         return under;
     }
 
-    /**
-     * The boxes from the root down to the innermost one under the cursor, outermost first. The topmost
-     * child wins, so what the cursor meets is what is drawn over everything else there.
-     */
+    /** Collects boxes from the root to the innermost hit, outermost first. The topmost child wins. */
     private static boolean hit(CTMLLayout.Box box, double x, double y, List<CTMLLayout.Box> path){
         if (!CTMLScroll.shown(box) || CTMLScroll.clipsAway(box, x, y)) return false;
 

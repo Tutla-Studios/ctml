@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Underlined, with nothing said about why.
+ * Underlined text.
  *
  * @ctml.group text
  * @ctml.properties none

@@ -2,7 +2,7 @@
 title: "Elements"
 summary: "Every element CraftyTML knows, with the properties it reads, the styles it starts with and an example of each."
 created: "2026-11-01"
-updated: "2026-11-04"
+updated: "2026-12-09"
 isdoc: true
 ---
 
@@ -38,7 +38,7 @@ would stop a parent's value ever reaching its children. They are seeded once at 
 
 ### `<ctml>`
 
-The root of a tree: html and body in one. It fills the screen it is drawn in, and the text values everything below inherits bottom out here, so a tree always has something to inherit from.
+The tree root, html and body in one. Fills the screen.
 
 | | |
 | --- | --- |
@@ -56,7 +56,7 @@ The root of a tree: html and body in one. It fills the screen it is drawn in, an
 
 ### `<div>`
 
-A plain box, and nothing on top of the common defaults, so it is the one every other element varies from. Reach for it whenever nothing more particular is wanted.
+A plain box; the default every other element varies from.
 
 | | |
 | --- | --- |
@@ -72,7 +72,7 @@ A plain box, and nothing on top of the common defaults, so it is the one every o
 
 ### `<hr>`
 
-A line across the block, drawn as the top border of a box with no height.
+A horizontal line, drawn as the top border of a zero-height box.
 
 | | |
 | --- | --- |
@@ -90,7 +90,7 @@ A line across the block, drawn as the top border of a box with no height.
 
 ### `<span>`
 
-A box that runs along the line with its neighbours instead of starting one of its own.
+An inline box that flows along the line.
 
 | | |
 | --- | --- |
@@ -106,7 +106,7 @@ A box that runs along the line with its neighbours instead of starting one of it
 
 ### `<p>`
 
-A paragraph: a block with room above and below it.
+A paragraph: a block with margin above and below.
 
 | | |
 | --- | --- |
@@ -122,7 +122,7 @@ A paragraph: a block with room above and below it.
 
 ### `<br>`
 
-A break in the middle of a line, which carries on underneath.
+A line break.
 
 | | |
 | --- | --- |
@@ -138,7 +138,7 @@ first line<br>second line
 
 ### `<b>`
 
-Bold, with nothing said about why.
+Bold text.
 
 | | |
 | --- | --- |
@@ -154,7 +154,7 @@ Bold, with nothing said about why.
 
 ### `<strong>`
 
-Bold, for what matters in the text.
+Bold text, for importance.
 
 | | |
 | --- | --- |
@@ -170,7 +170,7 @@ Bold, for what matters in the text.
 
 ### `<i>`
 
-Italic, with nothing said about why.
+Italic text.
 
 | | |
 | --- | --- |
@@ -186,7 +186,7 @@ Italic, with nothing said about why.
 
 ### `<em>`
 
-Italic, for a word leant on in the text.
+Italic text, for emphasis.
 
 | | |
 | --- | --- |
@@ -202,7 +202,7 @@ Italic, for a word leant on in the text.
 
 ### `<s>`
 
-Struck through, for what no longer holds.
+Struck-through text.
 
 | | |
 | --- | --- |
@@ -218,7 +218,7 @@ Struck through, for what no longer holds.
 
 ### `<del>`
 
-Struck through, for what was taken out.
+Struck-through text, for removed content.
 
 | | |
 | --- | --- |
@@ -234,7 +234,7 @@ Struck through, for what was taken out.
 
 ### `<u>`
 
-Underlined, with nothing said about why.
+Underlined text.
 
 | | |
 | --- | --- |
@@ -250,7 +250,7 @@ Underlined, with nothing said about why.
 
 ### `<ins>`
 
-Underlined, for what was put in.
+Underlined text, for inserted content.
 
 | | |
 | --- | --- |
@@ -266,7 +266,7 @@ Underlined, for what was put in.
 
 ### `<code>`
 
-A span of code. There is no font-family to switch to, so it keeps the spacing it was written with and leaves the look to the classes on it.
+Inline code. Keeps its spacing; there is no monospace font, so style it with classes.
 
 | | |
 | --- | --- |
@@ -282,7 +282,7 @@ A span of code. There is no font-family to switch to, so it keeps the spacing it
 
 ### `<pre>`
 
-A block that keeps the spacing and the line breaks it was written with.
+A block that keeps its whitespace and line breaks.
 
 | | |
 | --- | --- |
@@ -298,7 +298,7 @@ A block that keeps the spacing and the line breaks it was written with.
 
 ### `<blockquote>`
 
-A quoted block, set in from the text around it behind a line down its left.
+An indented quote block with a line down the left.
 
 | | |
 | --- | --- |
@@ -314,7 +314,7 @@ A quoted block, set in from the text around it behind a line down its left.
 
 ### `<h1>`
 
-A heading, the largest. Bold and bigger than the text around it, with room above and below.
+Heading, level 1 (largest). Bold, larger text with margin above and below.
 
 | | |
 | --- | --- |
@@ -330,7 +330,7 @@ A heading, the largest. Bold and bigger than the text around it, with room above
 
 ### `<h2>`
 
-A heading, level 2. Bold and bigger than the text around it, with room above and below.
+Heading, level 2. Bold, larger text with margin above and below.
 
 | | |
 | --- | --- |
@@ -346,7 +346,7 @@ A heading, level 2. Bold and bigger than the text around it, with room above and
 
 ### `<h3>`
 
-A heading, level 3. Bold and bigger than the text around it, with room above and below.
+Heading, level 3. Bold, larger text with margin above and below.
 
 | | |
 | --- | --- |
@@ -362,7 +362,7 @@ A heading, level 3. Bold and bigger than the text around it, with room above and
 
 ### `<h4>`
 
-A heading, level 4. Bold and bigger than the text around it, with room above and below.
+Heading, level 4. Bold, larger text with margin above and below.
 
 | | |
 | --- | --- |
@@ -378,7 +378,7 @@ A heading, level 4. Bold and bigger than the text around it, with room above and
 
 ### `<h5>`
 
-A heading, level 5. Bold and bigger than the text around it, with room above and below.
+Heading, level 5. Bold, larger text with margin above and below.
 
 | | |
 | --- | --- |
@@ -394,7 +394,7 @@ A heading, level 5. Bold and bigger than the text around it, with room above and
 
 ### `<h6>`
 
-A heading, level 6. Bold and bigger than the text around it, with room above and below.
+Heading, level 6. Bold, larger text with margin above and below.
 
 | | |
 | --- | --- |
@@ -412,7 +412,7 @@ A heading, level 6. Bold and bigger than the text around it, with room above and
 
 ### `<ul>`
 
-A list whose items are marked with a shape. list-disc by default, like html.
+A bulleted list, list-disc by default.
 
 | | |
 | --- | --- |
@@ -428,7 +428,7 @@ A list whose items are marked with a shape. list-disc by default, like html.
 
 ### `<ol>`
 
-A list whose items are numbered. start says what to count from and reversed counts down.
+A numbered list. start sets the first number; reversed counts down.
 
 | | |
 | --- | --- |
@@ -444,7 +444,7 @@ A list whose items are numbered. start says what to count from and reversed coun
 
 ### `<li>`
 
-One item of a list, which draws the marker its list asks for. value sets its number.
+A list item; draws its list's marker. value sets its number.
 
 | | |
 | --- | --- |
@@ -462,7 +462,7 @@ One item of a list, which draws the marker its list asks for. value sets its num
 
 ### `<table>`
 
-A table: rows down, cells across, and columns as wide as what is in them.
+A table; columns size to their content.
 
 | | |
 | --- | --- |
@@ -478,7 +478,7 @@ A table: rows down, cells across, and columns as wide as what is in them.
 
 ### `<thead>`
 
-The rows at the top of a table, whatever order they were written in.
+Header rows, always placed first regardless of source order.
 
 | | |
 | --- | --- |
@@ -494,7 +494,7 @@ The rows at the top of a table, whatever order they were written in.
 
 ### `<tbody>`
 
-The rows in the middle of a table, between the head and the foot.
+The table's body rows.
 
 | | |
 | --- | --- |
@@ -510,7 +510,7 @@ The rows in the middle of a table, between the head and the foot.
 
 ### `<tfoot>`
 
-The rows at the bottom of a table, whatever order they were written in.
+Footer rows, always placed last regardless of source order.
 
 | | |
 | --- | --- |
@@ -526,7 +526,7 @@ The rows at the bottom of a table, whatever order they were written in.
 
 ### `<caption>`
 
-A table's caption: a line of its own above the table, or below it with caption-bottom.
+A table caption, above the table or below with caption-bottom.
 
 | | |
 | --- | --- |
@@ -542,7 +542,7 @@ A table's caption: a line of its own above the table, or below it with caption-b
 
 ### `<tr>`
 
-One row of a table, which is as tall as the tallest cell on it.
+A table row, as tall as its tallest cell.
 
 | | |
 | --- | --- |
@@ -558,7 +558,7 @@ One row of a table, which is as tall as the tallest cell on it.
 
 ### `<th>`
 
-A heading cell: a cell that comes bold and centred, the way html has it.
+A header cell: bold and centred.
 
 | | |
 | --- | --- |
@@ -574,7 +574,7 @@ A heading cell: a cell that comes bold and centred, the way html has it.
 
 ### `<td>`
 
-One cell of a table. colspan and rowspan say how many of them it takes up.
+A table cell. colspan and rowspan set how many cells it covers.
 
 | | |
 | --- | --- |
@@ -592,9 +592,9 @@ One cell of a table. colspan and rowspan say how many of them it takes up.
 
 ### `<img>`
 
-A picture. src names the texture, and the element comes out the size of that texture unless a width or a height says otherwise; naming one of the two keeps the picture's own shape on the other. object-fit says what happens when the box it ends up in is not the picture's shape.
+An image. src names the texture; the element takes the texture's size unless width or height is set, and setting only one keeps the aspect ratio. object-fit controls how it fills a different-shaped box.
 
-It holds no children, and like every other element here it is still written with a closing tag.
+Holds no children but still needs a closing tag.
 
 | | |
 | --- | --- |
@@ -612,11 +612,11 @@ It holds no children, and like every other element here it is still written with
 
 ### `<button>`
 
-Something to press. callback names a function the host put in the dom context, and a press on the button, or enter or space while it has the focus, calls it with a `CTMLCallback` of type INPUT.
+Something to press. A click, or enter/space while focused, calls the function named by callback with a `CTMLCallback` of type INPUT.
 
-The name is one function, which hears about everything that happens to the button and not only the presses, so one that cares which is which asks the callback it is handed. Hovering a button is not pressing it, and a function that acts on everything it is told would have it look as though it were.
+That function hears every event on the button, not only presses (hover included), so check the callback's type.
 
-It is inline-block and centres its text, which is what a browser's button does, and it is in the tab order without having to say so: pressing it is the only thing it is for, so the keyboard can always reach it.
+Inline-block, centred text, and always in the tab order.
 
 | | |
 | --- | --- |
@@ -632,17 +632,17 @@ It is inline-block and centres its text, which is what a browser's button does, 
 
 ### `<input>`
 
-Something to fill in, which is whatever the type property says it is: a line of text (text, password, email, search, url or tel), a number, a checkbox, a radio button, a range slider, a button (button, submit or reset, none of which does more than a button does), a date, a colour or nothing at all (hidden).
+A form input whose behaviour is set by type: text, password, email, search, url, tel, number, checkbox, radio, range, button, submit, reset, date, color or hidden. Unknown types act as text.
 
-A date holds yyyy-mm-dd and shows it in a box; a press opens a calendar under it to pick a day from, with arrows for the month and the year and buttons for today and for clearing it. The keyboard walks the calendar too: arrows for days and weeks, page up and down for months, enter to pick. A colour holds #rrggbb and shows a swatch; a press opens a picker with four ways to choose: a hue wheel with a saturation and brightness square inside it, a saturation and brightness box with a hue bar, red, green, blue, hue, saturation and brightness sliders, and a grid of swatches. Hex can be typed in while it is open. With the alpha property a colour also carries an opacity, written #rrggbbaa, with its own bar in the picker. Both fire an INPUT for each change, a drag in the picker included. min, max and step do not apply to either. A type it does not know is read as text.
+date holds yyyy-mm-dd and opens a calendar (arrows: days/weeks, page up/down: months, enter: pick). color holds #rrggbb, or #rrggbbaa with the alpha property, and opens a picker that also takes typed hex. Both fire INPUT on every change, drags included. min, max and step don't apply to them.
 
-What it holds is kept in its own properties, rewritten as the user changes it: value for the text, the number or the position of the slider, and checked for a checkbox or a radio button. A function the callback property names is called with a `CTMLCallback` of type INPUT each time the user changes one, and reads the new state off the element it is handed. A press on a button input calls it the same way.
+State is written back to properties: value for text, numbers and ranges; checked for checkboxes and radios. The callback gets a `CTMLCallback` of type INPUT on every change, and on button presses.
 
-The text types are one line and scroll sideways to keep the caret in sight. They take typing, pasting, backspace, delete, the arrow keys, home and end, and selecting, copying, cutting and undoing: shift with the arrows, home and end, or a drag, or ctrl and A, selects; two quick presses select a word and three the whole line; ctrl with C, X and V copies, cuts and pastes (a password gives nothing away); ctrl with Z undoes, and ctrl with Y or shift Z redoes. Typing and pasting replace what is selected. A number takes only digits, a minus sign and a point, and the up and down keys step it. Ticking a radio button unticks the others with the same name.
+Text types are single-line and scroll to the caret. They support selection (shift+arrows/home/end, drag, ctrl+A, double/triple click), ctrl+C/X/V (password won't copy) and ctrl+Z/Y/shift+Z. number accepts only digits, minus and a point; up/down step it. Checking a radio unchecks others with the same name.
 
-isValid says whether what it holds is acceptable: filled in where required, long enough, short enough, matching its pattern, and a number, email or url that reads as one. Nothing is refused on account of it, there being no forms. The attributes that only a form, a file picker or a keyboard on screen would read are accepted and kept but do nothing.
+isValid checks required, length, pattern and number/email/url format; nothing enforces it. Form, file and virtual keyboard attributes are kept but ignored.
 
-They all start out as a small dark box and are dressed with classes like any other element. All of them are in the tab order unless disabled, except hidden, which takes up no room at all.
+All are tabbable unless disabled; hidden takes no room.
 
 | | |
 | --- | --- |
@@ -658,13 +658,13 @@ They all start out as a small dark box and are dressed with classes like any oth
 
 ### `<textarea>`
 
-A box of text that takes more than one line: enter starts a new line, and the up and down keys walk the caret between them. What it holds is the value property, written as the user types, and a function the callback property names is called with a `CTMLCallback` of type INPUT after every change.
+Multi-line text input. value is rewritten as the user types, and the callback gets a `CTMLCallback` of type INPUT after every change. The initial text is the value property, not inner text.
 
-Lines are only ever broken where a new line was typed, never wrapped to fit: a longer one scrolls sideways, and the box scrolls up and down once it has more lines than it is tall.
+Lines break only at typed newlines, never wrap; the box scrolls both ways.
 
-Everything about what it holds can be read back off the element, from a callback or anywhere else that has the tree: cast `getElement()` to a TextArea and ask for `details` to get the lot at once (the text, its length, lines, words, the caret and the row and column it is on, the longest line, what room is left under maxlength, and whether it is valid), or for any of them one at a time. It is dressed with classes like any other box, and caret-* and placeholder-* set the colour of its caret and its hint, and selection-* the highlight of what is selected. Ctrl with the left and right arrows, backspace and delete works a word at a time.
+Cast `getElement()` to TextArea and call `details` for all stats at once, or the single getters. caret-*, placeholder-* and selection-* colour the caret, hint and highlight.
 
-Text can be selected with shift and the arrows, home and end, with ctrl and A, by dragging, with shift and a press, by two quick presses (a word) or three (a line). Ctrl with C, X and V copies, cuts and pastes, ctrl with Z undoes and ctrl with Y or shift Z redoes; typing, pasting and deleting replace what is selected. The same goes for every text input. The starting text is the value property, not text between the tags. Like every input it takes typing, pasting, backspace, delete, the arrow keys, home and end, and selecting, copying and undoing, below.
+Editing and selection keys are the same as text inputs, plus up/down between lines and shift+click to extend.
 
 | | |
 | --- | --- |
@@ -680,9 +680,9 @@ Text can be selected with shift and the arrows, home and end, with ctrl and A, b
 
 ### `<select>`
 
-A list to choose one thing from, written as a select with an option for each choice. The box shows the choice it is on; a press opens the whole list under it, and a press on a choice there takes it. The up and down keys walk the choices without opening it.
+A dropdown of options. A click opens the list; up/down change the choice without opening it.
 
-The value property is the value of the choice it is on, rewritten whenever the user chooses, and a function the callback property names is called with a `CTMLCallback` of type INPUT after each change. The list is drawn over everything else and is not styled by classes. A select starts on the option marked selected, or the one its own value names, or the first.
+value is rewritten with the chosen option's value, and the callback gets a `CTMLCallback` of type INPUT after each change. The open list draws over everything and isn't styled by classes. Starts on the selected option, else the one matching value, else the first.
 
 | | |
 | --- | --- |
@@ -698,7 +698,7 @@ The value property is the value of the choice it is on, rewritten whenever the u
 
 ### `<option>`
 
-One choice in a select. It is never drawn where it is written: the select shows the one it is on, and lists them all when it is opened. Its words are the text property or the text between its tags, and what it stands for is the value property, which is the words again where it has none.
+One choice in a select, never drawn in place. Its label is the text property or inner text; its value defaults to the label.
 
 | | |
 | --- | --- |

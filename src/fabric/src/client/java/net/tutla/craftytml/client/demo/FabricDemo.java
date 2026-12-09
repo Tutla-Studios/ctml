@@ -7,7 +7,7 @@ import net.tutla.craftytml.client.render.UIRenderer;
 
 import java.util.function.Predicate;
 
-/** Opens a demo on the title screen the first time it comes up: the only part of the demos that is Fabric's. */
+/** Opens a demo on the title screen the first time it appears. The Fabric-only part of the demos. */
 public final class FabricDemo {
     private static boolean opened = false;
 

@@ -1,10 +1,6 @@
 package net.tutla.craftytml.client.dom;
 
-/**
- * A run of text sitting in the tree in its own right, so it can come between two elements
- * the way it does in html. It carries no style of its own: text takes everything from the
- * element around it, which is what css inheritance already does.
- */
+/** A text run in the tree, so text can sit between elements as in html. Has no style; inherits from its parent. */
 public class DOMTreeText extends DOMTreeNode {
     private String text;
 
@@ -12,16 +8,13 @@ public class DOMTreeText extends DOMTreeNode {
         this.text = text == null ? "" : text;
     }
 
-    /**
-     * The run as the screen shows it, with every ${variable} in it filled in out of the context the
-     * element around it is in. A run with no element over it, or none in a context, reads as written.
-     */
+    /** The text with ${variables} filled from the parent's context, or as written if there is none. */
     public String getText(){
         DOMTreeElement owner = getParent();
         return owner == null ? text : owner.resolve(text);
     }
 
-    /** The run exactly as it was written, braces and all, which is what a variable is looked up by. */
+    /** The text exactly as written. */
     public String getWrittenText(){
         return text;
     }

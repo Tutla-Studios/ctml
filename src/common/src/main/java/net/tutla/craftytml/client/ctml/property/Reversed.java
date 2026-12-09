@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Whether an ordered list counts down instead of up.
+ * Makes an ordered list count down.
  *
  * @ctml.on ol
  * @ctml.example <ol start="3" reversed></ol>

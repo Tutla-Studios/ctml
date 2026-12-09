@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Lets a text field be focused, selected and read but not typed into.
+ * Field can be focused and selected but not edited.
  *
  * @ctml.on input, textarea
  * @ctml.example <input type="text" value="fixed" readonly>

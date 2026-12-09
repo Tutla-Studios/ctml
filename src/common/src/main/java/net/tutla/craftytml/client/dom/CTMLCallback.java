@@ -1,22 +1,15 @@
 package net.tutla.craftytml.client.dom;
 
 /**
- * What a callback is handed: which element it is about, what happened to it, and the context it lives
- * in.
+ * Passed to a callback: the element, the event type, and the context.
  *
- * <p>One name is one function, and that function hears about everything that happens to the element:
- * the three mouse buttons, an INPUT from a press or from enter or space on a focused button, a HOVER
- * as the cursor comes onto it, and a DRAG while a draggable one is moved. A function that acts on all
- * of them would fire when the cursor merely arrived, so anything that only wants a press asks
- * {@link #isPress}.
+ * <p>One callback receives every event on its element: the three mouse buttons, INPUT (a button press, or enter/space
+ * while focused), HOVER on entry, and DRAG while dragging. Use {@link #isPress} if you only want presses.
  *
- * <p>The things a user fills in (an input, a textarea, a select) send an INPUT each time they change:
- * every key typed into a text field, a tick, a choice, a step or a drag of a slider. The callback reads
- * the new state off the element, from its value property or, for a checkbox or a radio button, its
- * checked one. The keycode is the key that did it, or the character typed.
+ * <p>Inputs, textareas and selects send INPUT on every change (each keystroke, toggle, choice, step or slider drag);
+ * read the new state from the value or checked property. The keycode is the key or typed character.
  *
- * <p>Nothing is told about a release, a wheel, a key other than enter and space, or an element being
- * scrolled, and HOVER is only told about the way in, never the way out.
+ * <p>Not reported: releases, wheel, other keys, scrolling, and hover exit.
  */
 public class CTMLCallback {
     public enum CallbackType {
@@ -30,7 +23,7 @@ public class CTMLCallback {
         DRAG
     }
 
-    /** What the keycode is when nothing on the keyboard set this off, which is every mouse event. */
+    /** Keycode for mouse events. */
     public static final int NO_KEY = 0;
 
     private final CallbackType callbackType;
@@ -61,16 +54,14 @@ public class CTMLCallback {
         return ctx;
     }
 
-    /** The key that set this off, or NO_KEY where the mouse did. */
+    /** The triggering key, or NO_KEY for mouse events. */
     public int getKeycode(){
         return keycode;
     }
 
     /**
-     * Whether this is the element being operated: a press on a button, or a left click on anything
-     * else. One name is one function, and that function hears about everything that happens to the
-     * element, the cursor merely arriving over it among them, so anything that only wants to be told
-     * about a press has to say so. This is how it says it.
+     * Whether this is a press: an INPUT on a button, or a left click on anything else. Use it to ignore hover and other
+     * events.
      */
     public boolean isPress(){
         return callbackType == CallbackType.INPUT || callbackType == CallbackType.LEFT_CLICK;

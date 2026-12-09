@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/** What a script gets told when it is wrong, and what is held on to when the mouse goes quiet. */
+/** Script warnings and lost mouse release detection. */
 public class DiagnosticsTest extends Harness {
     public static void main(String[] args) throws Exception {
         CTMLDiagnostics.printing(false); // the notes are read back here rather than watched go by
@@ -34,7 +34,7 @@ public class DiagnosticsTest extends Harness {
         return problems.isEmpty() ? "none" : problems.getFirst().toString();
     }
 
-    /** A class nothing knows at all: a typo, or a variant there is nothing here to test. */
+    /** Unknown classes and unsupported variants. */
     static void unknown(){
         section("classes nothing knows");
         check("a variant nothing can answer", first("print:bg-red-500"), "print:bg-red-500");
@@ -51,10 +51,7 @@ public class DiagnosticsTest extends Harness {
                 "hover:p-wide (no value padding-top can take)");
     }
 
-    /**
-     * The one that used to go by in silence: a class whose prefix is known but whose value is not
-     * something that style can take.
-     */
+    /** Known prefixes with invalid values. */
     static void badValues(){
         section("values a style cannot take");
         check("a colour nothing knows", first("bg-cornflowerblue"),
@@ -78,7 +75,7 @@ public class DiagnosticsTest extends Harness {
         check("so are these", problems("rounded-lg z-10 opacity-50 bg-linear-[30deg] grid-cols-[1fr_2fr]").size(), 0);
     }
 
-    /** The point of not stopping: one bad class costs that class and nothing else. */
+    /** A bad class only drops that class. */
     static void stillApplies(){
         section("the rest of the list still lands");
         DOMTreeElement box = div("w-[40px] print:bg-red-500 h-[20px] p-wide bg-sky-500");
@@ -90,7 +87,7 @@ public class DiagnosticsTest extends Harness {
         check("and it still lays out", only(box).width(), 40);
     }
 
-    /** Every problem is said once, kept, and tagged by which kind it was. */
+    /** Each problem is reported once, kept, and tagged. */
     static void reported(){
         section("what gets said");
         CTMLDiagnostics.clear();
@@ -110,7 +107,7 @@ public class DiagnosticsTest extends Harness {
         check("and they can be cleared", CTMLDiagnostics.notes().size(), 0);
     }
 
-    /** From a file, where a note can point at the line it came from, and the parse carries on. */
+    /** Parsing a file: notes point at their line and the parse continues. */
     static void parsing() throws Exception {
         section("from a script");
         Path file = Path.of(System.getProperty("java.io.tmpdir"), "ctml-diagnostics-test.ctm");
@@ -139,7 +136,7 @@ public class DiagnosticsTest extends Harness {
         check("under the class itself", notes.getFirst().where().contains("^"), true);
     }
 
-    /** A press whose release never arrives, which used to leave the box following the cursor for good. */
+    /** A drag whose release never arrives. */
     static void lostRelease(){
         section("a release that never comes");
         CTMLDrag.Watch watch = new CTMLDrag.Watch();

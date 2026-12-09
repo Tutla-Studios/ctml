@@ -17,7 +17,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The button, the ids every element ends up with, and the callbacks a press finds through them. */
+/** Buttons, element ids, and callback lookup. */
 public class ButtonTest extends Harness {
     public static void main(String[] args) throws Exception {
         PropertyRegistry.init();
@@ -33,7 +33,7 @@ public class ButtonTest extends Harness {
         report();
     }
 
-    /** Everything a callback was handed, in the order it was handed it. */
+    /** Every callback received, in order. */
     static List<CTMLCallback> heard = new ArrayList<>();
 
     static DOMContext wired(DOMTreeElement root, String name){
@@ -280,7 +280,7 @@ public class ButtonTest extends Harness {
         check("leaving the rest of the list alone", read.getPropertyValue("class"), "w-4 h-4 bg-red-500");
     }
 
-    /** The element's class list with one class taken off it, the way a host callback would do it. */
+    /** The class list without one class, as a host callback would do it. */
     static String withoutClass(DOMTreeElement element, String className){
         Object written = element.getPropertyValue("class");
         if (written == null) return "";
@@ -291,7 +291,7 @@ public class ButtonTest extends Harness {
         return String.join(" ", kept);
     }
 
-    /** And the whole thing written out the way it would be in a script. */
+    /** The same, parsed from script markup. */
     static void parsing() throws Exception {
         section("written as ctml");
         Path file = Path.of(System.getProperty("java.io.tmpdir"), "ctml-button-test.ctm");

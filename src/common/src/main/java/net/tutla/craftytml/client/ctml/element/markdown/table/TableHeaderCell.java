@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A heading cell: a cell that comes bold and centred, the way html has it.
+ * A header cell: bold and centred.
  *
  * @ctml.group table
  * @ctml.properties colspan, rowspan

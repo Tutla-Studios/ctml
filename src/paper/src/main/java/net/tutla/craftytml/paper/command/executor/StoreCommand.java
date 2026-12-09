@@ -14,13 +14,12 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * What {@code variable} and {@code callback} have in common: list, put or remove an entry on a ui name, the
- * name of an executed ui or a hologram's id. The two only differ in what an entry is called, what it is
- * put to, and what their messages say, which each says for itself.
+ * Shared base for {@code variable} and {@code callback}: list, put or remove entries on an executed ui name or hologram
+ * id. Subclasses supply naming and messages.
  */
 public abstract class StoreCommand extends Subcommand {
     protected final ExecutedUIs executed;
-    /** What one entry is called, "variable" or "callback". */
+    /** "variable" or "callback". */
     private final String kind;
 
     public StoreCommand(String kind, String usage, String summary, ExecutedUIs executed, String... detail){
@@ -31,28 +30,28 @@ public abstract class StoreCommand extends Subcommand {
 
     // ---- what each kind says for itself ----
 
-    /** The entries a name has, or null where it has none. */
+    /** A name's entries, or null. */
     abstract Map<String, String> entries(String name);
 
-    /** Puts an entry on a name, and says how many open uis it reached. */
+    /** Sets an entry. Returns how many open uis it reached. */
     abstract int put(String name, String key, String value);
 
-    /** Takes an entry off a name, and says whether the name had it. */
+    /** Removes an entry. Returns whether it existed. */
     abstract boolean remove(String name, String key);
 
-    /** What a put says it did, before how many uis it reached. */
+    /** Message for a put, before the reach count. */
     abstract String putMessage(String name, String key, String value);
 
-    /** What asking for the entry's own name says, and for its value, and what remove takes none of. */
+    /** Placeholder text for the entry name in usage. */
     abstract String nameTheKey();
     abstract String giveTheValue();
     abstract String valueWord();
 
-    /** What list puts between an entry and its value, and the value as list shows it. */
+    /** Separator between entry and value in list output. */
     abstract String joiner();
     String shown(String value){ return value; }
 
-    /** What tab offers for an entry's own name, and for each word of its value after it. */
+    /** Completions for the entry name and each value word. */
     abstract List<String> keys(String name, String action);
     abstract List<String> values(String name, String key, int word);
 
@@ -84,10 +83,7 @@ public abstract class StoreCommand extends Subcommand {
         return Reply.done(sender, putMessage(name, key, value) + Reply.reached(open) + ".");
     }
 
-    /**
-     * What has been put on one ui name, or on every name where none is given: each entry as its key, the
-     * joiner and its value, under a heading saying whose they are.
-     */
+    /** Lists one name's entries, or every name's if none given. */
     private boolean list(CommandSender sender, String name){
         List<String> names = new ArrayList<>();
         if (name != null) names.add(name);
@@ -109,7 +105,7 @@ public abstract class StoreCommand extends Subcommand {
         return true;
     }
 
-    /** list, put or remove, then the ui name, then what that ui already has, then its value. */
+    /** Completes the action, the name, existing entries, then the value. */
     @Override
     public List<String> complete(CommandSender sender, String[] args){
         String typed = args[args.length - 1];
@@ -123,7 +119,7 @@ public abstract class StoreCommand extends Subcommand {
         return Args.matching(values(args[2], args[3], at - 4), typed);
     }
 
-    /** The keys a name already has, sorted, for tab. */
+    /** A name's existing keys, sorted. */
     protected Set<String> existing(String name){
         Set<String> keys = new TreeSet<>();
         Map<String, String> had = entries(name);

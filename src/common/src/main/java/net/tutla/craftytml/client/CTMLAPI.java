@@ -17,20 +17,18 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * <p>Running a script is all this does, and it does it the same on every platform. Nothing is shown by it:
- * a tree is shown when it is handed to a {@link net.tutla.craftytml.client.render.UIRenderer}, which is
- * the one part that is different on a client and on a server. A script that fails is reported and
- * skipped.
+ * Runs ctml scripts the same way on every platform. It shows nothing: hand the tree to a {@link
+ * net.tutla.craftytml.client.render.UIRenderer} for that. A failing script is reported and skipped.
  *
- * <p>Scripts run as {@link MinecraftEnvironment#CLIENT} unless the platform says otherwise once, with
- * {@link #setEnvironment}, which is how a server runs them as {@link MinecraftEnvironment#SERVER}.
+ * <p>Scripts run as {@link MinecraftEnvironment#CLIENT} unless the platform calls {@link #setEnvironment} once at
+ * startup.
  */
 public class CTMLAPI {
     private static final CTMLTusan tusan = CTMLTusan.tusan();
 
     private static MinecraftEnvironment environment = MinecraftEnvironment.CLIENT;
 
-    /** Which side every script runs on from here on: set once by the platform as it starts. */
+    /** Sets the side every later script runs on. Called once by the platform at startup. */
     public static void setEnvironment(MinecraftEnvironment side){
         environment = side;
     }
@@ -55,16 +53,14 @@ public class CTMLAPI {
     }
 
     /**
-     * Runs a script and hands back the tree it builds, or null where it builds none. The tree is not
-     * registered and every call builds a new one, which is what a server wants when each player is to
-     * have their own. The variables are in scope before the script's first line. Any event the script
-     * listens for is never heard, since nothing registers it.
+     * Runs a script and returns the tree it builds, or null. Every call builds a new, unregistered tree, so its events
+     * are never fired. The variables are in scope from the first line.
      */
     public static DOMTreeElement buildUI(Path script, Map<String, Object> variables){
         return build(null, script, variables);
     }
 
-    /** The same, for markup held in a string rather than a file. */
+    /** Same as {@link #buildUI(Path, Map)}, for markup in a string. */
     public static DOMTreeElement buildUI(String markup, Map<String, Object> variables){
         return build(markup, null, variables);
     }

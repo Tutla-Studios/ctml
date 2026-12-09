@@ -11,28 +11,16 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * A box of text that takes more than one line: enter starts a new line, and the up and down keys walk
- * the caret between them. What it holds is the value property, written as the user types, and a
- * function the callback property names is called with a {@link net.tutla.craftytml.client.dom.CTMLCallback}
- * of type INPUT after every change.
+ * Multi-line text input. value is rewritten as the user types, and the callback gets a {@link
+ * net.tutla.craftytml.client.dom.CTMLCallback} of type INPUT after every change. The initial text is the value
+ * property, not inner text.
  *
- * <p>Lines are only ever broken where a new line was typed, never wrapped to fit: a longer one scrolls
- * sideways, and the box scrolls up and down once it has more lines than it is tall.
+ * <p>Lines break only at typed newlines, never wrap; the box scrolls both ways.
  *
- * <p>Everything about what it holds can be read back off the element, from a callback or anywhere else
- * that has the tree: cast {@code getElement()} to a TextArea and ask for {@link #details} to get the
- * lot at once (the text, its length, lines, words, the caret and the row and column it is on, the longest
- * line, what room is left under maxlength, and whether it is valid), or for any of them one at a time.
- * It is dressed with classes like any other box, and caret-* and placeholder-* set the colour of its
- * caret and its hint, and selection-* the highlight of what is selected. Ctrl with the left and right
- * arrows, backspace and delete works a word at a time.
+ * <p>Cast {@code getElement()} to TextArea and call {@link #details} for all stats at once, or the single getters.
+ * caret-*, placeholder-* and selection-* colour the caret, hint and highlight.
  *
- * <p>Text can be selected with shift and the arrows, home and end, with ctrl and A, by dragging, with shift
- * and a press, by two quick presses (a word) or three (a line). Ctrl with C, X and V copies, cuts and
- * pastes, ctrl with Z undoes and ctrl with Y or shift Z redoes; typing, pasting and deleting replace what
- * is selected. The same goes for every text input. The starting text
- * is the value property, not text between the tags. Like every input it takes typing, pasting,
- * backspace, delete, the arrow keys, home and end, and selecting, copying and undoing, below.
+ * <p>Editing and selection keys are the same as text inputs, plus up/down between lines and shift+click to extend.
  *
  * @ctml.group input
  * @ctml.properties value, placeholder, maxlength, minlength, rows, cols, required, autofocus, disabled, readonly, callback, tabindex
@@ -80,10 +68,7 @@ public class TextArea extends FormControl {
         return value().isEmpty() && !placeholder().isEmpty();
     }
 
-    /**
-     * The lines as they are typed, with a space standing in for each empty one: a line with nothing on
-     * it is a line all the same, and it has to keep its height for the lines under it to stay put.
-     */
+    /** The typed lines, with a space for each empty one so it keeps its height. */
     @Override
     public String shownText(){
         String held = value();
@@ -100,13 +85,13 @@ public class TextArea extends FormControl {
 
     // ---- what it holds ----
 
-    /** Everything worth knowing about a textarea at one moment, read in one go. Rows and columns count from one. */
+    /** A snapshot of a textarea's state. Rows and columns are 1-based. */
     public record Details(String value, int length, int lines, int words, int caret, int row, int column,
                           int longestLine, int remaining, boolean empty, boolean valid,
                           boolean disabled, boolean readOnly,
                           int selectionStart, int selectionEnd, String selectedText) {}
 
-    /** Every line of the value, in order; an empty value is a single empty line, the way an editor has it. */
+    /** The value's lines; an empty value is one empty line. */
     public List<String> lines(){
         return Arrays.asList(value().split("\n", -1));
     }
@@ -115,13 +100,13 @@ public class TextArea extends FormControl {
         return lines().size();
     }
 
-    /** One line of the value counting from zero, or an empty string where there is no such line. */
+    /** Line at a zero-based index, or "". */
     public String lineText(int index){
         List<String> all = lines();
         return index >= 0 && index < all.size() ? all.get(index) : "";
     }
 
-    /** The line the caret is on, counting from zero. */
+    /** Zero-based caret line. */
     public int row(){
         String held = value();
         int row = 0;
@@ -129,18 +114,18 @@ public class TextArea extends FormControl {
         return row;
     }
 
-    /** How many characters in front of the caret on its line, counting from zero. */
+    /** Zero-based caret column. */
     public int column(){
         return caret() - lineStart();
     }
 
-    /** How many words, which are runs of anything that is not a space. */
+    /** Number of whitespace-separated words. */
     public int wordCount(){
         String held = value().strip();
         return held.isEmpty() ? 0 : held.split("\\s+").length;
     }
 
-    /** The length of the longest line, in characters. */
+    /** Length of the longest line. */
     public int longestLine(){
         int longest = 0;
         for (String each : lines()) longest = Math.max(longest, each.length());
@@ -151,7 +136,7 @@ public class TextArea extends FormControl {
         return value().isEmpty();
     }
 
-    /** How many more characters fit under maxlength, or -1 where there is no limit. */
+    /** Characters left under maxlength, or -1 if unlimited. */
     public int remaining(){
         int limit = propertyList.propertyFromName("maxlength") instanceof MaxLength max ? max.getLimit() : Integer.MAX_VALUE;
         return limit == Integer.MAX_VALUE ? -1 : Math.max(0, limit - value().length());

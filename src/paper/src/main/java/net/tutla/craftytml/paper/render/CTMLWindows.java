@@ -22,13 +22,10 @@ import java.util.UUID;
 import java.util.logging.Level;
 
 /**
- * The ctml windows open on a server, at most one a player, all driven from one task that runs every tick.
- * A {@link WindowRenderer} opens trees here; nothing else needs to.
+ * Open ctml windows, at most one per player, ticked by one task. Opened via {@link WindowRenderer}.
  *
- * <p>A tree from the {@code UIRegistry} is one tree, so everyone it is opened for is looking at the same
- * elements: a callback that changes it changes it for all of them, and so does any of their cursors,
- * since hover: and active: are kept on the elements. {@code CTMLAPI.buildUI} builds a tree of its own
- * every time it is called, for a player who should have theirs.
+ * <p>A {@code UIRegistry} tree is shared: everyone it's opened for sees the same elements, callbacks and hover/active
+ * state. Use {@code CTMLAPI.buildUI} for a separate tree per player.
  */
 public final class CTMLWindows {
     private final Plugin plugin;
@@ -38,7 +35,7 @@ public final class CTMLWindows {
     private final NamespacedKey flySpeedKey;
     private final NamespacedKey jumpModifierKey;
     private BukkitTask task;
-    /** Ticks counted here, since only paper can say what tick the server is on. */
+    /** Own tick counter (only Paper exposes the server tick). */
     private int ticks;
 
     public CTMLWindows(Plugin plugin){
@@ -49,7 +46,7 @@ public final class CTMLWindows {
         this.jumpModifierKey = new NamespacedKey(plugin, "freeze_jump");
     }
 
-    /** Starts the tick task, and undoes whatever a crash or a reload left behind. */
+    /** Starts the tick task and cleans up crash or reload leftovers. */
     public void start(){
         purgeOrphanEntities();
         for (Player p : Bukkit.getOnlinePlayers()) restoreLeftovers(p);
@@ -70,15 +67,14 @@ public final class CTMLWindows {
     }
 
     /**
-     * Opens a tree in front of a player, in place of any window they already had open, under a name that
-     * {@link #named} finds it by. Once it closes nothing here holds the tree any more, so a tree no one
-     * else keeps is gone with it.
+     * Opens a tree for a player under a name (for {@link #named}), replacing any open window. The tree isn't kept after
+     * it closes.
      */
     public void open(Player player, String name, DOMTreeElement tree, DOMContext ctx, CTMLWindow.Frame frame){
         open(player, name, tree, ctx, frame, CTMLWindow.Position.AHEAD);
     }
 
-    /** The same, put somewhere other than straight ahead of the player. */
+    /** Same, at a position other than straight ahead. */
     public void open(Player player, String name, DOMTreeElement tree, DOMContext ctx, CTMLWindow.Frame frame,
                      CTMLWindow.Position position){
         close(player); // the old one goes first, which also gives the player their speed back
@@ -93,7 +89,7 @@ public final class CTMLWindows {
         window.tick(player, ticks); // the cursor goes where they are looking straight away
     }
 
-    /** Closes the player's window, and says false where they had none. */
+    /** Closes the player's window. False if none. */
     public boolean close(Player player){
         CTMLWindow window = windows.remove(player.getUniqueId());
         if (window == null) return false;
@@ -112,12 +108,12 @@ public final class CTMLWindows {
         return windows.containsKey(player.getUniqueId());
     }
 
-    /** Every window open right now. */
+    /** All open windows. */
     public List<CTMLWindow> all(){
         return List.copyOf(windows.values());
     }
 
-    /** The windows open under a name, for something that wants to reach into all of them at once. */
+    /** Open windows with this name. */
     public List<CTMLWindow> named(String name){
         List<CTMLWindow> found = new java.util.ArrayList<>();
         for (CTMLWindow window : windows.values()) if (window.name().equals(name)) found.add(window);
@@ -154,8 +150,8 @@ public final class CTMLWindows {
     }
 
     /**
-     * Gives back the speeds a window that never closed properly left written on a player, and takes its
-     * jump modifier off. Done for everyone online on enable and for everyone who joins.
+     * Restores speeds and removes the jump modifier left by an unclosed window. Runs for online players on enable and
+     * on join.
      */
     void restoreLeftovers(Player player){
         PersistentDataContainer pdc = player.getPersistentDataContainer();
@@ -174,17 +170,14 @@ public final class CTMLWindows {
         if (jump != null) removeJumpModifier(jump);
     }
 
-    /** Takes the freeze's jump modifier off, found by its key, the one way Spigot and Paper both have. */
+    /** Removes the freeze jump modifier by key (works on Spigot and Paper). */
     void removeJumpModifier(AttributeInstance jump){
         for (AttributeModifier modifier : List.copyOf(jump.getModifiers())) {
             if (jumpModifierKey.equals(modifier.getKey())) jump.removeModifier(modifier);
         }
     }
 
-    /**
-     * A window's entities are never saved, so none should outlive a restart. This catches any left in
-     * loaded chunks anyway, by a reload that never called onDisable.
-     */
+    /** Removes window entities left in loaded chunks by a reload that skipped onDisable. */
     private void purgeOrphanEntities(){
         int removed = 0;
         for (World world : Bukkit.getWorlds()) {

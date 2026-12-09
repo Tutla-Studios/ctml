@@ -11,7 +11,7 @@ import org.bukkit.entity.Player;
 import java.nio.file.Path;
 import java.util.List;
 
-/** {@code /ctml demo [player]}: the intro in a window, and the full demo from its button. */
+/** {@code /ctml demo [player]}: opens the intro; its button opens the full demo. */
 public final class DemoCommand extends Subcommand {
     private final Path ui;
 

@@ -11,25 +11,22 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code /ctml}, for showing trees to players and standing them in the world, from the console or in game.
- * This only finds the subcommand the first word names and hands it the rest: each one is its own class, with
- * its usage, its help and its tab completion beside what it does, and {@code /ctml help} reads them off.
- *
+ * {@code /ctml}: shows trees to players or places them in the world. Dispatches to a subcommand class by the first
+ * word; each class holds its own usage, help and completion.
  * <ul>
- *   <li>{@link OpenCommand}, {@link RunCommand}, {@link DemoCommand} and {@link CloseCommand}: windows.
- *   <li>{@link ExecuteCommand}: markup written into the command.
- *   <li>{@link HologramCommand}: uis standing in the world.
- *   <li>{@link VariableCommand} and {@link CallbackCommand}: what executed uis and holograms have on them.
- *   <li>{@link ListCommand} and {@link HelpCommand}.
+ * <li>{@link OpenCommand}, {@link RunCommand}, {@link DemoCommand}, {@link CloseCommand}: windows.
+ * <li>{@link ExecuteCommand}: inline markup.
+ * <li>{@link HologramCommand}: in-world uis.
+ * <li>{@link VariableCommand}, {@link CallbackCommand}: variables and callbacks of executed uis and holograms.
+ * <li>{@link ListCommand}, {@link HelpCommand}.
  * </ul>
- *
- * <p>Everything they say goes through {@link Reply}, and what they read goes through {@link Args}.
+ * Output goes through {@link Reply}; parsing through {@link Args}.
  */
 public final class CTMLCommand implements TabExecutor {
     private final Map<String, Subcommand> subcommands = new LinkedHashMap<>();
     private final HelpCommand help;
 
-    /** The command, running scripts out of this ui folder. */
+    /** Creates the command, running scripts from this ui folder. */
     public CTMLCommand(Path ui){
         ExecutedUIs executed = new ExecutedUIs();
         add(new OpenCommand());

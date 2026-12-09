@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Struck through, for what was taken out.
+ * Struck-through text, for removed content.
  *
  * @ctml.group text
  * @ctml.properties none

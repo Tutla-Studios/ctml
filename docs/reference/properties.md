@@ -2,7 +2,7 @@
 title: "Properties"
 summary: "Every property an element can carry, what it takes and which elements read it."
 created: "2026-11-01"
-updated: "2026-11-04"
+updated: "2026-12-09"
 isdoc: true
 ---
 
@@ -18,7 +18,7 @@ it stands this frame.
 
 ## `class`
 
-The tailwind-like class list the element is styled from. Reading it again replaces everything the classes said before, which is what lets a callback show a box it had hidden; the property holds the list as it stands, so adding or taking away one class is an edit to that string.
+The tailwind-style class list. Setting it replaces everything the previous classes set; to add or remove one class, edit the string.
 
 | | |
 | --- | --- |
@@ -32,7 +32,7 @@ class="flex flex-col gap-2 bg-slate-800 hover:bg-slate-700"
 
 ## `text`
 
-The words the element shows. It is read through the dom context, so ${name} anywhere in it is the variable of that name as it stands this frame.
+The element's text. ${name} is replaced with that variable's current value.
 
 | | |
 | --- | --- |
@@ -46,7 +46,7 @@ text="fps ${fps}"
 
 ## `draggable`
 
-Lets the element be dragged around inside its parent's content box. Just the name is enough: <div draggable>.
+Lets the element be dragged within its parent's content box.
 
 | | |
 | --- | --- |
@@ -60,7 +60,7 @@ Lets the element be dragged around inside its parent's content box. Just the nam
 
 ## `id`
 
-The name a script can find the element again by, which is what getElementById looks up. An element given none gets one handed out in order the first time the context needs it.
+The element's id, used by getElementById. Elements without one get a generated id when needed.
 
 | | |
 | --- | --- |
@@ -74,7 +74,7 @@ id="cookie-counter"
 
 ## `callback`
 
-The name of a function the host put in the dom context. It hears about everything that happens to the element, not only the presses, so one that cares which is which asks the callback it is handed.
+Name of a function in the dom context. It receives every event on the element, not only presses, so check the callback's type.
 
 | | |
 | --- | --- |
@@ -88,7 +88,7 @@ callback="clickCookie"
 
 ## `colspan`
 
-How many columns of its table a cell takes up. It belongs to the cell, not to how it looks.
+How many columns a cell spans.
 
 | | |
 | --- | --- |
@@ -102,7 +102,7 @@ How many columns of its table a cell takes up. It belongs to the cell, not to ho
 
 ## `rowspan`
 
-How many rows of its table a cell takes up, the rows under it making room for it.
+How many rows a cell spans.
 
 | | |
 | --- | --- |
@@ -116,7 +116,7 @@ How many rows of its table a cell takes up, the rows under it making room for it
 
 ## `scrollx`
 
-How far the content inside the element is scrolled sideways, which is how a script scrolls it.
+Horizontal scroll offset; set it to scroll from a script.
 
 | | |
 | --- | --- |
@@ -130,7 +130,7 @@ scrollx="40"
 
 ## `scrolly`
 
-How far the content inside the element is scrolled down, which is how a script scrolls it.
+Vertical scroll offset; set it to scroll from a script.
 
 | | |
 | --- | --- |
@@ -144,7 +144,7 @@ scrolly="120"
 
 ## `scrollinto`
 
-The id of a descendant to bring into view, which is css's scrollIntoView. Set rather than read: whatever lays the element out takes the value off it, scrolls there and leaves it empty again.
+Id of a descendant to scroll into view. Consumed by layout, which clears it after scrolling.
 
 | | |
 | --- | --- |
@@ -158,7 +158,7 @@ scrollinto="last-row"
 
 ## `src`
 
-The image an element shows, as the identifier a texture is held under: "craftytml:textures/gui/a.png".
+Texture identifier of the image, e.g. "craftytml:textures/gui/a.png".
 
 | | |
 | --- | --- |
@@ -172,7 +172,7 @@ src="minecraft:textures/item/diamond.png"
 
 ## `tabindex`
 
-Where the element comes in the tab order, the way html's tabindex does it: zero puts it in at its place in the markup, a positive number puts it ahead of those in that number's order, and below zero takes it out of the order while leaving it something a press can still focus.
+Tab order, as in html: 0 is markup order, positive goes first in ascending order, negative removes it from tabbing but keeps it click-focusable.
 
 | | |
 | --- | --- |
@@ -186,7 +186,7 @@ tabindex="-1"
 
 ## `start`
 
-What an ordered list counts from, which is one unless it says otherwise.
+First number of an ordered list. Defaults to 1.
 
 | | |
 | --- | --- |
@@ -200,7 +200,7 @@ What an ordered list counts from, which is one unless it says otherwise.
 
 ## `reversed`
 
-Whether an ordered list counts down instead of up.
+Makes an ordered list count down.
 
 | | |
 | --- | --- |
@@ -214,9 +214,9 @@ Whether an ordered list counts down instead of up.
 
 ## `value`
 
-What an element holds. On a list item it is the number of that item, which the items after it carry on from; on an input, a textarea or an option it is the text, the number or the choice the element stands for, and it is rewritten as the user changes it, so reading it back gives what is on screen.
+The element's value. On a list item it's the item's number, which later items count on from. On an input, textarea or option it's the current value, updated as the user edits it.
 
-It is kept as text whatever it was written as, so value=7 and value="7" are the same thing.
+Stored as text: value=7 and value="7" are the same.
 
 | | |
 | --- | --- |
@@ -230,7 +230,7 @@ It is kept as text whatever it was written as, so value=7 and value="7" are the 
 
 ## `type`
 
-What kind of input an input is: text, password, email, search, url, tel, number, checkbox, radio, range, hidden, button, submit, reset, date or color. Submit and reset are buttons, there being no forms for them to send or clear. One it does not know is read as text.
+The input kind: text, password, email, search, url, tel, number, checkbox, radio, range, hidden, button, submit, reset, date or color. submit and reset act as plain buttons. Unknown types act as text.
 
 | | |
 | --- | --- |
@@ -244,7 +244,7 @@ What kind of input an input is: text, password, email, search, url, tel, number,
 
 ## `placeholder`
 
-The dimmed words shown in a text field while it holds nothing.
+Dimmed hint shown while the field is empty.
 
 | | |
 | --- | --- |
@@ -258,7 +258,7 @@ The dimmed words shown in a text field while it holds nothing.
 
 ## `checked`
 
-Whether a checkbox or a radio button is ticked. It is rewritten as the user ticks it, so reading it back gives what is on screen.
+Whether a checkbox or radio is checked. Updated as the user toggles it.
 
 | | |
 | --- | --- |
@@ -272,7 +272,7 @@ Whether a checkbox or a radio button is ticked. It is rewritten as the user tick
 
 ## `name`
 
-Which group a radio button belongs to: ticking one unticks every other radio button with the same name in the same screen.
+Radio group name: checking one radio unchecks the others with the same name on the screen.
 
 | | |
 | --- | --- |
@@ -286,7 +286,7 @@ Which group a radio button belongs to: ticking one unticks every other radio but
 
 ## `min`
 
-The lowest a number or a range can go. A range starts at zero, and a number has no lowest unless this says so.
+Minimum for a number or range. Ranges default to 0; numbers have no minimum.
 
 | | |
 | --- | --- |
@@ -300,7 +300,7 @@ The lowest a number or a range can go. A range starts at zero, and a number has 
 
 ## `max`
 
-The highest a number or a range can go. A range stops at a hundred, and a number has no highest unless this says so.
+Maximum for a number or range. Ranges default to 100; numbers have no maximum.
 
 | | |
 | --- | --- |
@@ -314,7 +314,7 @@ The highest a number or a range can go. A range stops at a hundred, and a number
 
 ## `step`
 
-How far one nudge moves a number or a range: the arrow keys, and where a dragged range lands. It is one unless this says so, and always a whole number.
+Step for arrow keys and range dragging on a number or range. Whole number, defaults to 1.
 
 | | |
 | --- | --- |
@@ -328,7 +328,7 @@ How far one nudge moves a number or a range: the arrow keys, and where a dragged
 
 ## `maxlength`
 
-How many characters a text field takes. Typing and pasting stop at it; nothing is cut off a value that was written longer.
+Max characters a text field accepts. Typing and pasting stop at it; a longer initial value isn't truncated.
 
 | | |
 | --- | --- |
@@ -342,7 +342,7 @@ How many characters a text field takes. Typing and pasting stop at it; nothing i
 
 ## `disabled`
 
-Takes the element out of use: it cannot be focused, typed into or pressed, and is drawn dimmed. On an option it cannot be chosen.
+Disables the element: unfocusable, uneditable, unpressable and dimmed. A disabled option can't be chosen.
 
 | | |
 | --- | --- |
@@ -356,7 +356,7 @@ Takes the element out of use: it cannot be focused, typed into or pressed, and i
 
 ## `readonly`
 
-Lets a text field be focused, selected and read but not typed into.
+Field can be focused and selected but not edited.
 
 | | |
 | --- | --- |
@@ -370,7 +370,7 @@ Lets a text field be focused, selected and read but not typed into.
 
 ## `selected`
 
-Marks the option a select starts on. The first option is the one chosen where none says so.
+Marks the option a select starts on. Defaults to the first.
 
 | | |
 | --- | --- |
@@ -384,7 +384,7 @@ Marks the option a select starts on. The first option is the one chosen where no
 
 ## `alpha`
 
-Lets a colour input carry an opacity. Its value is then written #rrggbbaa, its picker gets an opacity bar under the other ways of choosing, and its swatch is drawn over a chequerboard so it can be seen through. Without it a colour is #rrggbb and fully opaque, the way html has it.
+Gives a colour input an opacity: its value becomes #rrggbbaa and the picker gains an opacity bar. Without it the colour is #rrggbb and opaque.
 
 | | |
 | --- | --- |
@@ -398,7 +398,7 @@ Lets a colour input carry an opacity. Its value is then written #rrggbbaa, its p
 
 ## `required`
 
-Says the control has to be filled in. Nothing refuses to submit, there being no forms, but isValid on the element reports it.
+Marks the control as required; reported by isValid, not enforced.
 
 | | |
 | --- | --- |
@@ -412,7 +412,7 @@ Says the control has to be filled in. Nothing refuses to submit, there being no 
 
 ## `autofocus`
 
-Gives the control the keyboard when the screen opens. Where several say so, the first in the markup gets it.
+Focuses the control when the screen opens. If several have it, the first in markup wins.
 
 | | |
 | --- | --- |
@@ -426,7 +426,7 @@ Gives the control the keyboard when the screen opens. Where several say so, the 
 
 ## `minlength`
 
-How many characters a text field has to hold to count as valid. Typing is never stopped by it; isValid on the element reports it.
+Min characters for the field to be valid. Doesn't block typing; reported by isValid.
 
 | | |
 | --- | --- |
@@ -440,7 +440,7 @@ How many characters a text field has to hold to count as valid. Typing is never 
 
 ## `pattern`
 
-A regular expression the whole of a text field has to match to count as valid. One that does not compile is ignored. isValid on the element reports it.
+Regex the whole value must match to be valid; reported by isValid. An invalid regex is ignored.
 
 | | |
 | --- | --- |
@@ -454,7 +454,7 @@ A regular expression the whole of a text field has to match to count as valid. O
 
 ## `size`
 
-How wide a text field starts out, in characters. A width class on the element wins over it.
+Initial text field width in characters. A width class overrides it.
 
 | | |
 | --- | --- |
@@ -468,7 +468,7 @@ How wide a text field starts out, in characters. A width class on the element wi
 
 ## `rows`
 
-How many lines tall a textarea starts out. A height class on the element wins over it.
+Initial textarea height in lines. A height class overrides it.
 
 | | |
 | --- | --- |
@@ -482,7 +482,7 @@ How many lines tall a textarea starts out. A height class on the element wins ov
 
 ## `cols`
 
-How many characters wide a textarea starts out. A width class on the element wins over it.
+Initial textarea width in characters. A width class overrides it.
 
 | | |
 | --- | --- |
@@ -496,7 +496,7 @@ How many characters wide a textarea starts out. A width class on the element win
 
 ## `label`
 
-The words an option shows, ahead of its text property and the words between its tags.
+The option's shown text; takes priority over its text property and inner text.
 
 | | |
 | --- | --- |
@@ -510,7 +510,7 @@ The words an option shows, ahead of its text property and the words between its 
 
 ## `autocomplete`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there is no autofill to switch off.
+Stored so scripts can read it back, but ignored: there is no autofill.
 
 | | |
 | --- | --- |
@@ -524,7 +524,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `inputmode`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there is no on screen keyboard to pick a layout for.
+Stored so scripts can read it back, but ignored: there is no on-screen keyboard.
 
 | | |
 | --- | --- |
@@ -538,7 +538,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `accept`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there is no file input to filter.
+Stored so scripts can read it back, but ignored: there is no file input.
 
 | | |
 | --- | --- |
@@ -552,7 +552,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `capture`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there is no file input to capture into.
+Stored so scripts can read it back, but ignored: there is no file input.
 
 | | |
 | --- | --- |
@@ -566,7 +566,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `alt`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there is no image input to describe.
+Stored so scripts can read it back, but ignored: there is no image input.
 
 | | |
 | --- | --- |
@@ -580,7 +580,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `list`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there is no datalist to suggest from.
+Stored so scripts can read it back, but ignored: there is no datalist.
 
 | | |
 | --- | --- |
@@ -594,7 +594,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `form`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there are no forms to belong to.
+Stored so scripts can read it back, but ignored: there are no forms.
 
 | | |
 | --- | --- |
@@ -608,7 +608,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `formaction`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there are no forms to submit.
+Stored so scripts can read it back, but ignored: there are no forms.
 
 | | |
 | --- | --- |
@@ -622,7 +622,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `formenctype`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there are no forms to submit.
+Stored so scripts can read it back, but ignored: there are no forms.
 
 | | |
 | --- | --- |
@@ -636,7 +636,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `formmethod`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there are no forms to submit.
+Stored so scripts can read it back, but ignored: there are no forms.
 
 | | |
 | --- | --- |
@@ -650,7 +650,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `formtarget`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there are no forms to submit.
+Stored so scripts can read it back, but ignored: there are no forms.
 
 | | |
 | --- | --- |
@@ -664,7 +664,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `dirname`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there are no forms to submit.
+Stored so scripts can read it back, but ignored: there are no forms.
 
 | | |
 | --- | --- |
@@ -678,7 +678,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `wrap`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: a textarea never wraps, and scrolls sideways instead.
+Stored so scripts can read it back, but ignored: a textarea never wraps; it scrolls sideways.
 
 | | |
 | --- | --- |
@@ -692,7 +692,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `title`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there are no tooltips.
+Stored so scripts can read it back, but ignored: there are no tooltips.
 
 | | |
 | --- | --- |
@@ -706,7 +706,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `multiple`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: a select only ever takes one choice, and there is no file input.
+Stored so scripts can read it back, but ignored: a select takes one choice and there is no file input.
 
 | | |
 | --- | --- |
@@ -720,7 +720,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `spellcheck`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there is no spell checker.
+Stored so scripts can read it back, but ignored: there is no spell checker.
 
 | | |
 | --- | --- |
@@ -734,7 +734,7 @@ Read and kept like any other property, so a script can set and read it back, but
 
 ## `formnovalidate`
 
-Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there are no forms to submit.
+Stored so scripts can read it back, but ignored: there are no forms.
 
 | | |
 | --- | --- |

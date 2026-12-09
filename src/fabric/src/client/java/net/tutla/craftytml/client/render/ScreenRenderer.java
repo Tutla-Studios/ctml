@@ -9,21 +9,21 @@ import net.tutla.craftytml.client.dom.DOMTreeElement;
 import java.net.URI;
 
 /**
- * The client's {@link UIRenderer}: a tree is opened as a {@link CTMLScreen}, over the screen that was
- * showing when it opened, and a link goes through minecraft's own confirm screen.
+ * The client {@link UIRenderer}: opens trees as a {@link CTMLScreen} over the current screen; links go through
+ * minecraft's confirm screen.
  */
 public final class ScreenRenderer implements UIRenderer {
-    /** What the next screen shown goes back to, where that is not simply whatever is showing now. */
+    /** Screen the next shown tree returns to, if not the current one. */
     private Screen parent;
 
-    /** Opens each tree over whatever screen is showing when it is shown. */
+    /** Opens each tree over whatever screen is showing. */
     public ScreenRenderer(){
         this(null);
     }
 
     /**
-     * Opens the first tree over this screen, and every one after it over whatever is showing then: the
-     * way to open something from a screen that is still being built, which is not showing yet.
+     * Opens the first tree over this screen, later ones over whatever is showing. Use when opening from a screen still
+     * being built.
      */
     public ScreenRenderer(Screen parent){
         this.parent = parent;

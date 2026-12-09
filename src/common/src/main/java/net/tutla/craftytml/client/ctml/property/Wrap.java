@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: a textarea never wraps, and scrolls sideways instead.
+ * Stored so scripts can read it back, but ignored: a textarea never wraps; it scrolls sideways.
  *
  * @ctml.on textarea
  * @ctml.example <textarea wrap="soft"></textarea>

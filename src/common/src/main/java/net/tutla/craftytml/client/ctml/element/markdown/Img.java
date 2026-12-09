@@ -7,18 +7,17 @@ import net.tutla.craftytml.client.ctml.property.Source;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A picture. src names the texture, and the element comes out the size of that texture unless a width
- * or a height says otherwise; naming one of the two keeps the picture's own shape on the other.
- * object-fit says what happens when the box it ends up in is not the picture's shape.
+ * An image. src names the texture; the element takes the texture's size unless width or height is set, and setting only
+ * one keeps the aspect ratio. object-fit controls how it fills a different-shaped box.
  *
- * <p>It holds no children, and like every other element here it is still written with a closing tag.
+ * <p>Holds no children but still needs a closing tag.
  *
  * @ctml.group media
  * @ctml.properties src
  * @ctml.example <img src="minecraft:textures/block/stone.png" class="w-5 h-5 rounded-sm"></img>
  */
 public class Img extends CTMLElement {
-    /** Inline, the way html has it, so a picture sits in a line of text rather than breaking it. */
+    /** Inline, as in html. */
     private static final ElementStyle IMG_DEFAULTS = DEFAULTS.toBuilder()
             .set(ElementStyle.DISPLAY, ElementStyle.Display.INLINE_BLOCK)
             .set(ElementStyle.OBJECT_FIT, ElementStyle.ObjectFit.FILL) // css's own initial value
@@ -33,7 +32,7 @@ public class Img extends CTMLElement {
         return IMG_DEFAULTS;
     }
 
-    /** The texture named on the element, or null where none is. */
+    /** The src texture, or null. */
     public String source(){
         return resolve(propertyList.propertyFromName("src") instanceof Source src ? src.getSource() : null);
     }

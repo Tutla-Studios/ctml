@@ -20,19 +20,17 @@ import java.util.List;
 import java.util.logging.Level;
 
 /**
- * What a click on a laid out tree does, the same for a window and a hologram: a control under it takes it
- * first, the way a client asks its controls before anything else, and otherwise the callback of whatever
- * is under it hears it.
+ * Handles a click on a laid-out tree, for windows and holograms: a control under it takes it first, otherwise the
+ * callback under it fires.
  *
- * <p>A checkbox, a radio button and a slider answer a click straight away: a tick, a dot, or the slider set
- * to where it was aimed. Anything that needs typing into, a text field, a textarea, a select, a number, a
- * date or a colour, opens the tree's form as a dialog instead, on Paper; Spigot and Bukkit have no dialogs.
+ * <p>Checkboxes, radios and sliders change immediately. Text fields, textareas, selects, numbers, dates and colours
+ * open a dialog form on Paper; Spigot and Bukkit have no dialogs.
  */
 final class CTMLClicks {
-    /** How wide a slider's thumb is drawn, which a click on the track is measured against. */
+    /** Slider thumb width, for track click math. */
     private static final int THUMB = 4;
 
-    /** Whether the server has Paper's dialogs, which Spigot and Bukkit do not. Found without loading PaperForms. */
+    /** Whether Paper dialogs exist. Checked without loading PaperForms. */
     private static final boolean DIALOGS = present("io.papermc.paper.dialog.Dialog");
 
     private CTMLClicks(){}
@@ -47,11 +45,9 @@ final class CTMLClicks {
     }
 
     /**
-     * A press of one of {@link CTMLEvents.MouseButton}'s buttons at a point in layout pixels, taken in the
-     * order a screen takes it: a left press first hands the keyboard focus to the focusable box under it
-     * (which is what focus: and focus-within: read), and takes hold of a scrollbar it landed on; then a
-     * control takes it, then the callback under it, and what none of them wanted picks up a draggable box.
-     * Hands back what was picked up, a bar or a box, for the caller to carry until the next click, or null.
+     * A press of a {@link CTMLEvents.MouseButton} at a layout point, in screen order: a left press focuses the box
+     * under it and grabs a scrollbar if hit; then a control, then the callback; otherwise grabs a draggable. Returns
+     * what was grabbed (bar or box) for the caller to hold until the next click, or null.
      */
     static CTMLHold press(Plugin plugin, Player player, CTMLLayout.Box layout, DOMContext ctx, CTMLStates states,
                           int button, double x, double y){
@@ -85,7 +81,7 @@ final class CTMLClicks {
         return box;
     }
 
-    /** The sound of picking something up, and of putting it down again, a little lower. */
+    /** Plays the pick-up sound (and a lower one on drop). */
     static void pickedUp(Player player){
         player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, SoundCategory.MASTER, 0.5f, 1.0f);
     }
@@ -94,7 +90,7 @@ final class CTMLClicks {
         player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, SoundCategory.MASTER, 0.5f, 0.8f);
     }
 
-    /** Whether a control is one a form fills in, rather than a button that is pressed or one never shown. */
+    /** Whether a control is filled in by a form (not a button or hidden). */
     static boolean isControl(FormControl control){
         if (!(control instanceof Input input)) return true;
         return switch (input.kind()) {
@@ -103,7 +99,7 @@ final class CTMLClicks {
         };
     }
 
-    /** The innermost box in a chain that is a control a form fills in, or null. */
+    /** The innermost form-filled control in the chain, or null. */
     private static CTMLLayout.Box control(List<CTMLLayout.Box> chain){
         for (int i = chain.size() - 1; i >= 0; i--) {
             if (chain.get(i).element().getElement() instanceof FormControl control && isControl(control)) {
@@ -113,7 +109,7 @@ final class CTMLClicks {
         return null;
     }
 
-    /** A click on a control: the ones a click can work on their own, and the form for the rest. */
+    /** Clicks a control: direct for those that can, a form for the rest. */
     private static void operate(Plugin plugin, Player player, DOMContext ctx, CTMLLayout.Box box, double x){
         FormControl control = (FormControl) box.element().getElement();
         if (!control.isEditable()) return;
@@ -148,8 +144,8 @@ final class CTMLClicks {
     }
 
     /**
-     * Ticks a radio button and unticks every other one under the same name in the same tree. Says whether
-     * anything changed: a button that is already ticked stays so, the way a browser has it.
+     * Checks a radio and unchecks others with the same name in the tree. Returns whether anything changed; an already
+     * checked radio stays checked.
      */
     static boolean tick(DOMContext ctx, DOMTreeElement element, Input radio){
         if (!radio.setChecked(true)) return false;
@@ -165,7 +161,7 @@ final class CTMLClicks {
         return true;
     }
 
-    /** Runs a callback, and logs whatever it throws rather than letting it take the caller down. */
+    /** Runs a callback, logging anything it throws. */
     static void fire(Plugin plugin, Runnable callback){
         try {
             callback.run();

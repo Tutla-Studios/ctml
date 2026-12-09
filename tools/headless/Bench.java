@@ -7,7 +7,7 @@ import net.tutla.tums.tusan.interpreter.Interpreter;
 import java.nio.file.Path;
 import java.util.List;
 
-/** How long the real demo takes to lay out, with a change deep in it and with one at the root. */
+/** Times laying out the real demo, with a deep change and a root change. */
 public class Bench {
     public static void main(String[] args) throws Exception {
         CTMLTusan tusan = CTMLTusan.tusan();

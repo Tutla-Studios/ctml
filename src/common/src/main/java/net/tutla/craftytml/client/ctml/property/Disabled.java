@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Takes the element out of use: it cannot be focused, typed into or pressed, and is drawn dimmed. On an option it cannot be chosen.
+ * Disables the element: unfocusable, uneditable, unpressable and dimmed. A disabled option can't be chosen.
  *
  * @ctml.on input, textarea, select, option
  * @ctml.example <input type="text" disabled>

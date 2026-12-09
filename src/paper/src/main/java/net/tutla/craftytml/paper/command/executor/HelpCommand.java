@@ -10,8 +10,8 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * {@code /ctml help [command]}: every subcommand with a line on what it does, or one in detail. It reads
- * all of it off the subcommands themselves, so a new one shows up here by being added to the command.
+ * {@code /ctml help [command]}: lists subcommands, or details one. Reads from the subcommands, so new ones appear
+ * automatically.
  */
 public final class HelpCommand extends Subcommand {
     private final Collection<Subcommand> subcommands;
@@ -41,7 +41,7 @@ public final class HelpCommand extends Subcommand {
         return args.length == 2 ? Args.matching(subcommands.stream().map(Subcommand::name).toList(), args[1]) : List.of();
     }
 
-    /** Every subcommand, how it is written and what it does. */
+    /** Lists every subcommand with usage and summary. */
     public boolean all(CommandSender sender){
         sender.sendMessage(ChatColor.GOLD + "CraftyTML commands " + ChatColor.GRAY + "(/ctml help <command> for more):");
         for (Subcommand each : subcommands) {

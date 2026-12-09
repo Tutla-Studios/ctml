@@ -5,8 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The id of a descendant to bring into view, which is css's scrollIntoView. Set rather than read:
- * whatever lays the element out takes the value off it, scrolls there and leaves it empty again.
+ * Id of a descendant to scroll into view. Consumed by layout, which clears it after scrolling.
  *
  * @ctml.on any element that scrolls
  * @ctml.example scrollinto="last-row"

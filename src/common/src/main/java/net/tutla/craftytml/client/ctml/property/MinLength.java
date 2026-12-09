@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * How many characters a text field has to hold to count as valid. Typing is never stopped by it; isValid on the element reports it.
+ * Min characters for the field to be valid. Doesn't block typing; reported by isValid.
  *
  * @ctml.on input, textarea
  * @ctml.example <input type="text" minlength=3>

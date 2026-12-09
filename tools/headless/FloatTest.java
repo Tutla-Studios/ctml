@@ -2,7 +2,7 @@ import net.tutla.craftytml.client.dom.DOMTreeElement;
 import net.tutla.craftytml.client.render.CTMLLayout;
 import net.tutla.craftytml.client.tusan.register.PropertyRegistry;
 
-/** Floats: text running past them, boxes stacking beside each other, and clear getting past the lot. */
+/** Floats: text flowing past, stacking, and clear. */
 public class FloatTest extends Harness {
     public static void main(String[] args){
         PropertyRegistry.init();

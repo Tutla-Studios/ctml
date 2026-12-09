@@ -5,34 +5,26 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A condition written in front of a class, the way tailwind writes them: hover:bg-sky-500 is a
- * background that is only there while the cursor is over the element, md:flex a display that is only
- * there on a screen that wide. Several can be stacked, md:hover:underline among them, and every one
- * of them has to hold for the classes behind it to land.
+ * A tailwind variant prefix (hover:, md:, ...). They stack, and all must hold for the class to apply.
  *
- * <p>What a variant is asked about is split in two: the ones about the element itself go through
- * {@link State}, which the element answers for itself, and the ones about the screen read {@link
- * Media}, since an element has no viewport of its own to look at.
+ * <p>Element variants are answered by {@link State}; screen variants read {@link Media}.
  *
- * <p>There are no variants here for the things ctml has nothing to say about: no group- or peer-,
- * since nothing tracks another element's state for a sibling; no print, motion-reduce or
- * contrast-more, since there is no such setting to read; and no arbitrary [&amp;:nth-child(3)],
- * since there is no selector engine behind it. Anything else in front of a colon is a class the
- * parser hands back as unknown rather than quietly dropping.
+ * <p>Not supported: group-/peer-, print, motion-reduce, contrast-more, and arbitrary selectors. Those are reported as
+ * unknown classes.
  */
 public enum Variant {
-    /** The cursor is over the element or over something inside it, the way css's :hover reaches both. */
+    /** Cursor over the element or a descendant. */
     HOVER("hover"),
-    /** The element has the keyboard. focus-visible is the same thing here: a ctml focus is always shown. */
+    /** Element has keyboard focus. */
     FOCUS("focus"),
-    /** The same as focus, there being no ctml focus that is not drawn. */
+    /** Same as focus; ctml focus is always visible. */
     FOCUS_VISIBLE("focus-visible"),
-    /** The element has the keyboard or something inside it does. */
+    /** Element or a descendant has focus. */
     FOCUS_WITHIN("focus-within"),
-    /** A mouse button is being held on the element or on something inside it. */
+    /** Mouse held on the element or a descendant. */
     ACTIVE("active"),
 
-    /** The nearest thing up the tree that says so is drawing dark, or the host says the ui is. */
+    /** Element is drawn dark (nearest colour scheme, else the host's). */
     DARK("dark"),
 
     // the breakpoints, in gui pixels: see Media for why they are not css's numbers
@@ -48,31 +40,31 @@ public enum Variant {
     MAX_XXL("max-2xl", 1024, false),
 
     // where the element comes among the elements beside it, which is css's :first-child and friends
-    /** The element is the first of the ones beside it. */
+    /** First sibling. */
     FIRST("first"),
-    /** The element is the last of them. */
+    /** Last sibling. */
     LAST("last"),
-    /** The element is the only one there, with nothing beside it. */
+    /** Only child. */
     ONLY("only"),
-    /** The element is an odd one counting from one, so the first, the third and so on. */
+    /** Odd position, counting from one. */
     ODD("odd"),
-    /** And an even one, so the second, the fourth and so on. */
+    /** Even position, counting from one. */
     EVEN("even");
 
-    /** Everything a variant can ask about one element, which the element answers for itself. */
+    /** What element variants query. */
     public interface State {
         boolean isHovered();
         boolean isFocused();
-        /** Whether something inside the element has the keyboard. The element itself does not count. */
+        /** Whether a descendant (not the element itself) has focus. */
         boolean isFocusWithin();
         boolean isActive();
-        /** Whether this element is being drawn dark, which is a colour scheme question. */
+        /** Whether the element is drawn dark. */
         boolean isDark();
 
-        /** Where the element comes among the elements beside it, from zero, or below zero for no parent. */
+        /** Zero-based index among siblings, or negative with no parent. */
         int siblingIndex();
 
-        /** How many elements sit beside it, this one included, or zero where it has no parent. */
+        /** Number of siblings including this one, or 0 with no parent. */
         int siblingCount();
     }
 
@@ -96,12 +88,12 @@ public enum Variant {
         this.atLeast = atLeast;
     }
 
-    /** The variant that word names, or null where nothing here is called that. */
+    /** The variant with this name, or null. */
     public static Variant named(String name){
         return BY_NAME.get(name);
     }
 
-    /** Whether the classes behind this variant land on an element in this state. */
+    /** Whether this variant holds for the state. */
     public boolean holds(State state){
         if (breakpoint > 0) return atLeast ? Media.width() >= breakpoint : Media.width() < breakpoint;
 
@@ -121,11 +113,7 @@ public enum Variant {
         };
     }
 
-    /**
-     * A set of variants as one number, so what holds for an element right now is worked out once and
-     * then tested against every layer of its classes by a single and. There is room for sixty four
-     * variants in it, which is more than twice what there are.
-     */
+    /** A variant set as a bitmask, so holding variants are tested against each layer with one AND. */
     public static long mask(Set<Variant> variants){
         long mask = 0;
         for (Variant variant : variants) mask |= 1L << variant.ordinal();

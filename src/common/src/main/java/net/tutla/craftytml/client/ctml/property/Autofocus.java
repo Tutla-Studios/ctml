@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Gives the control the keyboard when the screen opens. Where several say so, the first in the markup gets it.
+ * Focuses the control when the screen opens. If several have it, the first in markup wins.
  *
  * @ctml.on input, textarea, select
  * @ctml.example <input type="text" autofocus>

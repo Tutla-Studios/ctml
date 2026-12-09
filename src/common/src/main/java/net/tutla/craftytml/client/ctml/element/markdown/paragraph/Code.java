@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A span of code. There is no font-family to switch to, so it keeps the spacing it was written with and leaves the look to the classes on it.
+ * Inline code. Keeps its spacing; there is no monospace font, so style it with classes.
  *
  * @ctml.group text
  * @ctml.properties none

@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The highest a number or a range can go. A range stops at a hundred, and a number has no highest unless this says so.
+ * Maximum for a number or range. Ranges default to 100; numbers have no maximum.
  *
  * @ctml.on input
  * @ctml.example <input type="range" min=0 max=10>
@@ -15,7 +15,7 @@ public class Max extends ElementProperty {
         super("max", ElementPropertyType.INTEGER, CTMLTokenType.MAX);
     }
 
-    /** The highest value written, or the fallback where none was. */
+    /** The maximum, or fallback if unset. */
     public int getLimit(int fallback){
         return getValue() instanceof Integer limit ? limit : fallback;
     }

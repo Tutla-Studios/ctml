@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A break in the middle of a line, which carries on underneath.
+ * A line break.
  *
  * @ctml.group text
  * @ctml.properties none

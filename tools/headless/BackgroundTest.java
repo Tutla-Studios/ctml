@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.render.CTMLTextures;
 
 import java.util.List;
 
-/** Background images: how big one comes out, where its copies land, and the classes that say so. */
+/** Background image size, tiling and classes. */
 public class BackgroundTest extends Harness {
     public static void main(String[] args){
         sizing();
@@ -21,7 +21,7 @@ public class BackgroundTest extends Harness {
         return TailwindParser.parse(classes).get(ElementStyle.BACKGROUND_IMAGE);
     }
 
-    /** The tiles of an image over a 100x60 box, as "x,y wxh" each, which is what the renderer blits. */
+    /** An image's tiles over a 100x60 box as "x,y wxh". */
     static String tiles(BackgroundImage image, int imageWidth, int imageHeight){
         return tiles(image, 0, 0, 100, 60, imageWidth, imageHeight);
     }
@@ -169,7 +169,7 @@ public class BackgroundTest extends Harness {
                         + " " + image("bg-cover bg-no-repeat bg-[url(mod:a.png)]").fit(), "mod:a.png COVER");
     }
 
-    /** The size is read off the front of the png, since nothing on the gui side will say. */
+    /** Reading the size from the png header. */
     static void png(){
         section("reading a png's size");
         check("the header says how big it is", java.util.Arrays.toString(CTMLTextures.size(header(64, 32))),
@@ -186,7 +186,7 @@ public class BackgroundTest extends Harness {
                 "[4096, 2048]");
     }
 
-    /** The first 24 bytes of a png that is w by h: the signature, the header chunk, and the two sizes. */
+    /** A 24-byte png header for the given size. */
     static byte[] header(int width, int height){
         byte[] bytes = new byte[24];
         byte[] signature = { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' };

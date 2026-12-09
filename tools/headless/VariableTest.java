@@ -5,10 +5,7 @@ import net.tutla.craftytml.client.dom.DOMTreeNode;
 import net.tutla.craftytml.client.dom.DOMTreeText;
 import net.tutla.craftytml.client.render.CTMLLayout;
 
-/**
- * Strings that name the context's variables: ${name} anywhere in one is read as the variable stands
- * now, so a host that changes the variable changes what the screen says without touching an element.
- */
+/** ${name} variable resolution in strings, text and classes, and redrawing on change. */
 public class VariableTest extends Harness {
     public static void main(String[] args){
         resolving();
@@ -19,7 +16,7 @@ public class VariableTest extends Harness {
         report();
     }
 
-    /** A context on its own, reading strings. */
+    /** A context resolving strings. */
     static void resolving(){
         section("reading a string");
         DOMContext ctx = new DOMContext(root(null));
@@ -44,7 +41,7 @@ public class VariableTest extends Harness {
         return ctx.resolve("${" + name + "}");
     }
 
-    /** The text an element shows, and the text runs between elements. */
+    /** Element text and text runs. */
     static void text(){
         section("text");
         DOMTreeElement page = root("w-full h-full");
@@ -70,7 +67,7 @@ public class VariableTest extends Harness {
         check("and keeps what it was written as", run.getWrittenText(), "say ${who}");
     }
 
-    /** A class list is a string too, so a variable can name classes. */
+    /** Variables in class lists. */
     static void classes(){
         section("class lists");
         DOMTreeElement page = root("w-full h-full");
@@ -95,7 +92,7 @@ public class VariableTest extends Harness {
         check("onto what the variable says now", box.getStyleValue(ElementStyle.OPACITY), 0.5f);
     }
 
-    /** And the screen is told, which is what makes any of it show up. */
+    /** Changing a variable redraws. */
     static void redrawing(){
         section("saying so");
         DOMTreeElement page = root("w-full h-full");
@@ -123,7 +120,7 @@ public class VariableTest extends Harness {
         check("which is what is drawn", laid.lines().get(0).content(), "hello");
     }
 
-    /** The one string that is never read this way. */
+    /** Ids are never resolved. */
     static void theId(){
         section("the id is not a string like the others");
         DOMTreeElement page = root(null);

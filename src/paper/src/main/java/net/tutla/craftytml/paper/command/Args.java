@@ -23,24 +23,21 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
-/** Reading {@code /ctml}'s arguments, and the lists tab completion offers for them. */
+/** Argument parsing and tab completion lists for {@code /ctml}. */
 public final class Args {
     public static final List<String> SELECTORS = List.of("@a", "@p", "@s", "@r");
-    /** A coordinate: a number, or ~ with an optional number after it. */
+    /** A coordinate: a number, or ~ with an optional offset. */
     public static final Pattern COORDINATE = Pattern.compile("~(-?\\d+(\\.\\d+)?)?|-?\\d+(\\.\\d+)?");
     public static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
 
     private Args(){}
 
-    /** The arguments from one on, put back together the way they were typed. */
+    /** Arguments from an index on, joined with spaces. */
     public static String rest(String[] args, int from){
         return String.join(" ", Arrays.copyOfRange(args, from, args.length));
     }
 
-    /**
-     * The player named at that place in the command, or the one running it where none is named. Says why
-     * where there is no one, and hands back null.
-     */
+    /** The player named at that index, or the sender if none. Returns null with a message if there is no one. */
     public static Player target(CommandSender sender, String[] args, int at){
         if (args.length > at) {
             Player named = Bukkit.getPlayerExact(args[at]);
@@ -54,10 +51,10 @@ public final class Args {
 
     // ---- the json in front of markup ----
 
-    /** What comes after the name in execute and hologram create: the callback json, where there is one, and the ctml. */
+    /** The optional callback json and the ctml from execute and hologram create. */
     public record Markup(Map<String, String> callbacks, String ctml) {}
 
-    /** Splits the callback json off the front of the text. Null where the json is broken, which it says. */
+    /** Splits leading callback json from the text. Null, with a message, if the json is malformed. */
     public static Markup markup(CommandSender sender, String text){
         String rest = text.strip();
         Map<String, String> callbacks = Map.of();
@@ -80,7 +77,7 @@ public final class Args {
         return new Markup(callbacks, rest);
     }
 
-    /** Where the json object at the front of the text ends, just past its closing brace, or -1 where it never does. */
+    /** Index just past the leading json object's closing brace, or -1. */
     private static int jsonEnd(String text){
         int depth = 0;
         boolean quoted = false;
@@ -101,10 +98,8 @@ public final class Args {
     // ---- places ----
 
     /**
-     * A place read from the arguments starting at next[0], which is moved past them. Three coordinates, each
-     * a number or ~ relative to the sender, then a yaw; either can be left out. With no coordinates it is 3
-     * blocks in front of whoever runs the command, and with no yaw it faces them. Null where there is nowhere
-     * it could be, which it says, with the usage given.
+     * Reads a location from args at next[0], advancing it: three coordinates (number or ~) then a yaw, each optional.
+     * Defaults to 3 blocks in front of the sender, facing them. Null, with usage, if there is no location.
      */
     public static Location place(CommandSender sender, String[] args, int[] next, String usage){
         Location base = switch (sender) {
@@ -160,7 +155,7 @@ public final class Args {
 
     // ---- what tab completion offers ----
 
-    /** The options that start with what has been typed so far. */
+    /** Options starting with the typed prefix. */
     public static List<String> matching(List<String> options, String typed){
         return options.stream().filter(option -> option.startsWith(typed)).toList();
     }
@@ -173,7 +168,7 @@ public final class Args {
         return CraftytmlPaper.holograms().all().stream().map(CTMLHologram::id).toList();
     }
 
-    /** The ui names an executed ui can have: default, every name something was put on, every open one and every hologram. */
+    /** Possible executed ui names: default, named ones, open ones and holograms. */
     public static List<String> uiNames(ExecutedUIs executed){
         Set<String> names = new TreeSet<>();
         names.add(ExecuteCommand.DEFAULT_NAME);
@@ -183,7 +178,7 @@ public final class Args {
         return List.copyOf(names);
     }
 
-    /** Every command the server knows, with its slash, for a callback to run. */
+    /** All server commands with a slash, for callbacks. */
     public static List<String> serverCommands(){
         Set<String> commands = new TreeSet<>();
         for (HelpTopic topic : Bukkit.getHelpMap().getHelpTopics()) {

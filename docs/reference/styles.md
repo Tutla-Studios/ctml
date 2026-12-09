@@ -2,7 +2,7 @@
 title: "Styles"
 summary: "Every style an element can carry, its value type, whether it is inherited and the classes that write it."
 created: "2026-11-01"
-updated: "2026-11-04"
+updated: "2026-12-09"
 isdoc: true
 ---
 
@@ -91,13 +91,13 @@ in the [classes reference](/ctml/reference/classes).
 | `background-clip` | keyword | no | `bg-clip-border`, `bg-clip-content`, `bg-clip-padding`, `bg-clip-text` |
 
 `background-image`
-: The image behind the box, with how big it is drawn, where it sits and whether it tiles.
+: Background image with its size, position and repeat.
 
 `background-gradient`
-: The ramp drawn behind the box, which css writes as a background-image and this keeps apart from the image so a box can carry both.
+: Background gradient, kept separate from the image so a box can have both.
 
 `background-clip`
-: How far the background reaches, and TEXT for a background clipped to the glyphs of the text.
+: How far the background reaches; TEXT clips it to the glyphs.
 
 ## Text
 
@@ -121,25 +121,25 @@ in the [classes reference](/ctml/reference/classes).
 | `line-clamp` | number | no | `line-clamp-*`, `line-clamp-none` |
 
 `text-gradient`
-: The same ramp, clipped to the glyphs of the text rather than drawn behind them.
+: Gradient clipped to the text glyphs.
 
 `bold`
-: Whether the text is bold, which is css's font-weight down to the two weights minecraft has.
+: Bold text (font-weight; minecraft has only two weights).
 
 `italic`
-: Whether the text leans, which is css's font-style.
+: Italic text (font-style).
 
 `underline`
-: A line under the text, which css writes as text-decoration.
+: Underlined text.
 
 `strikethrough`
-: A line through the text, the other half of css's text-decoration.
+: Struck-through text.
 
 `text-shadow`
-: Whether the text is drawn with minecraft's own drop shadow behind it. On or off: there is no offset, blur or colour to set.
+: Minecraft's drop shadow on text; on or off only.
 
 `line-clamp`
-: How many lines text is allowed, the rest cut off with dots. Unset or 0 means as many as it takes.
+: Max lines of text, the rest cut with an ellipsis. Unset or 0 means unlimited.
 
 ## Grid
 
@@ -165,13 +165,13 @@ in the [classes reference](/ctml/reference/classes).
 | `justify-self` | keyword | no | `justify-self-auto`, `justify-self-center`, `justify-self-end`, `justify-self-start`, `justify-self-stretch` |
 
 `grid-column-span`
-: How many columns the item takes up, which css spells as a span in grid-column.
+: Columns the grid item spans.
 
 `grid-row-span`
-: And how many rows, the same way.
+: Rows the grid item spans.
 
 `column-count`
-: How many columns a block's content is spread across, and how wide each of them wants to be.
+: Number of columns the content is split into, and their preferred width.
 
 ## Flex
 
@@ -191,7 +191,7 @@ in the [classes reference](/ctml/reference/classes).
 | `order` | number | no | `order-*`, `order-first`, `order-last`, `order-none` |
 
 `align-self`
-: Unset means auto: whatever align-items on the container says.
+: Unset means use the container's align-items.
 
 ## Overflow
 
@@ -214,22 +214,22 @@ A ctml invention, loosely after css scrollbar-width / scrollbar-color / scrollba
 | `scrollbar-gutter` | keyword | no | `scrollbar-both-edges`, `scrollbar-gutter`, `scrollbar-gutter-auto`, `scrollbar-gutter-both-edges`, `scrollbar-gutter-stable`, `scrollbar-overlay`, `scrollbar-stable` |
 
 `scrollbar-hidden`
-: Whether the bars are drawn at all. The box still scrolls when they are not.
+: Hides the scrollbars; the box still scrolls.
 
 `scrollbar-width`
-: How wide a bar is drawn, in gui pixels. Css only offers thin and auto.
+: Scrollbar thickness in gui pixels.
 
 `scrollbar-thumb-color`
-: The colour of the part that moves.
+: Scrollbar thumb colour.
 
 `scrollbar-track-color`
-: And of the groove behind it. Css sets the two together in scrollbar-color.
+: Scrollbar track colour.
 
 `scrollbar-radius`
-: How round the ends of the thumb and the track are drawn.
+: Corner radius of the thumb and track.
 
 `scrollbar-gutter`
-: Whether room is kept for the bars inside the box, on the far edge or on both of them.
+: Whether room is reserved for scrollbars, on the far edge or both.
 
 ## Scrolling
 
@@ -241,13 +241,13 @@ A ctml invention, loosely after css scrollbar-width / scrollbar-color / scrollba
 | `overflow-anchor` | keyword | no | `overflow-anchor-auto`, `overflow-anchor-none` |
 
 `overscroll-behavior-x`
-: Whether a wheel this box cannot use is handed on to the box around it.
+: Whether an unused wheel scroll passes to the enclosing box.
 
 `scroll-behavior`
-: Whether a scroll lands at once or slides there.
+: Whether scrolls jump or slide.
 
 `overflow-anchor`
-: Whether the content on show is held still when something above it changes size.
+: Keeps visible content still when something above it resizes.
 
 ## Replaced content
 
@@ -260,10 +260,10 @@ A picture in a box that is not the shape the picture is
 | `object-position-y` | length | no | `object-bottom`, `object-bottom-left`, `object-bottom-right`, `object-center`, `object-left`, `object-left-bottom`, `object-left-top`, `object-position-*`, `object-right`, `object-right-bottom`, `object-right-top`, `object-top`, `object-top-left`, `object-top-right` |
 
 `object-fit`
-: How a picture is fitted into the box it was given.
+: How an image fits its box.
 
 `object-position-x`
-: And where in that box it sits, as a share of the room left over, like background-position.
+: Where an image sits in its box, as a share of the leftover room.
 
 ## Ring
 
@@ -276,13 +276,13 @@ The frame drawn around whatever has the keyboard
 | `ring-offset` | number | no | `ring-offset-*` |
 
 `ring-width`
-: How thick the ring around whatever has the keyboard is drawn, after tailwind's ring-*.
+: Focus ring thickness (tailwind ring-*).
 
 `ring-color`
-: And what colour. Nothing is drawn where the width is zero.
+: Focus ring colour. No ring is drawn at width zero.
 
 `ring-offset`
-: How far outside the box the ring sits, so it can be held clear of the border.
+: Gap between the box and its focus ring.
 
 ## Shadow
 
@@ -294,10 +294,10 @@ The soft darkness laid behind a box
 | `shadow-color` | number | no | `shadow-*` |
 
 `box-shadow`
-: How far the shadow behind a box spreads past its edges, in pixels, after tailwind's shadow-sm to shadow-2xl. It sits a little lower than the box and fades out toward its rim; nothing is drawn where it is zero.
+: How far the box shadow spreads past the edges, in pixels (tailwind shadow-sm to shadow-2xl). Offset slightly down and fading out; zero draws none.
 
 `shadow-color`
-: And what colour, at its darkest. A shadow with none set is black at a third of full strength.
+: Shadow colour at its darkest. Defaults to black at a third opacity.
 
 ## Text field
 
@@ -310,13 +310,13 @@ How the caret and the hint of an input or a textarea look
 | `selection-color` | number | no | `selection-*` |
 
 `caret-color`
-: The colour of the caret in a text field. It is the text colour where none is set.
+: Text field caret colour. Defaults to the text colour.
 
 `placeholder-color`
-: The colour of the placeholder in a text field. It is the text colour, dimmed, where none is set.
+: Placeholder colour. Defaults to the dimmed text colour.
 
 `selection-color`
-: The colour selected text is highlighted in. It is a translucent blue where none is set.
+: Selected text highlight. Defaults to translucent blue.
 
 ## Lists
 
@@ -326,7 +326,7 @@ How the caret and the hint of an input or a textarea look
 | `list-style-position` | keyword | yes | `list-inside`, `list-outside` |
 
 `list-style-type`
-: What a list item puts in front of itself, and whether that goes in the text or outside it.
+: List item marker and whether it sits inside or outside the text.
 
 ## Misc
 
@@ -337,5 +337,5 @@ How the caret and the hint of an input or a textarea look
 | `opacity` | fraction | no | `opacity-*` |
 
 `color-scheme`
-: Whether what is under here is drawn light or dark, which is what the dark: variant asks about. Css hands this to the widgets the browser draws itself; ctml draws none, so it is only ever the switch behind the variant, and the nearest element above that sets it is the one that answers.
+: Light or dark, as read by the dark: variant. The nearest ancestor that sets it decides.
 

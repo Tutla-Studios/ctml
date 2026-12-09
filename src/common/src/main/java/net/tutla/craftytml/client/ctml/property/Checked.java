@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Whether a checkbox or a radio button is ticked. It is rewritten as the user ticks it, so reading it back gives what is on screen.
+ * Whether a checkbox or radio is checked. Updated as the user toggles it.
  *
  * @ctml.on input
  * @ctml.example <input type="checkbox" checked>

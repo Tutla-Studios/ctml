@@ -30,9 +30,8 @@ import java.util.function.Supplier;
 import java.util.logging.Level;
 
 /**
- * {@code /ctml hologram create|open|demo|move|remove|list}: uis standing in the world for everyone. Each
- * action reads its arguments in its own method below, and the place they take is read by
- * {@link Args#place}: three coordinates and a yaw, any of them left out.
+ * {@code /ctml hologram create|open|demo|move|remove|list}: uis in the world for everyone. Locations are read by {@link
+ * Args#place}: three coordinates and a yaw, all optional.
  */
 public final class HologramCommand extends Subcommand {
     private static final String CREATE = "/ctml hologram create <id> [x y z] [yaw] [--options] [json] <ctml>";
@@ -47,10 +46,7 @@ public final class HologramCommand extends Subcommand {
             "--pitch=", "--roll=", "--per-player", "--shared");
     private static final List<String> TURNS = List.of("--pitch=", "--roll=");
 
-    /**
-     * What the --options in a hologram command set, each null where it was not given: which way it faces, its
-     * pitch and its roll in degrees, and whether every player gets their own.
-     */
+    /** Parsed --options, null if not given: facing, pitch and roll in degrees, and per-player. */
     private record Options(CTMLSurface.Facing facing, Double pitch, Double roll, Boolean perPlayer) {
         static final Options NONE = new Options(null, null, null, null);
 
@@ -62,7 +58,7 @@ public final class HologramCommand extends Subcommand {
             return settings;
         }
 
-        /** The place with the pitch set, where one was given. */
+        /** The location with pitch applied, if given. */
         Location turned(Location at){
             if (pitch != null) at.setPitch(pitch.floatValue());
             return at;
@@ -109,9 +105,8 @@ public final class HologramCommand extends Subcommand {
     }
 
     /**
-     * The arguments with the --options taken out of them, read into options[0]. Only the words before the
-     * json or the ctml are options: a -- inside the markup is markup. Null where an option cannot be read,
-     * which it says.
+     * Strips --options from args into options[0]. Only words before the json or ctml count. Null, with a message, if an
+     * option is invalid.
      */
     private static String[] withoutOptions(CommandSender sender, String[] args, Options[] options){
         List<String> plain = new ArrayList<>();
@@ -156,7 +151,7 @@ public final class HologramCommand extends Subcommand {
         return plain.toArray(String[]::new);
     }
 
-    /** Whether the action was given an id, saying how it is written where it was not, which ends the command. */
+    /** Whether an id was given; prints usage if not. */
     private static boolean withId(CommandSender sender, String[] args, String form){
         if (args.length >= 3) return true;
         Reply.usage(sender, "Give the hologram an id.", form);
@@ -208,8 +203,7 @@ public final class HologramCommand extends Subcommand {
     }
 
     /**
-     * The intro as a hologram, with the callbacks the demo brings, the way /ctml demo shows it in a window.
-     * Its button moves the same hologram on to the full demo, since everything goes up under the one id.
+     * Shows the intro as a hologram with the demo callbacks. Its button switches the same hologram to the full demo.
      */
     private boolean demo(CommandSender sender, String[] args, Options options){
         if (options.settings().perPlayer()) {
@@ -261,7 +255,7 @@ public final class HologramCommand extends Subcommand {
         return Reply.done(sender, "Removed hologram " + args[2] + ".");
     }
 
-    /** Every hologram standing, with where it is: also what /ctml list running shows under the windows. */
+    /** Lists holograms with their locations. Also used by /ctml list running. */
     static boolean list(CommandSender sender){
         List<CTMLHologram> standing = CraftytmlPaper.holograms().all();
         if (standing.isEmpty()) return Reply.fail(sender, "No holograms are standing.");
@@ -270,7 +264,7 @@ public final class HologramCommand extends Subcommand {
         return true;
     }
 
-    /** Where a hologram stands, and how: its pitch and roll where it has them, its facing, and who it is for. */
+    /** A hologram's location, pitch and roll if set, facing, and audience. */
     private static String describe(CTMLHologram hologram){
         CTMLHologram.Settings settings = hologram.settings();
         Location at = hologram.location();
@@ -283,7 +277,7 @@ public final class HologramCommand extends Subcommand {
         return out.toString();
     }
 
-    /** Puts a tree up under an id for everyone, with whatever variables and callbacks the id has and the ones given now. */
+    /** Places a shared tree under an id, with the id's variables and callbacks plus the given ones. */
     private boolean stand(CommandSender sender, String id, Location at, DOMTreeElement tree,
                           CTMLHologram.Settings settings, Map<String, String> callbacks){
         CTMLHolograms holograms = CraftytmlPaper.holograms();
@@ -296,8 +290,8 @@ public final class HologramCommand extends Subcommand {
     }
 
     /**
-     * Puts up a hologram that builds every player near it a tree of their own, each with the variables and
-     * callbacks the id has and the ones given now, and its callbacks' {player} always that player.
+     * Places a per-player hologram: each nearby player gets their own tree, with the id's variables and callbacks plus
+     * the given ones, and {player} set to them.
      */
     private boolean standEach(CommandSender sender, String id, Location at, CTMLHologram.Settings settings,
                               Function<Player, DOMTreeElement> build, Map<String, String> callbacks){
@@ -311,7 +305,7 @@ public final class HologramCommand extends Subcommand {
         }, settings));
     }
 
-    /** Puts one up, and says how it went. */
+    /** Places one and reports the result. */
     private static boolean put(CommandSender sender, String id, boolean replacing, Supplier<CTMLHologram> spawn){
         CTMLHologram hologram;
         try {
@@ -325,7 +319,7 @@ public final class HologramCommand extends Subcommand {
 
     // ---- tab completion ----
 
-    /** The action, an id, then a place, a yaw, and for create the json and ctml. */
+    /** Completes the action, id, location, yaw, and for create the json and ctml. */
     @Override
     public List<String> complete(CommandSender sender, String[] args){
         String typed = args[args.length - 1];

@@ -1,13 +1,10 @@
 package net.tutla.craftytml.client.ctml.element.input;
 
-/**
- * The few conversions a colour picker needs between red, green and blue and hue, saturation and
- * brightness. Hue, saturation and brightness are each a share from nothing to one; a colour is 0xRRGGBB.
- */
+/** RGB to HSV conversions for the colour picker. H, S and V are 0 to 1; colours are 0xRRGGBB. */
 public final class ColorMath {
     private ColorMath(){}
 
-    /** The colour for a hue, saturation and brightness. A hue of one is the same as a hue of nothing. */
+    /** HSV to 0xRRGGBB. Hue 1 equals hue 0. */
     public static int hsvToRgb(float hue, float saturation, float brightness){
         float h = (hue - (float) Math.floor(hue)) * 6.0f;
         float s = Math.clamp(saturation, 0.0f, 1.0f);
@@ -29,7 +26,7 @@ public final class ColorMath {
         return (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
     }
 
-    /** { hue, saturation, brightness } of a colour. A grey has no hue to speak of, so its hue comes back as nothing. */
+    /** { hue, saturation, brightness } of a colour. Greys get hue 0. */
     public static float[] rgbToHsv(int rgb){
         float r = ((rgb >> 16) & 0xFF) / 255.0f;
         float g = ((rgb >> 8) & 0xFF) / 255.0f;
@@ -49,17 +46,17 @@ public final class ColorMath {
         return new float[]{ hue, max == 0.0f ? 0.0f : delta / max, max };
     }
 
-    /** A colour as the text a colour input holds: a hash and six lower case digits. */
+    /** "#rrggbb", lower case. */
     public static String hex(int rgb){
         return String.format("#%06x", rgb & 0xFFFFFF);
     }
 
-    /** A colour with an opacity as text: a hash and eight lower case digits, the last two the opacity. */
+    /** "#rrggbbaa", lower case. */
     public static String hex(int rgb, int alpha){
         return String.format("#%06x%02x", rgb & 0xFFFFFF, Math.clamp(alpha, 0, 255));
     }
 
-    /** The digits of a colour written #rgb, #rgba, #rrggbb or #rrggbbaa, widened to eight, or null for anything else. */
+    /** The digits of #rgb, #rgba, #rrggbb or #rrggbbaa expanded to eight, or null. */
     private static String digits(String text){
         if (text == null) return null;
         String digits = text.strip();
@@ -73,13 +70,13 @@ public final class ColorMath {
         return digits.length() == 6 ? digits + "ff" : digits;
     }
 
-    /** Reads #rgb, #rgba, #rrggbb or #rrggbbaa, with or without the hash, and gives the colour without its opacity, or -1 for anything else. */
+    /** Parses #rgb, #rgba, #rrggbb or #rrggbbaa (hash optional) to 0xRRGGBB, or -1. */
     public static int parse(String text){
         String digits = digits(text);
         return digits == null ? -1 : Integer.parseInt(digits.substring(0, 6), 16);
     }
 
-    /** The opacity of a colour written as text, from 0 to 255, which is fully opaque where it was written without one. */
+    /** The alpha of a colour string, 0 to 255; 255 if it has none. */
     public static int parseAlpha(String text){
         String digits = digits(text);
         return digits == null ? 255 : Integer.parseInt(digits.substring(6, 8), 16);

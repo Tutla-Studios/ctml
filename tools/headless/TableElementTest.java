@@ -8,7 +8,7 @@ import net.tutla.tums.tusan.interpreter.Interpreter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** The table elements themselves: what they default to, how they are written, and what the spans do. */
+/** Table element defaults, markup and spans. */
 public class TableElementTest extends Harness {
     public static void main(String[] args) throws Exception {
         PropertyRegistry.init();
@@ -22,7 +22,7 @@ public class TableElementTest extends Harness {
         report();
     }
 
-    /** A row with the given cells in it. */
+    /** A row with these cells. */
     static DOMTreeElement row(String... texts){
         DOMTreeElement row = tag("tr", null);
         for (String text : texts) row.append(cell("td", text, 1, 1));
@@ -151,7 +151,7 @@ public class TableElementTest extends Harness {
         check("so the columns have more room", laid.children().get(0).children().get(0).width(), 51);
     }
 
-    /** And the whole thing written out the way it would be in a script. */
+    /** The same, parsed from markup. */
     static void parsing() throws Exception {
         section("written as ctml");
         Path file = Path.of(System.getProperty("java.io.tmpdir"), "ctml-table-test.ctm");

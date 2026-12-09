@@ -7,7 +7,7 @@ import net.tutla.craftytml.client.ctml.style.Length;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A list whose items are marked with a shape. list-disc by default, like html.
+ * A bulleted list, list-disc by default.
  *
  * @ctml.group list
  * @ctml.properties none

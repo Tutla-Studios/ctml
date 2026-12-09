@@ -16,23 +16,21 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * The Spigot/Paper/Bukkit entry point. It starts CraftyTML the way the Fabric client does, running every
- * script in {@code plugins/CraftyTML/ui} through {@code CTMLAPI} into the {@code UIRegistry}, and adds the
- * renderers a server has of its own: {@link WindowRenderer}, which shows a tree to one player, and
- * {@code HologramRenderer}, which stands one in the world for everyone. The {@code /ctml} command lives in
- * {@link CTMLCommand}.
+ * Spigot/Paper/Bukkit entry point. Runs every script in {@code plugins/CraftyTML/ui} through {@code CTMLAPI} into the
+ * {@code UIRegistry}, like the Fabric client, and adds {@link WindowRenderer} (per player) and {@code HologramRenderer}
+ * (in the world). The {@code /ctml} command is {@link CTMLCommand}.
  */
 public final class CraftytmlPaper extends JavaPlugin {
     private static CTMLWindows windows;
     private static CTMLHolograms holograms;
 
-    /** The windows a {@link WindowRenderer} opens trees in. */
+    /** Windows that {@link WindowRenderer} opens trees in. */
     public static CTMLWindows windows(){
         if (windows == null) throw new IllegalStateException("CraftyTML is not enabled");
         return windows;
     }
 
-    /** The holograms standing in the world, which a {@code HologramRenderer} puts trees into. */
+    /** Holograms in the world, used by {@code HologramRenderer}. */
     public static CTMLHolograms holograms(){
         if (holograms == null) throw new IllegalStateException("CraftyTML is not enabled");
         return holograms;

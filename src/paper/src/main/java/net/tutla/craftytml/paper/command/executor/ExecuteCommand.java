@@ -16,14 +16,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code /ctml execute [targets] [name] [json] <ctml>}: markup written into the command itself. Targets are
- * a player's name or a selector such as {@code @a}, and whoever runs the command where there are none. The
- * json, where there is one, maps callback names to the commands they run. Everything after it is the
- * markup, built afresh for each target so every one of them has a tree of their own, never registered, and
- * gone once their window is.
+ * {@code /ctml execute [targets] [name] [json] <ctml>}: shows inline markup. Targets are a player or selector (e.g.
+ * {@code @a}), defaulting to the sender. The optional json maps callback names to commands. Each target gets its own
+ * unregistered tree, gone when their window closes.
  */
 public final class ExecuteCommand extends Subcommand {
-    /** The name an executed ui goes under when the command gives it none. */
+    /** Name used when none is given. */
     public static final String DEFAULT_NAME = "default";
 
     private final ExecutedUIs executed;
@@ -91,10 +89,7 @@ public final class ExecuteCommand extends Subcommand {
                 + (targets.size() == 1 ? Reply.whose(sender, targets.getFirst()) : shown + " players") + ".");
     }
 
-    /**
-     * Whatever can come next is offered, since any part can be left out: targets, then names, then the json
-     * and the ctml, each only where the arguments before it leave room for it.
-     */
+    /** Completes targets, then names, then json and ctml, as the preceding arguments allow. */
     @Override
     public List<String> complete(CommandSender sender, String[] args){
         String typed = args[args.length - 1];

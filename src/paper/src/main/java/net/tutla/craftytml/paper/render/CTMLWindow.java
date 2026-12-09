@@ -31,26 +31,23 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * One ctml tree open in front of one player: the server's answer to a {@code CTMLScreen}. The tree is drawn
- * on a {@link CTMLSurface} only that player can see, floating in front of their eyes. Looking around moves
- * a cursor over it, and clicks, hovers and the scroll wheel reach the tree the way the mouse does on a
- * client; while it is open the player is held still. Created and driven only by {@link CTMLWindows}.
+ * A ctml tree open in front of one player: the server's {@code CTMLScreen}. Drawn on a {@link CTMLSurface} only they
+ * see. Their look moves a cursor; clicks, hovers and the hotbar act like a mouse. The player is frozen while it's open.
+ * Managed only by {@link CTMLWindows}.
  *
- * <p>Clicks go through {@link CTMLClicks}, so controls and forms work the same as on a hologram.
- *
+ * <p>Clicks go through {@link CTMLClicks}, so controls and forms behave as on a hologram.
  * <h2>Dragging</h2>
- * A server hears a click but never the release after it, so a drag is two clicks: one on a draggable box,
- * or on a scrollbar, picks it up, it follows the cursor from then on, and the next click puts it down.
+ * Servers never see the release, so a drag is two clicks: one picks up a draggable or scrollbar, it follows the cursor,
+ * and the next click drops it.
  */
 public final class CTMLWindow {
 
     /**
-     * How big a window is: the gui pixels its tree is laid out in, how many blocks one of those pixels is
-     * across, and how far in front of the eyes the window floats. A hologram is sized by the same record
-     * and has no use for the distance.
+     * Window size: layout size in gui pixels, blocks per pixel, and distance from the eyes. Holograms use it too,
+     * ignoring the distance.
      */
     public record Frame(int width, int height, double blocksPerPixel, double distance) {
-        /** A 320 by 180 window, the size of a small screen, 3.2 by 1.8 blocks across at 2.5 blocks away. */
+        /** 320x180, 3.2x1.8 blocks, 2.5 blocks away. */
         public static final Frame DEFAULT = new Frame(320, 180, 0.01, 2.5);
 
         public Frame {
@@ -64,19 +61,18 @@ public final class CTMLWindow {
     }
 
     /**
-     * Where a window goes, measured from the player as the window opens: this many blocks to the right
-     * of and above the spot straight ahead of their eyes, at the frame's distance. A negative number goes
-     * left or down. Wherever it goes, the window is turned to face their eyes.
+     * Window offset in blocks right and up from straight ahead of the eyes at open, at the frame distance. Negative
+     * goes left/down. Always faces the eyes.
      */
     public record Position(double right, double up) {
-        /** Straight ahead, where a window goes when nothing says otherwise. */
+        /** Straight ahead (default). */
         public static final Position AHEAD = new Position(0, 0);
     }
 
     private static final double PX = 0.025;
     private static final double DEPTH_STEP = 0.001;
     private static final int CLICK_DEBOUNCE_TICKS = 4;
-    /** How long a press holds active: on what it landed in, since a server never hears the release. */
+    /** Ticks a press holds active:, since the release is never seen. */
     private static final int PRESS_TICKS = 3;
     private static final int MOVE_TICKS = 2;
     private static final float CURSOR_SCALE = 0.35f;
@@ -90,7 +86,7 @@ public final class CTMLWindow {
     private final Frame frame;
     private final Position position;
     private final CTMLSurface surface;
-    /** How far the window's middle is from the eyes it opened in front of. */
+    /** Distance from the eyes to the window centre. */
     private double reach;
     private final CTMLStates states = new CTMLStates();
     private final List<Entity> extras = new ArrayList<>(); // the cursor and the hitbox
@@ -99,11 +95,11 @@ public final class CTMLWindow {
     private boolean cursorShown;
     private double cursorU = Double.NaN, cursorV = Double.NaN;
 
-    /** Where the cursor is in layout pixels, or NaN off the window. */
+    /** Cursor in layout pixels, or NaN when off the window. */
     private double pointerX = Double.NaN, pointerY = Double.NaN;
     private DOMTreeElement hovered;
     private int releaseAt = -1;
-    /** The box or bar being carried, between the click that picked it up and the one that puts it down. */
+    /** The box or bar being carried between pick-up and drop clicks. */
     private CTMLHold hold;
     private int lastClickTick = Integer.MIN_VALUE / 2;
 
@@ -123,13 +119,13 @@ public final class CTMLWindow {
         this.surface = new CTMLSurface(windows.plugin(), windows.entityKey(), tree, frame, List.of(this.owner));
     }
 
-    /** The player this window is in front of. */
+    /** The player it's shown to. */
     public UUID owner(){ return owner; }
 
     /** The name it was opened under. */
     public String name(){ return name; }
 
-    /** The context its tree was opened with, whose variables and callbacks can be changed while it is open. */
+    /** Its context; variables and callbacks can change while open. */
     public DOMContext context(){ return ctx; }
     World world(){ return surface.world(); }
     Location anchor(){ return anchor; }
@@ -189,7 +185,7 @@ public final class CTMLWindow {
 
     // ---- every tick ----------------------------------------------------------------------------------
 
-    /** Says false once the window is broken, its displays removed from under it, and should be closed. */
+    /** Returns false once its displays are gone and it should close. */
     boolean tick(Player player, int now){
         if (now % 20 == 0 && !cursor.isValid()) return false;
 
@@ -216,7 +212,7 @@ public final class CTMLWindow {
         return true;
     }
 
-    /** A click with one of {@link CTMLEvents.MouseButton}'s buttons, at wherever the cursor is now. */
+    /** A {@link CTMLEvents.MouseButton} click at the current cursor. */
     void click(Player player, int button, int now){
         if (now - lastClickTick < CLICK_DEBOUNCE_TICKS) return;
         lastClickTick = now;
@@ -236,14 +232,14 @@ public final class CTMLWindow {
         hold = CTMLClicks.press(windows.plugin(), player, surface.layout(), ctx, states, button, pointerX, pointerY);
     }
 
-    /** The scroll wheel, which on a server is the hotbar: a step to the right is a notch down. */
+    /** Hotbar scroll as the wheel: a step right is a notch down. */
     void scroll(Player player, int notches){
         aim(player);
         if (Double.isNaN(pointerX) || notches == 0) return;
         CTMLScroll.wheel(surface.layout(), pointerX, pointerY, 0, -notches);
     }
 
-    /** Swallows clicks for a moment, for the arm swing that follows dropping an item. */
+    /** Briefly ignores clicks, for the swing after dropping an item. */
     void suppressClicks(int now){
         lastClickTick = now;
     }
@@ -252,7 +248,7 @@ public final class CTMLWindow {
         return Double.isNaN(pointerX) || surface.layout() == null ? List.of() : CTMLFocus.path(surface.layout(), pointerX, pointerY);
     }
 
-    /** Casts the look onto the window, moves the cursor there and works out where it is in layout pixels. */
+    /** Raycasts the look onto the window and updates the cursor. */
     private void aim(Player player){
         Location eye = player.getEyeLocation();
         Vector origin = eye.toVector();
@@ -273,11 +269,7 @@ public final class CTMLWindow {
         pointerY = point == null ? Double.NaN : point[1];
     }
 
-    /**
-     * Puts the dot over a point on the plane, just in front of everything painted there. It is brought
-     * towards the eye along the line of sight rather than along the plane's normal, so from where the
-     * player stands it covers the very point they are looking at, however far off centre that is.
-     */
+    /** Places the dot over a plane point, moved toward the eye along the line of sight so it covers the exact spot. */
     private void moveCursor(Vector eye, double u, double v){
         if (!cursorShown) {
             cursor.setText(CURSOR_GLYPH);
@@ -303,8 +295,8 @@ public final class CTMLWindow {
     // ---- the camera ----------------------------------------------------------------------------------
 
     /**
-     * The nearest { yaw, pitch } a player may look at, or null where they are already allowed to: as far
-     * as the window's edge and a margin past it, from where they were looking when it opened.
+     * The nearest allowed { yaw, pitch } (window edge plus a margin, from the opening look), or null if already
+     * allowed.
      */
     float[] clampLook(float yaw, float pitch){
         double maxYaw = Math.toDegrees(Math.atan2(frame.widthBlocks() / 2, reach)) + LOOK_MARGIN;
@@ -362,7 +354,7 @@ public final class CTMLWindow {
 
     // ---- closing -------------------------------------------------------------------------------------
 
-    /** Removes every display and gives the player back, where they are still online. Safe to call twice. */
+    /** Removes all displays and unfreezes the player if online. Safe to call twice. */
     void destroy(Player player){
         surface.remove();
         for (Entity e : extras) if (e.isValid()) e.remove();
@@ -371,7 +363,7 @@ public final class CTMLWindow {
         if (player != null) unfreeze(player);
     }
 
-    /** min wins where it is above max, which a frame smaller than its margins asks for; Math.clamp would throw. */
+    /** Clamp where min wins over max (a frame smaller than its margins); Math.clamp would throw. */
     private static double clamp(double value, double min, double max){
         return Math.max(min, Math.min(max, value));
     }

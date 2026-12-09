@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * How wide a text field starts out, in characters. A width class on the element wins over it.
+ * Initial text field width in characters. A width class overrides it.
  *
  * @ctml.on input
  * @ctml.example <input type="text" size=20>

@@ -24,30 +24,28 @@ import static net.tutla.craftytml.client.render.CTMLLayout.borderWidth;
 import static net.tutla.craftytml.client.render.CTMLLayout.fade;
 
 /**
- * Lays a tree out into boxes and draws them. The two halves are public and separate on purpose: a
- * host with a gui of its own can call {@link #layout} to get the boxes, do what it likes with them,
- * and call {@link #paint} to draw them inside whatever it is already drawing.
+ * Lays out and draws trees. {@link #layout} and {@link #paint} are separate so a host can use the boxes and draw them
+ * inside its own gui.
  *
- * <p>Layout is arithmetic over a dom tree and needs no running game, which is what lets the whole
- * engine be checked headless.
+ * <p>Layout needs no running game, so the engine can be tested headless.
  */
 public class CTMLRenderer {
     private static final int DEFAULT_TEXT_COLOR = 0xFFFFFFFF;
     private static final int DEFAULT_BORDER_COLOR = 0xFFFFFFFF;
 
-    /** What the focus ring comes as when nothing dresses it: a thin sky blue line, like tailwind's. */
+    /** Default focus ring width (thin sky blue, as in tailwind). */
     private static final int DEFAULT_RING_WIDTH = 1;
     private static final int DEFAULT_RING_COLOR = 0xFF38BDF8;
     private static final int DEFAULT_SHADOW_COLOR = 0x55000000;
 
-    /** Where a picture sits in its box when nothing says: the middle, which is css's own default. */
+    /** Default object-position: centred. */
     private static final Length CENTRED = Length.percent(50);
 
-    /** The four sides, in the order every border array is written in. */
+    /** Side indexes, in border array order. */
     private static final int TOP = 0, RIGHT = 1, BOTTOM = 2, LEFT = 3;
 
 
-    /** Where a clip reaches on an axis that is not clipped at all, which is anywhere the screen goes. */
+    /** Clip extent on an unclipped axis. */
     private static final int UNBOUNDED = 1 << 20;
 
     public static CTMLLayout.Box renderScreen(DOMTreeElement domTreeHeadElement, Screen screen, GuiGraphicsExtractor graphics){
@@ -60,18 +58,18 @@ public class CTMLRenderer {
         return root;
     }
 
-    /** Works out where everything goes without drawing any of it, so a screen can keep the answer. */
+    /** Computes the layout without drawing. */
     public static CTMLLayout.Box layout(DOMTreeElement domHeadElement, int viewWidth, int viewHeight){
         return new CTMLLayout(new FontMetrics(Minecraft.getInstance().font), viewWidth, viewHeight)
                 .layout(domHeadElement, 0, 0, viewWidth, viewHeight);
     }
 
-    /** Draws a tree that has already been laid out, which is every frame's half of the work. */
+    /** Draws an already laid-out tree. */
     public static void paint(CTMLLayout.Box root, GuiGraphicsExtractor graphics){
         paint(root, graphics, null);
     }
 
-    /** The same, with a ring drawn round whatever element has the keyboard. */
+    /** Same, with a focus ring around the focused element. */
     public static void paint(CTMLLayout.Box root, GuiGraphicsExtractor graphics, DOMTreeElement focus){
         if (root == null) return;
         paintContext(root, graphics, Minecraft.getInstance().font, null,
@@ -80,7 +78,7 @@ public class CTMLRenderer {
 
     // ---- stacking contexts ----
 
-    /** A rectangle in screen pixels: a clip, or the part of the screen something is known to cover. */
+    /** A screen rectangle: a clip or a covered area. */
     private record Rect(int x, int y, int right, int bottom) {
         boolean isEmpty(){ return right <= x || bottom <= y; }
 
@@ -96,17 +94,14 @@ public class CTMLRenderer {
     }
 
     /**
-     * One box waiting to be drawn, as the stacking context above it sees it: the clip it is under, the
-     * group opacity it inherited, and the keys it is sorted by. order is where it came in the tree walk,
-     * so everything with the same z-index keeps the order it was written in.
+     * A box queued for drawing in its stacking context: its clip, inherited opacity, and sort keys. order keeps tree
+     * order for equal z-index.
      */
     private record Layer(CTMLLayout.Box box, Rect clip, float alpha, int z, int drag, int order) {}
 
     /**
-     * Paints one stacking context: the box itself first, then everything under it that does not start a
-     * context of its own, all of it sorted by z-index rather than by where it sits in the tree. That is
-     * what lets a z-index lift a box over an uncle box drawn later, since the whole context is sorted at
-     * once instead of each parent sorting its own children.
+     * Paints one stacking context: the box, then its non-context descendants sorted by z-index across the whole
+     * context, so z-index can lift a box above later relatives.
      */
     private static void paintContext(CTMLLayout.Box box, GuiGraphicsExtractor graphics, Font font,
                                      Rect clip, float alpha, DOMTreeElement focus){
@@ -153,7 +148,7 @@ public class CTMLRenderer {
         }
     }
 
-    /** The layers of one context in the order they are drawn, which is by z-index and then by tree order. */
+    /** Sorts by z-index, then tree order. */
     private static void sort(List<Layer> layers){
         if (layers.size() <= 2) return;
         layers.subList(1, layers.size()).sort(Comparator.comparingInt(Layer::z)
@@ -161,12 +156,7 @@ public class CTMLRenderer {
                 .thenComparingInt(Layer::order));
     }
 
-    /**
-     * The order the stacking context a box starts paints in, as the boxes themselves: the box first and
-     * then everything under it that does not start a context of its own, sorted the way paint sorts it.
-     * A box that does start one stands for the whole of its own context, since nothing inside one is
-     * sorted against anything outside it.
-     */
+    /** Paint order of the context a box starts. A child starting its own context stands for that whole context. */
     public static List<CTMLLayout.Box> order(CTMLLayout.Box box){
         List<Layer> layers = new ArrayList<>();
         layers.add(new Layer(box, null, 1.0f, 0, 0, 0));
@@ -179,10 +169,8 @@ public class CTMLRenderer {
     }
 
     /**
-     * Gathers everything under a box into the layers of its stacking context. A child that starts a
-     * context of its own goes in whole, since nothing inside one is sorted against anything outside it;
-     * any other child goes in followed by its own descendants, so a z-index down there is sorted against
-     * this context rather than against its siblings.
+     * Collects a box's descendants into its context's layers. Context-starting children go in whole; others are
+     * followed by their descendants.
      */
     private static void collect(CTMLLayout.Box box, Rect clip, float alpha, int drag,
                                 List<Layer> layers, int[] order){
@@ -197,10 +185,7 @@ public class CTMLRenderer {
         }
     }
 
-    /**
-     * What starts a stacking context: an opacity that has to be drawn as one thing, a z-index of its own,
-     * and a box that clips, since nothing inside one could be lifted clear of the clip anyway.
-     */
+    /** Starts a stacking context: group opacity, a z-index, or clipping. */
     private static boolean startsContext(CTMLLayout.Box box){
         ElementStyle style = box.style();
         return style.get(ElementStyle.OPACITY, 1.0f) < 1.0f
@@ -209,10 +194,7 @@ public class CTMLRenderer {
     }
 
 
-    /**
-     * The clip everything inside a box is under: whatever it was already under, cut down to the
-     * scrollport on whichever axes the box clips.
-     */
+    /** The clip inside a box: the outer clip cut to its scrollport on clipped axes. */
     private static Rect inside(CTMLLayout.Box box, Rect clip){
         if (!box.clipsX() && !box.clipsY()) return clip;
         CTMLLayout.Port port = box.port();
@@ -224,7 +206,7 @@ public class CTMLRenderer {
         return own.and(clip);
     }
 
-    /** Cuts everything outside a rectangle away, or hands back false where there was nothing to cut to. */
+    /** Pushes a scissor. False if the clip is empty. */
     private static boolean push(GuiGraphicsExtractor graphics, Rect clip){
         if (clip == null) return false;
         graphics.enableScissor(Math.max(0, clip.x()), Math.max(0, clip.y()),
@@ -232,11 +214,7 @@ public class CTMLRenderer {
         return true;
     }
 
-    /**
-     * The boxes of a faded group whose own background colour covers outright whatever is behind it, so
-     * nothing drawn earlier needs to show through. Only a square, wholly opaque background counts: a
-     * rounded or translucent one does not cover what is under it.
-     */
+    /** Boxes in a faded group whose square, fully opaque background hides what's behind. */
     private static Rect[] occluders(List<Layer> layers){
         Rect[] opaque = new Rect[layers.size()];
         for (int i = 0; i < layers.size(); i++) {
@@ -256,7 +234,7 @@ public class CTMLRenderer {
         return opaque;
     }
 
-    /** The covers that come after a layer, which are the ones it does not have to be drawn under. */
+    /** Covers drawn after a layer. */
     private static List<Rect> covered(Rect[] opaque, int from){
         if (opaque == null) return List.of();
         List<Rect> rects = new ArrayList<>();
@@ -264,13 +242,13 @@ public class CTMLRenderer {
         return rects;
     }
 
-    /** Whether something is wholly behind a cover, so there is no point drawing it at all. */
+    /** Whether an area is fully covered, so it can be skipped. */
     private static boolean hidden(List<Rect> covered, Rect area){
         for (Rect cover : covered) if (cover.covers(area)) return true;
         return false;
     }
 
-    /** One box's own painting: its background, its frame, its text and its scrollbars, in that order. */
+    /** Draws a box's background, border, text and scrollbars, in that order. */
     private static void paintSelf(Layer layer, GuiGraphicsExtractor graphics, Font font, List<Rect> covered){
         CTMLLayout.Box box = layer.box();
         if (box.style().get(ElementStyle.VISIBILITY) == ElementStyle.Visibility.HIDDEN) return;
@@ -305,7 +283,7 @@ public class CTMLRenderer {
 
     // ---- scrollbars ----
 
-    /** The scrollbars of a box, track then thumb, each one a flat fill. */
+    /** Draws a box's scrollbars, track then thumb. */
     private static void scrollbars(CTMLLayout.Box box, GuiGraphicsExtractor graphics, float alpha){
         bar(CTMLScroll.verticalBar(box), box.style(), graphics, alpha);
         bar(CTMLScroll.horizontalBar(box), box.style(), graphics, alpha);
@@ -322,9 +300,8 @@ public class CTMLRenderer {
     // ---- background ----
 
     /**
-     * The background of a box: its colour, with the gradient drawn over the top of it rather than
-     * instead of it, both cut to wherever background-clip says the background stops.
-     * A background clipped to the text is not drawn here at all; the text draws it.
+     * Draws the background colour, then the gradient over it, both clipped per background-clip. Text-clipped
+     * backgrounds are drawn by the text instead.
      */
     private static void background(CTMLLayout.Box box, GuiGraphicsExtractor graphics, float alpha,
                                   List<Rect> covered){
@@ -374,12 +351,10 @@ public class CTMLRenderer {
     // ---- background images ----
 
     /**
-     * The image behind a box, as many copies of it as background-repeat asks for. Each copy is cut to
-     * the box here rather than by a clip, so an image that is not tiled and does not reach a corner is
-     * one draw; only a rounded box needs its rows clipped to, the same rows the background is drawn in.
+     * Draws a background image, tiled per background-repeat. Tiles are cut to the box directly, so an untiled image
+     * clear of the corners is one draw; rounded boxes clip per row.
      *
-     * <p>An image no pack holds has no size to work from, so it is stretched over the whole box: that
-     * draws minecraft's own missing texture across it, which says far more than drawing nothing.
+     * <p>An image with no known size is stretched over the box, showing minecraft's missing texture.
      */
     private static void image(GuiGraphicsExtractor graphics, BackgroundImage image,
                               int x, int y, int width, int height, int radius, float alpha){
@@ -407,11 +382,7 @@ public class CTMLRenderer {
         }
     }
 
-    /**
-     * One copy of an image, cut down to the part of it that shows. The cut is taken out of the image as
-     * well as out of the draw, so the part that shows is the part of the picture that was there: the
-     * blit is handed the slice of the texture that matches what is left of the tile.
-     */
+    /** Draws one tile, cropping the texture to the visible part. */
     private static void tile(GuiGraphicsExtractor graphics, CTMLTextures.Texture texture,
                              BackgroundImage.Tile tile, Rect clip, int tint){
         int left = Math.max(tile.x(), clip.x());
@@ -433,9 +404,8 @@ public class CTMLRenderer {
     }
 
     /**
-     * The rows a rounded rectangle is made of: the straight middle, and the rows of each corner,
-     * every one as wide as the circle is at that height. A radius of nothing is one rectangle.
-     * Rows are grouped where the radius is big, so the number of fills stays in the teens.
+     * A rounded rectangle as rows: the middle plus each corner's rows. Zero radius is one rectangle. Large radii group
+     * rows to keep fills low.
      */
     private static List<int[]> bands(int x, int y, int width, int height, int radius){
         List<int[]> bands = new ArrayList<>();
@@ -461,18 +431,18 @@ public class CTMLRenderer {
         return bands;
     }
 
-    /** How many rows of a corner are drawn as one, which is what keeps a big radius from costing a draw a row. */
+    /** Corner rows per fill. */
     private static int step(int radius){
         return Math.max(1, radius / 8);
     }
 
-    /** How far in from the side of a shape its outline sits, given how far the row is from the circle's middle. */
+    /** Inset of a row's edge from the side, given its distance from the circle centre. */
     private static int inset(int radius, int far){
         if (far >= radius) return radius;
         return radius - (int) Math.round(Math.sqrt((double) radius * radius - (double) far * far));
     }
 
-    /** A fill with its corners rounded off, one fill per row of the corners. */
+    /** A rounded fill, one fill per corner row. */
     static void rounded(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int radius, int color){
         rounded(graphics, x, y, width, height, radius, color, List.of());
     }
@@ -486,10 +456,7 @@ public class CTMLRenderer {
         }
     }
 
-    /**
-     * One row of a shape with the parts of it that something opaque will cover left out: the row is split
-     * wherever a cover starts or ends, and then each slice is drawn either side of whatever covers it.
-     */
+    /** Fills a row, skipping spans an opaque cover will hide. */
     private static void fillUncovered(GuiGraphicsExtractor graphics, int[] band, int color, List<Rect> covered){
         List<Integer> rows = new ArrayList<>();
         rows.add(band[1]);
@@ -524,10 +491,8 @@ public class CTMLRenderer {
     }
 
     /**
-     * The picture an <img> shows, drawn through the very same path a background image takes: object-fit
-     * and object-position say the same things background-size and background-position do, so they are
-     * turned into one of those and handed over. It is content, so it is cut to the content box, rounded
-     * corners and all.
+     * Draws an <img> via the background-image path, mapping object-fit/object-position to background-size/position.
+     * Clipped to the content box with rounded corners.
      */
     private static void picture(CTMLLayout.Box box, GuiGraphicsExtractor graphics, float alpha){
         if (!(box.element().getElement() instanceof Img element)) return;
@@ -552,7 +517,7 @@ public class CTMLRenderer {
         graphics.disableScissor();
     }
 
-    /** object-fit, as the background-size that means the same thing. */
+    /** object-fit as the equivalent background-size. */
     private static BackgroundImage fitted(BackgroundImage image, ElementStyle style,
                                           CTMLTextures.Texture texture, int width, int height){
         ElementStyle.ObjectFit fit = style.get(ElementStyle.OBJECT_FIT, ElementStyle.ObjectFit.FILL);
@@ -570,9 +535,8 @@ public class CTMLRenderer {
     // ---- box shadow ----
 
     /**
-     * The shadow behind a box: the box's own shape grown outward a pixel at a time, every ring of it a
-     * faint layer of the colour, so the layers pile up to the full colour at the box and thin out to
-     * nothing at the rim. It sits a little lower than the box, and follows the box's corners.
+     * Box shadow: the box shape grown outward a pixel at a time in faint layers that build up near the box. Offset
+     * slightly down; follows the corners.
      */
     private static void shadow(CTMLLayout.Box box, GuiGraphicsExtractor graphics, float alpha){
         ElementStyle style = box.style();
@@ -596,10 +560,7 @@ public class CTMLRenderer {
 
     // ---- the focus ring ----
 
-    /**
-     * The ring round whatever has the keyboard, which is the only thing that says where the keys are
-     * going. It sits outside the border box, offset where the style asks, and follows the box's corners.
-     */
+    /** Focus ring outside the border box, offset per style, following the corners. */
     private static void focusRing(CTMLLayout.Box box, GuiGraphicsExtractor graphics, float alpha){
         ElementStyle style = box.style();
         int thick = style.get(ElementStyle.RING_WIDTH, DEFAULT_RING_WIDTH);
@@ -614,10 +575,7 @@ public class CTMLRenderer {
                 radius > 0 ? radius + grow : 0, thick, color);
     }
 
-    /**
-     * A rounded frame of one colour: the rows of the outer shape with the inner one taken out of them,
-     * measured the way the background's rows are so the two agree to the pixel.
-     */
+    /** A rounded single-colour frame: outer rows minus inner, matching the background's rows exactly. */
     private static void outline(GuiGraphicsExtractor graphics, int x, int y, int width, int height,
                                 int radius, int thick, int color){
         if (width <= 0 || height <= 0 || thick <= 0 || (color >>> 24) == 0) return;
@@ -646,17 +604,13 @@ public class CTMLRenderer {
 
     // ---- gradients ----
 
-    /** How many wedges a gradient running out from the middle is drawn in. */
+    /** Wedges in a radial gradient. */
     private static final int RADIAL_WEDGES = 32;
 
-    /** And one running round it, where the colour changes across a wedge rather than along it. */
+    /** Wedges in a conic gradient. */
     private static final int CONIC_WEDGES = 32;
 
-    /**
-     * A gradient over a box, cut to the box's rounded shape by clipping to each of its rows in turn.
-     * Everything is drawn against the box itself, so the rows of one shape all agree on where the
-     * gradient starts and ends.
-     */
+    /** Draws a gradient over a box, clipped per row to its rounded shape, measured against the whole box. */
     private static void gradient(GuiGraphicsExtractor graphics, Gradient gradient,
                                  int x, int y, int width, int height, int radius, float alpha){
         if (width <= 0 || height <= 0) return;
@@ -673,9 +627,7 @@ public class CTMLRenderer {
     }
 
     /**
-     * A straight ramp at any angle, drawn in the frame the gradient runs down: the pose is turned so
-     * the gradient points straight down, and then each pair of stops is one of minecraft's own two
-     * colour fills. One draw per pair however the ramp is angled, rather than one per pixel column.
+     * A linear gradient at any angle: rotates the pose so the ramp points down, then one two-colour fill per stop pair.
      */
     private static void linear(GuiGraphicsExtractor graphics, Gradient gradient,
                                int x, int y, int width, int height, float alpha){
@@ -713,11 +665,8 @@ public class CTMLRenderer {
     }
 
     /**
-     * A gradient running out from the middle, drawn as wedges: each one a rectangle reaching out from the
-     * centre, turned to the angle it covers, carrying the whole ramp along its own length. A real ramp
-     * rather than a stack of flat discs, and a couple of dozen fills rather than a couple of hundred.
-     * The wedges still overlap near the centre, where a rectangle is far wider than the slice it stands
-     * for, so translucent stops blend in there.
+     * A radial gradient as rotated wedges from the centre, each carrying the full ramp. Wedges overlap near the centre,
+     * so translucent stops blend there.
      */
     private static void radial(GuiGraphicsExtractor graphics, Gradient gradient,
                                int x, int y, int width, int height, float alpha){
@@ -756,11 +705,8 @@ public class CTMLRenderer {
     }
 
     /**
-     * A gradient running round the middle. A wedge's colour changes across it rather than along it, so
-     * the circle is drawn as rings of wedges, each ring a ramp between the colours at the angles its two
-     * corners sit at. Each ring in is half the radius and half the wedges of the one outside it, since a
-     * wedge covers twice the turn for the same width down there, and a wedge thinner than a pixel is no
-     * use to anyone. That halving is what keeps the whole thing to a couple of handfuls of fills.
+     * A conic gradient as rings of wedges, each a ramp between its corner angles. Each inner ring has half the radius
+     * and wedges, keeping fills low.
      */
     private static void conic(GuiGraphicsExtractor graphics, Gradient gradient,
                               int x, int y, int width, int height, float alpha){
@@ -799,10 +745,8 @@ public class CTMLRenderer {
     // ---- borders ----
 
     /**
-     * The frame around a box: the ring between its rounded outline and the rounded padding box inside it,
-     * so a rounded box gets rounded corners rather than a square frame. Each side carries its own colour
-     * and style, and the two sides meeting at a corner share it out along the line from the outer corner
-     * to the inner one, which is how css miters them.
+     * Draws the border as the ring between the rounded outer and padding boxes. Each side has its own colour and style;
+     * corners are split diagonally (mitered) as in css.
      */
     private static void borders(CTMLLayout.Box box, GuiGraphicsExtractor graphics, float alpha){
         ElementStyle style = box.style();
@@ -844,9 +788,8 @@ public class CTMLRenderer {
     }
 
     /**
-     * One ring between two rounded shapes, row by row. The rows above the inner shape belong to the top
-     * side and the ones below it to the bottom; in between, the spans either side of it are the left and
-     * the right one. The rows are the ones the background is drawn in, so the two shapes agree to the pixel.
+     * Draws a ring row by row: rows above/below the inner shape belong to top/bottom, spans beside it to left/right.
+     * Rows match the background's.
      */
     private static void ring(GuiGraphicsExtractor graphics, CTMLLayout.Box box, int radius,
                              int[] outer, int[] thick, int[] colors, ElementStyle.BorderStyle[] kinds){
@@ -885,7 +828,7 @@ public class CTMLRenderer {
         }
     }
 
-    /** A row of the ring split at the edges of the inner shape, so no row straddles one of them. */
+    /** Splits a ring row at the inner shape's edges. */
     private static List<int[]> split(int from, int to, int first, int second){
         List<int[]> rows = new ArrayList<>(3);
         int at = from;
@@ -900,9 +843,7 @@ public class CTMLRenderer {
     }
 
     /**
-     * A row above or below the inner shape, which is the top or the bottom side with a corner at each end.
-     * The corner is given to the side it is nearer along the diagonal from the outer corner to the inner
-     * one; where the three sides are drawn the same way there is nothing to split and it is one piece.
+     * A top or bottom row with corners at each end, split diagonally between sides. One piece if all three sides match.
      */
     private static void corner(GuiGraphicsExtractor graphics, CTMLLayout.Box box, int[] band, int from, int to,
                                boolean top, int y, int bottom, int[] colors, ElementStyle.BorderStyle[] kinds,
@@ -931,10 +872,7 @@ public class CTMLRenderer {
         return colors[side] == colors[other] && kinds[side] == kinds[other];
     }
 
-    /**
-     * One piece of one side, dashed or dotted along the way it runs if that is what it was asked for.
-     * The dashes are measured from the box's own edge, so the pieces of a side all keep one pattern.
-     */
+    /** One piece of a side, dashed or dotted if styled. The pattern is measured from the box edge so pieces line up. */
     private static void piece(GuiGraphicsExtractor graphics, CTMLLayout.Box box, int x, int y, int right, int bottom,
                               int side, int[] colors, ElementStyle.BorderStyle[] kinds, int[] thick){
         if (right <= x || bottom <= y || (colors[side] >>> 24) == 0) return;
@@ -962,7 +900,7 @@ public class CTMLRenderer {
         }
     }
 
-    /** How far in from the side of a shape its outline sits over a row of it, measured like the bands are. */
+    /** Row inset from the side of a shape, measured like the bands. */
     private static int inset(int top, int bottom, int radius, int from, int to){
         if (radius <= 0) return 0;
         int far = Math.max(radius - (to - top), radius - (bottom - from));
@@ -1017,11 +955,8 @@ public class CTMLRenderer {
     }
 
     /**
-     * A line drawn a glyph at a time, which is what letter-spacing needs to put room between them and what
-     * a gradient needs to give each one its own colour off the ramp.
-     * Every glyph keeps the style the line gave it, bold and italic included, so it is measured and drawn
-     * the width it really is; a ramp only takes its colour away, since the ramp provides that.
-     * The ramp is measured across the whole content box, not the line, so every line of a block agrees.
+     * Draws a line glyph by glyph, for letter-spacing or per-glyph gradient colours. Keeps bold/italic so widths match.
+     * The gradient spans the content box so all lines agree.
      */
     private static void glyphs(GuiGraphicsExtractor graphics, Font font, CTMLLayout.TextLine line,
                                CTMLLayout.Box box, Gradient ramp, int x, int y, int color, float alpha,

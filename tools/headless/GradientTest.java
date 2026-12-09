@@ -4,7 +4,7 @@ import net.tutla.craftytml.client.ctml.style.TailwindParser;
 
 import java.util.List;
 
-/** Gradients: what the classes build, where the stops land and what colour a point gets. */
+/** Gradient classes, stop positions and colours. */
 public class GradientTest extends Harness {
     public static void main(String[] args){
         shapes();
@@ -26,7 +26,7 @@ public class GradientTest extends Harness {
         return style(classes).get(ElementStyle.BACKGROUND_GRADIENT);
     }
 
-    /** The shape classes, in both tailwind's old spelling and its new one. */
+    /** Shape classes, old and new tailwind spellings. */
     static void shapes(){
         section("shapes");
         check("v3 to the right", bg("bg-gradient-to-r").angle(), 90.0f);
@@ -50,7 +50,7 @@ public class GradientTest extends Harness {
         check("and leaves the background alone", bg("text-linear-to-b"), null);
     }
 
-    /** Where the stops sit: evenly spread unless they were given a place of their own. */
+    /** Stops spread evenly unless positioned. */
     static void positions(){
         section("stop positions");
         List<Gradient.Stop> even = bg("bg-linear-to-r from-[#ff0000] to-[#0000ff]").stops();
@@ -84,7 +84,7 @@ public class GradientTest extends Harness {
         return sb.toString();
     }
 
-    /** The colour somewhere along the ramp, and what happens past either end of it. */
+    /** Colour along the ramp and past its ends. */
     static void colors(){
         section("colours along the ramp");
         Gradient ramp = bg("bg-linear-to-r from-[#ff0000] to-[#0000ff]");
@@ -107,7 +107,7 @@ public class GradientTest extends Harness {
         return String.format("%08X", color);
     }
 
-    /** Where in a box a point falls along the gradient, which is what every drawn pixel asks. */
+    /** Point position along the gradient. */
     static void axes(){
         section("across a box");
         Gradient right = bg("bg-linear-to-r from-[#ff0000] to-[#0000ff]");
@@ -147,7 +147,7 @@ public class GradientTest extends Harness {
         check("a turned one starts to the right", turned.positionOf(100, 50, 100, 100), 0.0f);
     }
 
-    /** background-clip, which is also how a gradient gets clipped to the text. */
+    /** background-clip, including clip to text. */
     static void clipping(){
         section("background-clip");
         check("to the text", style("bg-clip-text").get(ElementStyle.BACKGROUND_CLIP),
@@ -161,7 +161,7 @@ public class GradientTest extends Harness {
                 .get(ElementStyle.BACKGROUND_COLOR)), "FFFF0000");
     }
 
-    /** What is still not understood, so the gap is written down rather than guessed at. */
+    /** Known unsupported cases, recorded as gaps. */
     static void gaps(){
         section("what is still not read");
 

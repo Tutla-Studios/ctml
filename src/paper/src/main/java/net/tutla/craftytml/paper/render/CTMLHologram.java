@@ -29,37 +29,31 @@ import java.util.function.Function;
 import java.util.logging.Level;
 
 /**
- * A ctml tree standing in the world: a {@link CTMLSurface} with no one player behind it. Its middle is at
- * the location it was put at, and with {@link CTMLSurface.Facing#FIXED} its front faces the way that location
- * looks, yaw and pitch, rolled by {@link Settings#roll()}. With {@link CTMLSurface.Facing#CAMERA} or
- * {@link CTMLSurface.Facing#VERTICAL} it turns to face each viewer instead, on their own client.
+ * A ctml tree in the world: a {@link CTMLSurface} not tied to one player. Centred on its location. {@link
+ * CTMLSurface.Facing#FIXED} faces the location's yaw and pitch, rolled by {@link Settings#roll()}; {@link
+ * CTMLSurface.Facing#CAMERA} and {@link CTMLSurface.Facing#VERTICAL} turn to face each viewer client-side.
  *
- * <p>A hologram is shared or per player, by {@link Settings#perPlayer()}. A shared one is one tree everyone
- * sees: one player's click, hover or drag is what everyone sees happen. A per-player one gives every player
- * near it a tree of their own, built by a factory and seen by them alone, so what one of them does stays
- * theirs; the factory is how it can, since one tree cannot be in two places.
+ * <p>Shared or per player, per {@link Settings#perPlayer()}. Shared: one tree, so everyone sees each player's clicks,
+ * hovers and drags. Per player: a factory builds each nearby player their own private tree.
  *
- * <p>Nobody is held still. Where anything in a tree can be clicked, everyone looking at it from within reach
- * gets a cursor of their own, seen by them alone, and their clicks work the way they do in a window, through
- * {@link CTMLClicks}: focus moves, a control takes the click, otherwise the callback under it hears it, and a
- * draggable box or a scrollbar is picked up by one click, follows that player's look, and is put down by
- * their next. Turning the hotbar while looking at it scrolls the box under their look, and the slot only
- * stays put where something scrolled. hover: and the hover callback follow the nearest player looking at a
- * tree, and active: lights up on a press.
+ * <p>Players aren't frozen. If anything is clickable, each player in reach gets a private cursor, and clicks work as in
+ * a window via {@link CTMLClicks}: focus, then controls, then callbacks; draggables and scrollbars are picked up by one
+ * click and dropped by the next. Scrolling the hotbar scrolls the box under their look (the slot is kept only if
+ * something scrolled). hover: follows the nearest looking player; active: lights up on a press.
  *
- * <p>{@link View#presser()} is whoever clicked a tree last, which is how a callback knows who pressed it.
- * Holograms are not saved: a restart or a reload takes them all away.
+ * <p>{@link View#presser()} is the last player to click, for callbacks. Holograms are not saved across restarts or
+ * reloads.
  */
 public final class CTMLHologram {
-    /** What a per-player hologram builds for each player: their own tree, and the context it is shown with. */
+    /** A per-player hologram's tree and context for one player. */
     public record Content(DOMTreeElement tree, DOMContext ctx) {}
 
     /**
-     * How a hologram stands: which way it faces, its roll in degrees about that facing, whether each player
-     * gets a tree of their own, and how big it is. Yaw and pitch are the location's.
+     * Hologram placement: facing, roll in degrees, per-player or shared, and size. Yaw and pitch come from the
+     * location.
      */
     public record Settings(CTMLSurface.Facing facing, double roll, boolean perPlayer, CTMLWindow.Frame frame) {
-        /** Fixed, unrolled, shared, the size of a small screen. */
+        /** Fixed, no roll, shared, small-screen size. */
         public static final Settings DEFAULT = new Settings(CTMLSurface.Facing.FIXED, 0, false, CTMLWindow.Frame.DEFAULT);
 
         public Settings {
@@ -74,28 +68,28 @@ public final class CTMLHologram {
     }
 
     private static final int CLICK_DEBOUNCE_TICKS = 4;
-    /** How long a press holds active: on what it landed in, since a server never hears the release. */
+    /** Ticks a press holds active:, since the release is never seen. */
     private static final int PRESS_TICKS = 3;
-    /** How near a player has to be for a per-player hologram to build them a tree. */
+    /** Distance within which a per-player hologram builds a player's tree. */
     private static final double VIEW_RANGE = 48;
     private static final String CURSOR_GLYPH = "●";
 
     private final CTMLHolograms holograms;
     private final String id;
     private Settings settings;
-    /** The one tree of a shared hologram, or null for a per-player one. */
+    /** The shared tree, or null if per player. */
     private final View shared;
-    /** What builds each player's tree, for a per-player hologram, or null for a shared one. */
+    /** Builds each player's tree if per player, else null. */
     private final Function<Player, Content> factory;
     private final Map<UUID, View> views = new HashMap<>();
-    /** Whether anything a click could reach is in the trees, which is when there is a hitbox and cursors. */
+    /** Whether any tree has clickable content (enables hitbox and cursors). */
     private final boolean interactive;
 
     private Location location;
     private Interaction hitbox;
     private UUID lastPresser;
 
-    /** A shared hologram: the one tree, seen by everyone. */
+    /** A shared hologram: one tree for everyone. */
     CTMLHologram(CTMLHolograms holograms, String id, DOMTreeElement tree, DOMContext ctx, Settings settings){
         this.holograms = holograms;
         this.id = id;
@@ -105,7 +99,7 @@ public final class CTMLHologram {
         this.interactive = clickable(tree);
     }
 
-    /** A per-player hologram: a tree for each player near it, built by the factory and seen by them alone. */
+    /** A per-player hologram: the factory builds each nearby player a private tree. */
     CTMLHologram(CTMLHolograms holograms, String id, Function<Player, Content> factory, Settings settings){
         this.holograms = holograms;
         this.id = id;
@@ -115,44 +109,44 @@ public final class CTMLHologram {
         this.interactive = true; // the trees are not built yet, so there is nothing to look at to say otherwise
     }
 
-    /** The id it was put down under. */
+    /** Its id. */
     public String id(){ return id; }
 
-    /** How it stands. */
+    /** Its settings. */
     public Settings settings(){ return settings; }
 
-    /** Whether every player near it has a tree of their own. */
+    /** Whether each player gets their own tree. */
     public boolean isPerPlayer(){ return shared == null; }
 
-    /** Where its middle is, and, when it is fixed, the way its front faces. */
+    /** Its centre, and facing when fixed. */
     public Location location(){ return location.clone(); }
 
-    /** Whether anything in its trees can be clicked. */
+    /** Whether anything in it is clickable. */
     public boolean isInteractive(){ return interactive; }
 
-    /** The context of a shared hologram's tree, or null for a per-player one, which has one a player. */
+    /** The shared tree's context, or null if per player. */
     public DOMContext context(){ return shared == null ? null : shared.ctx; }
 
-    /** Every tree it is showing now: the one of a shared hologram, or one per player near a per-player one. */
+    /** All trees shown now: the shared one, or one per nearby player. */
     public List<View> views(){
         return shared != null ? List.of(shared) : List.copyOf(views.values());
     }
 
-    /** Every tree's context, for something that wants to reach into all of them at once. */
+    /** All trees' contexts. */
     public List<DOMContext> contexts(){
         List<DOMContext> all = new ArrayList<>();
         for (View view : views()) all.add(view.ctx);
         return all;
     }
 
-    /** Whoever clicked it last, in any of its trees, or null where nobody has or they have left. */
+    /** Last player to click any of its trees, or null if none or they left. */
     public Player presser(){
         return lastPresser == null ? null : holograms.plugin().getServer().getPlayer(lastPresser);
     }
 
     // ---- standing ----
 
-    /** Moves it: its middle to the location, its front facing the way the location looks, rolled as it is set to. */
+    /** Moves it to the location, facing its direction, keeping the roll. */
     void place(Location at){
         location = at.clone();
         for (View view : views()) view.place();
@@ -175,17 +169,16 @@ public final class CTMLHologram {
         }
     }
 
-    /** Moves it and turns it to a new roll, keeping how it faces and whether it is shared. */
+    /** Moves it and sets a new roll. */
     void place(Location at, double roll){
         settings = settings.withRoll(roll);
         place(at);
     }
 
     /**
-     * Keeps it up to date, keeps it standing, and follows who is looking at it. Once a second it checks its
-     * chunk: where the chunk was unloaded and came back without its displays, they are put up again, and a
-     * chunk nobody is near is left alone until someone comes back to it. A per-player hologram also builds a
-     * tree for every player who has come near, and takes down the trees of those who have gone.
+     * Per-tick update: refreshes, tracks viewers, and once a second respawns displays lost to chunk unloads (skipping
+     * chunks nobody is near). Per-player holograms also build trees for arriving players and drop them for departed
+     * ones.
      */
     void tick(int now){
         if (now % 20 == 0) {
@@ -198,7 +191,7 @@ public final class CTMLHologram {
         for (View view : views()) view.tick(now);
     }
 
-    /** Builds a tree for every player near a per-player hologram who has none, and drops those far away. */
+    /** Builds trees for nearby players without one and drops far ones. */
     private void gather(){
         Set<UUID> near = new HashSet<>();
         for (Player player : location.getWorld().getPlayers()) {
@@ -222,38 +215,35 @@ public final class CTMLHologram {
         }
     }
 
-    /** The tree a player sees and works: the shared one, or their own. */
+    /** The tree this player sees: shared or their own. */
     private View viewOf(Player player){
         return shared != null ? shared : views.get(player.getUniqueId());
     }
 
-    /** Whether an entity is this hologram's own hitbox. */
+    /** Whether the entity is this hologram's hitbox. */
     boolean owns(Entity entity){
         return hitbox != null && hitbox.equals(entity);
     }
 
-    /**
-     * Where a player's look meets the tree they see, as { x, y, distance } with the point in layout pixels,
-     * or null where they are not looking at it from within reach.
-     */
+    /** Where the player's look hits their tree, as { x, y, distance } in layout pixels, or null if not in reach. */
     double[] lookedAt(Player player, double reach){
         View view = viewOf(player);
         return view == null ? null : view.lookedAt(player, reach);
     }
 
-    /** A click from a player, on the tree they see. */
+    /** Handles a player's click on their tree. */
     void click(Player player, int button, int now){
         View view = viewOf(player);
         if (view != null) view.click(player, button, now);
     }
 
-    /** A turn of the hotbar from a player looking at it. Says whether anything scrolled. */
+    /** Handles a player's hotbar scroll. Returns whether anything scrolled. */
     boolean scroll(Player player, int notches){
         View view = viewOf(player);
         return view != null && view.scroll(player, notches);
     }
 
-    /** Forgets a player who has left: their clicks, their cursor, what they carried, and their own tree. */
+    /** Drops a departed player's clicks, cursor, held item and own tree. */
     void forget(UUID player){
         if (shared != null) shared.forget(player);
         View theirs = views.remove(player);
@@ -267,10 +257,7 @@ public final class CTMLHologram {
         hitbox = null;
     }
 
-    /**
-     * Whether a tree has anything a click could reach: a callback, a control a form fills in, a box that
-     * can be dragged or a box that can be scrolled, whose bar can be taken hold of.
-     */
+    /** Whether the tree has a callback, form control, draggable or scrollable box. */
     private static boolean clickable(DOMTreeElement tree){
         boolean[] found = { false };
         tree.walk(node -> {
@@ -286,9 +273,8 @@ public final class CTMLHologram {
     }
 
     /**
-     * One tree of a hologram, and everything about it that is about who is using it: its surface, its
-     * context, hover and press, a cursor for each player looking at it, what each of them is carrying, and
-     * who clicked it last. A shared hologram has one, seen by everyone; a per-player one has one a player.
+     * One hologram tree and its interaction state: surface, context, hover and press, per-player cursors and held
+     * items, and last presser. One for shared holograms, one per player otherwise.
      */
     public final class View {
         private final UUID viewer;
@@ -309,15 +295,15 @@ public final class CTMLHologram {
                     viewer == null ? null : List.of(viewer), settings.facing());
         }
 
-        /** The context its tree was put down with, whose variables and callbacks can be changed while it stands. */
+        /** Its context; variables and callbacks can change while it stands. */
         public DOMContext context(){ return ctx; }
 
-        /** The one player who sees it, on a per-player hologram, or null where everyone does. */
+        /** Its sole viewer if per player, else null. */
         public Player viewer(){
             return viewer == null ? null : holograms.plugin().getServer().getPlayer(viewer);
         }
 
-        /** Whoever clicked this tree last, or null where nobody has or they have left. */
+        /** Last player to click it, or null if none or they left. */
         public Player presser(){
             return presser == null ? null : holograms.plugin().getServer().getPlayer(presser);
         }

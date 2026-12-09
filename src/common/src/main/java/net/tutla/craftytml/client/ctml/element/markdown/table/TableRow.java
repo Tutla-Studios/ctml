@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * One row of a table, which is as tall as the tallest cell on it.
+ * A table row, as tall as its tallest cell.
  *
  * @ctml.group table
  * @ctml.properties none

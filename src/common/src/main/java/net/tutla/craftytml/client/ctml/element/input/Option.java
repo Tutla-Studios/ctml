@@ -12,9 +12,8 @@ import net.tutla.craftytml.client.dom.DOMTreeText;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * One choice in a select. It is never drawn where it is written: the select shows the one it is on,
- * and lists them all when it is opened. Its words are the text property or the text between its tags,
- * and what it stands for is the value property, which is the words again where it has none.
+ * One choice in a select, never drawn in place. Its label is the text property or inner text; its value defaults to the
+ * label.
  *
  * @ctml.group input
  * @ctml.properties value, label, selected, disabled, text
@@ -35,12 +34,12 @@ public class Option extends CTMLElement {
         return OPTION_DEFAULTS;
     }
 
-    /** Whether it is listed but cannot be chosen. */
+    /** Whether it is listed but unselectable. */
     public boolean isDisabled(){
         return propertyList.propertyFromName("disabled") instanceof Disabled disabled && disabled.isOn();
     }
 
-    /** What the option says: its label, its text property, or the words written between its tags. */
+    /** The label property, text property, or inner text. */
     public String label(){
         if (propertyList.propertyFromName("label") instanceof Label written && written.hasValue()) {
             return resolve(written.getStringValue());
@@ -58,14 +57,14 @@ public class Option extends CTMLElement {
         return words.toString();
     }
 
-    /** What choosing it stands for: its value property, or its words where it has none. */
+    /** The value property, or the label. */
     public String choice(){
         return propertyList.propertyFromName("value") instanceof Value value && value.hasValue()
                 ? value.getText()
                 : label();
     }
 
-    /** Whether it was written to be the one a select starts on. */
+    /** Whether it has the selected attribute. */
     public boolean isMarked(){
         return propertyList.propertyFromName("selected") instanceof Selected selected && selected.isOn();
     }

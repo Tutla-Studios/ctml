@@ -13,12 +13,10 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * An element in the tree: the {@link net.tutla.craftytml.client.ctml.CTMLElement} it is, the
- * properties written on it, the styles it carries and the children under it.
+ * A tree element: its {@link net.tutla.craftytml.client.ctml.CTMLElement}, properties, styles and children.
  *
- * <p>This is what a callback is handed and what {@link DOMContext#getElementById} finds. Setting a
- * property or a style here marks the tree as changed on up to the root, so whatever is drawing it
- * lays it out again on the next frame and nothing has to be told twice.
+ * <p>Callbacks receive these and {@link DOMContext#getElementById} returns them. Setting a property or style marks the
+ * tree changed, so it is relaid out next frame.
  */
 public class DOMTreeElement extends DOMTreeNode {
     private final CTMLElement element;
@@ -91,7 +89,7 @@ public class DOMTreeElement extends DOMTreeNode {
         element.setScrollOffset(scrollX, scrollY);
     }
 
-    /** The same, but slid to over the next few frames rather than landed on at once. */
+    /** Like setScroll, but slides over the next few frames. */
     public void slideScrollTo(int scrollX, int scrollY) {
         element.slideScrollTo(scrollX, scrollY);
     }
@@ -106,7 +104,7 @@ public class DOMTreeElement extends DOMTreeNode {
         return element.advanceScroll(seconds, tau);
     }
 
-    /** What layout should scroll by, given the room there turns out to be in the viewport it is in. */
+    /** The scroll offset layout should use, given the viewport. */
     public int scrollFor(boolean vertical, int max, long view) {
         return element.scrollFor(vertical, max, view);
     }
@@ -125,13 +123,13 @@ public class DOMTreeElement extends DOMTreeNode {
 
     public int getTabIndex() { return element.getTabIndex(); }
 
-    /** The element's id: the one the script gave it, or one made up the first time it is asked for. */
+    /** The element's id, script-given or generated. */
     public String getId() { return element.getId(); }
 
-    /** The callback the element names, or null where it names none. */
+    /** The callback name, or null. */
     public String getCallback() { return element.getCallback(); }
 
-    /** Whether a press on it counts as an input rather than a plain click, which a button does. */
+    /** Whether a press fires INPUT instead of a click (buttons do). */
     public boolean firesInput() { return element.firesInput(); }
 
     public DOMTreeElement getScrollAnchor() { return element.getScrollAnchor(); }
@@ -148,14 +146,14 @@ public class DOMTreeElement extends DOMTreeNode {
         element.scrollFromScript(scrollX, scrollY);
     }
 
-    /** An id a script asked to be brought into view, taken off the element as it is read. */
+    /** Returns and clears the id a script asked to scroll into view. */
     public String takeScrollInto() { return element.takeScrollInto(); }
 
     public <T> T getStyleValue(ElementStyle.Key<T> key) {
         return element.getStyle().get(key);
     }
 
-    /** This element's own styles, with the inherited ones filled in from up the tree. */
+    /** Own styles with inherited ones filled in from ancestors. */
     public ElementStyle getResolvedStyle() {
         ElementStyle resolved = element.getStyle();
         for (DOMTreeElement ancestor = parent; ancestor != null; ancestor = ancestor.parent) {
@@ -175,7 +173,7 @@ public class DOMTreeElement extends DOMTreeNode {
         return this;
     }
 
-    /** Hands this context to the element and everything under it, so their strings can be read. */
+    /** Sets the context on this element and its descendants so their strings resolve. */
     public void adopt(DOMContext context) {
         walk(node -> {
             if (node instanceof DOMTreeElement each) each.getElement().setContext(context);
@@ -184,21 +182,21 @@ public class DOMTreeElement extends DOMTreeNode {
 
     public DOMContext getContext() { return element.getContext(); }
 
-    /** A string with every ${variable} in it filled in from the context, the way the screen shows it. */
+    /** The string with ${variables} filled in. */
     public String resolve(String raw) { return element.resolve(raw); }
 
-    /** The words the element shows of its own: its text, or whatever a form control stands in for it. */
+    /** The element's shown text: its text, or a form control's value/placeholder. */
     public String shownText() { return element.shownText(); }
 
-    /** A string property as the screen shows it, or null where nothing set it. */
+    /** A string property with variables resolved, or null. */
     public String getString(String name) { return element.getStringProperty(name); }
 
-    /** Said to the element when a variable changed, so what it shows is worked out again. */
+    /** Called when a variable changes, to re-resolve the element. */
     public void rereadVariables() { element.rereadVariables(); }
 
     public List<DOMTreeNode> getChildren() { return Collections.unmodifiableList(children); }
 
-    /** The text this element holds directly, which is the text property and its text node children. */
+    /** The text property and direct text node children. */
     public List<DOMTreeText> getTextNodes() {
         List<DOMTreeText> result = new ArrayList<>();
         for (DOMTreeNode c : children) if (c instanceof DOMTreeText t) result.add(t);

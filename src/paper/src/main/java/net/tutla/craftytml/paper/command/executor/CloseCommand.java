@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 
-/** {@code /ctml close [player]}: puts a player's window away. */
+/** {@code /ctml close [player]}: closes a player's window. */
 public final class CloseCommand extends Subcommand {
     public CloseCommand(){
         super("close", "/ctml close [player]", "Closes a player's window.",

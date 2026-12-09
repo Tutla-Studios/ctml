@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * How many columns of its table a cell takes up. It belongs to the cell, not to how it looks.
+ * How many columns a cell spans.
  *
  * @ctml.on td, th
  * @ctml.example <td colspan="2" text="both columns"></td>

@@ -4,13 +4,10 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.render.CTMLLayout;
 
 /**
- * Text measured the way the vanilla font draws it, for a server, which has no font to ask. A text display
- * is drawn by the client in its own font, so laying a tree out against these widths puts the text where
- * the client will draw it.
+ * Server-side text metrics matching the vanilla font, so layout matches what clients draw.
  *
- * <p>The widths are the advances of minecraft's default ascii glyphs, the gap after each included. Bold
- * draws every glyph a pixel wider. Anything past ascii is taken as six pixels, which is what most of the
- * latin glyphs are; a resource pack that changes the font changes what the client draws but not this.
+ * <p>Uses vanilla ascii glyph advances (gap included); bold adds a pixel. Non-ascii is assumed 6 pixels. Resource pack
+ * fonts aren't accounted for.
  */
 final class GlyphMetrics implements CTMLLayout.TextMetrics {
     static final GlyphMetrics VANILLA = new GlyphMetrics();
@@ -54,7 +51,7 @@ final class GlyphMetrics implements CTMLLayout.TextMetrics {
         return CTMLLayout.FONT_ASCENT;
     }
 
-    /** A picture is the item its texture belongs to, which is always a vanilla item's 16 pixels square. */
+    /** Images are items, always 16x16. */
     @Override
     public int[] pictureSize(String source){
         return PaperImages.model(source) != null ? new int[]{ PaperImages.SIZE, PaperImages.SIZE } : null;
@@ -70,7 +67,7 @@ final class GlyphMetrics implements CTMLLayout.TextMetrics {
         return width;
     }
 
-    /** How far one glyph moves the pen, which is nothing for a control character. */
+    /** Glyph advance; 0 for control characters. */
     static int advance(int codePoint, boolean bold){
         int advance = codePoint < ASCII.length ? ASCII[codePoint] : DEFAULT_ADVANCE;
         return advance == 0 ? 0 : advance + (bold ? 1 : 0);

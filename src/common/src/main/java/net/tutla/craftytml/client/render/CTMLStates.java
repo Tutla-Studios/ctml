@@ -8,28 +8,22 @@ import java.util.List;
 import java.util.function.BiPredicate;
 
 /**
- * What the style variants about one element ask it: whether the cursor is over it, whether it has the
- * keyboard, and whether a button is being held on it. A screen keeps one of these and tells it what
- * it knows; the elements themselves keep the answers, since that is where a style is worked out.
+ * Tracks hover, focus and active for the style variants. The screen feeds it; elements store the result.
  *
- * <p>Every state reaches the whole chain of boxes it happened in rather than only the innermost one,
- * the way css's :hover and :active land on an element and on everything it is inside, so hovering the
- * text in a button hovers the button. The focus is the one that does not: focus: is the element with
- * the keyboard and focus-within: is everything above it, which are two different questions.
+ * <p>Hover and active apply to the whole chain under the cursor, as in css. Focus applies to the element only; its
+ * ancestors get focus-within.
  *
- * <p>Only what changed is said to anything, and an element says back whether it was worth saying: a
- * state no class on it asks about moves nothing, so a cursor crossing a plain page costs a compare per
- * box it passes and no layout at all.
+ * <p>Only changes are sent, and only elements with a matching variant class relayout.
  */
 public final class CTMLStates {
-    /** The chain the cursor is in, the chain a press landed in, and the focus with everything above it. */
+    /** Hovered chain, pressed chain, and focused element plus ancestors. */
     private List<DOMTreeElement> hovered = List.of();
     private List<DOMTreeElement> pressed = List.of();
     private List<DOMTreeElement> focused = List.of();
 
     /**
-     * Where the cursor is, as the boxes it is inside, outermost first, which is what {@link
-     * CTMLFocus#path} hands back. Says whether any style changed because of it.
+     * Updates hover from the boxes under the cursor, outermost first (as from {@link CTMLFocus#path}). Returns whether
+     * any style changed.
      */
     public boolean cursor(List<CTMLLayout.Box> under){
         List<DOMTreeElement> now = elements(under);
@@ -38,7 +32,7 @@ public final class CTMLStates {
         return moved;
     }
 
-    /** The same for a press, which holds the chain it landed in until it is let go of. */
+    /** Sets the pressed chain, held until release. */
     public boolean press(List<CTMLLayout.Box> under){
         List<DOMTreeElement> now = elements(under);
         boolean moved = swap(pressed, now, CTMLElement::setActive);
@@ -50,10 +44,7 @@ public final class CTMLStates {
         return press(List.of());
     }
 
-    /**
-     * What the keyboard is talking to. The element itself is focused and everything above it has the
-     * focus within it, which are the two things a class can ask about separately.
-     */
+    /** Sets focus: the element gets focus, its ancestors focus-within. */
     public boolean keyboard(DOMTreeElement focus){
         List<DOMTreeElement> now = new ArrayList<>();
         for (DOMTreeElement each = focus; each != null; each = each.getParent()) now.add(each);
@@ -73,7 +64,7 @@ public final class CTMLStates {
         return moved;
     }
 
-    /** Everything back to how it started, for a screen that is being rebuilt or put away. */
+    /** Resets all states. */
     public void clear(){
         cursor(List.of());
         release();
@@ -86,11 +77,7 @@ public final class CTMLStates {
         return elements;
     }
 
-    /**
-     * Says the state to everything that has just come into the chain and takes it off everything that
-     * has just left it, and says whether any of them cared. The chains are a handful of boxes deep,
-     * so looking a box up in one is cheaper than keeping a set beside it.
-     */
+    /** Sets the state on elements entering the chain and clears it on those leaving. Returns whether any cared. */
     private static boolean swap(List<DOMTreeElement> was, List<DOMTreeElement> now,
                                 BiPredicate<CTMLElement, Boolean> set){
         boolean moved = false;

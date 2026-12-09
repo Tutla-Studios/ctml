@@ -17,15 +17,11 @@ import net.tutla.craftytml.client.dom.DOMTreeElement;
 import java.util.List;
 
 /**
- * Everything the things a user fills in need from the screen: drawing the part of a control that is
- * not a box (the tick, the dot, the slider's thumb, the caret, the arrow and the list of a select), and
- * hearing the mouse and the keyboard for them.
+ * Draws and handles input for form controls: checkbox tick, radio dot, slider thumb, caret, select arrow and list.
  *
- * <p>The state itself lives in the elements, in {@link FormControl} and what extends it; this only
- * says what the user did to it. Whenever something does change, the callback the element names is
- * called with an INPUT, the same one a press on a button is, and reads the new state off the element:
- * its value property, or its checked one. A press on a control is taken by it and does not reach
- * the click callbacks as well, so one change is told about once.
+ * <p>State lives in {@link FormControl} and subclasses; this only applies user input. On a change it fires the
+ * element's callback with INPUT (read the value or checked property). A press taken by a control doesn't also fire the
+ * click callback.
  */
 public final class CTMLControls {
     private CTMLControls(){}
@@ -42,20 +38,20 @@ public final class CTMLControls {
 
     // ---- drawing ----
 
-    /** Whether what a box says is to be drawn dimmed: a placeholder, or the words of something out of use. */
+    /** Whether the box's text draws dimmed (placeholder or disabled). */
     static boolean dimmed(CTMLLayout.Box box){
         return box.element().getElement() instanceof FormControl control
                 && (control.isDisabled() || control.showsPlaceholder());
     }
 
-    /** The colour the placeholder is drawn in, or null where the box is not showing one or has none of its own. */
+    /** Placeholder colour if the box shows one and sets a colour, else null. */
     static Integer hint(CTMLLayout.Box box){
         return box.element().getElement() instanceof FormControl control && control.showsPlaceholder()
                 ? box.style().get(ElementStyle.PLACEHOLDER_COLOR)
                 : null;
     }
 
-    /** The part of a control that is drawn over its box: the tick, the dot, the slider and the arrow. */
+    /** Draws a control's overlay: tick, dot, slider or arrow. */
     static void paint(CTMLLayout.Box box, GuiGraphicsExtractor graphics, float alpha){
         if (!(box.element().getElement() instanceof FormControl control)) return;
 
@@ -112,11 +108,7 @@ public final class CTMLControls {
         }
     }
 
-    /**
-     * Highlights what is selected in the text field that has the keyboard, a stretch to a line. It is drawn
-     * under the text, so the words stay readable, and a selection that runs over the end of a line takes
-     * a little extra width there, the way an editor shows the line break being selected.
-     */
+    /** Highlights the focused field's selection under its text, adding a little width where it spans a line end. */
     static void selection(CTMLLayout.Box box, GuiGraphicsExtractor graphics, Font font, float alpha){
         if (!(box.element().getElement() instanceof FormControl control) || !control.isTextField()
                 || !control.isFocused() || !control.hasSelection() || control.showsPlaceholder()) return;
@@ -150,7 +142,7 @@ public final class CTMLControls {
         }
     }
 
-    /** The caret of whatever text field has the keyboard, blinking, and cut to the box the way its text is. */
+    /** Draws the focused field's blinking caret, clipped like its text. */
     static void caret(CTMLLayout.Box box, GuiGraphicsExtractor graphics, Font font, float alpha){
         if (!(box.element().getElement() instanceof FormControl control)
                 || !control.isTextField() || !control.isFocused() || !control.isEditable()) return;
@@ -164,11 +156,7 @@ public final class CTMLControls {
         graphics.fill(x, y, x + 1, y + at[2], CTMLLayout.fade(box.style().get(ElementStyle.CARET_COLOR, own), alpha));
     }
 
-    /**
-     * Where the caret is in its box before any scrolling, as { x, y, height } from the content corner, or
-     * null where there is no line to put it on. A line is as long as the text in front of the caret
-     * measures, the way the line itself was measured.
-     */
+    /** Caret position as { x, y, height } from the content corner before scrolling, or null if there is no line. */
     private static int[] caretPoint(CTMLLayout.Box box, Font font, FormControl control){
         List<CTMLLayout.TextLine> lines = box.lines();
         if (lines.isEmpty()) return null;
@@ -185,7 +173,7 @@ public final class CTMLControls {
         return new int[]{ x, line.y(), Math.max(1, Math.round(font.lineHeight * line.scale())) };
     }
 
-    /** What a stretch of the value looks like on screen, which is stars for a password. */
+    /** The text as displayed (stars for a password). */
     private static String shown(FormControl control, String text){
         if (control instanceof Input input && input.kind() == Input.Kind.PASSWORD) {
             return "*".repeat(text.codePointCount(0, text.length()));
@@ -199,12 +187,12 @@ public final class CTMLControls {
 
     // ---- the list of a select ----
 
-    /** Whether a select has its list open, which is then what a press has to be told to first. */
+    /** Whether a select's list is open, which takes presses first. */
     public static boolean listOpen(CTMLLayout.Box root){
         return root != null && open(root) != null;
     }
 
-    /** The open select or picker under the root, or null: only one popup is ever open at a time. */
+    /** The open select or picker under the root, or null. Only one is open at a time. */
     private static CTMLLayout.Box open(CTMLLayout.Box box){
         if (box.element().getElement() instanceof FormControl control && control.isOpen()) return box;
         for (CTMLLayout.Box child : box.children()) {
@@ -214,7 +202,7 @@ public final class CTMLControls {
         return null;
     }
 
-    /** Where the list sits as { x, y, width, height, row height }: under its box, or over it where there is no room. */
+    /** List position as { x, y, width, height, row height }: below the box, or above if there's no room. */
     private static int[] popup(CTMLLayout.Box box, Select select, Font font, int screenHeight){
         int row = font.lineHeight + 4;
         int height = select.options().size() * row + 2;
@@ -223,7 +211,7 @@ public final class CTMLControls {
         return new int[]{ box.x(), y, box.width(), height, row };
     }
 
-    /** Draws the open list over everything else, and lets the cursor walk the highlight over its rows. */
+    /** Draws the open list on top and highlights the row under the cursor. */
     static void paintPopup(CTMLLayout.Box root, GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY){
         CTMLLayout.Box box = open(root);
         if (box == null) return;
@@ -260,10 +248,8 @@ public final class CTMLControls {
     // ---- the mouse ----
 
     /**
-     * A left press at this spot. Returns true where a control took it, which is every press that lands
-     * on one: a text field puts its caret there, a tick or a radio button changes, a range goes to that
-     * point and a select opens its list or takes the choice pressed in it. A press anywhere while a list
-     * is open closes it, and is let through to whatever is under it unless it landed on the list.
+     * Handles a left press. Returns true if a control took it: fields place the caret, checkboxes/radios toggle, ranges
+     * jump, selects open or choose. A press while a list is open closes it and passes through unless it hit the list.
      */
     public static boolean press(CTMLLayout.Box root, DOMContext ctx, Font font, int screenWidth, int screenHeight,
                                 double x, double y, boolean shift){
@@ -324,10 +310,7 @@ public final class CTMLControls {
         return true;
     }
 
-    /**
-     * What a press on a text field does to the caret: puts it there, or stretches the selection to there
-     * with shift held; two quick presses select the word under it and three select the line.
-     */
+    /** Places the caret on a field press; shift extends the selection, double click selects a word, triple a line. */
     private static void place(CTMLLayout.Box box, Font font, FormControl control, double x, double y, boolean shift){
         int index = caretAt(box, font, control, x, y);
         int clicks = control.click(System.currentTimeMillis());
@@ -337,26 +320,26 @@ public final class CTMLControls {
         else control.setCaret(index);
     }
 
-    /** The text field under the cursor, which is the one a drag has to keep stretching the selection of, or null. */
+    /** The text field under the cursor, for drag selection, or null. */
     public static DOMTreeElement field(CTMLLayout.Box root, double x, double y){
         CTMLLayout.Box box = under(root, x, y);
         if (box == null || !(box.element().getElement() instanceof FormControl control)) return null;
         return control.isTextField() && !control.isDisabled() ? box.element() : null;
     }
 
-    /** Stretches the selection of a text field to the cursor while the button is held on it. */
+    /** Extends a field's selection to the cursor while held. */
     public static void extend(CTMLLayout.Box root, Font font, DOMTreeElement element, double x, double y){
         CTMLLayout.Box box = find(root, element);
         if (box == null || !(element.getElement() instanceof FormControl control)) return;
         control.moveTo(caretAt(box, font, control, x, y), true);
     }
 
-    /** Something the cursor keeps steering while the button is held, which is what a drag in a picker is. */
+    /** Something the cursor steers while held, like a picker drag. */
     public interface Hold {
         void follow(double x, double y);
     }
 
-    /** What a press at this spot would start dragging in the open colour picker, or null. */
+    /** What a press here would drag in the open colour picker, or null. */
     public static Hold hold(CTMLLayout.Box root, DOMContext ctx, int screenWidth, int screenHeight, double x, double y){
         CTMLLayout.Box listed = root == null ? null : open(root);
         if (listed == null || !(listed.element().getElement() instanceof Input input)
@@ -365,27 +348,27 @@ public final class CTMLControls {
                 CTMLPickers.area(listed, input, screenWidth, screenHeight), x, y);
     }
 
-    /** The range under the cursor, which is the one a drag has to keep following, or null. */
+    /** The range under the cursor, for dragging, or null. */
     public static DOMTreeElement slider(CTMLLayout.Box root, double x, double y){
         CTMLLayout.Box box = under(root, x, y);
         if (box == null || !(box.element().getElement() instanceof Input input)) return null;
         return input.kind() == Input.Kind.RANGE && !input.isDisabled() ? box.element() : null;
     }
 
-    /** Follows the cursor with a range that is being dragged. */
+    /** Moves a dragged range to the cursor. */
     public static void slide(CTMLLayout.Box root, DOMContext ctx, DOMTreeElement element, double x){
         CTMLLayout.Box box = find(root, element);
         if (box == null || !(element.getElement() instanceof Input input)) return;
         if (input.slideTo(share(box, x))) fire(ctx, element, CTMLCallback.NO_KEY);
     }
 
-    /** How far along its track a cursor is, so a range lands where the middle of its thumb is held. */
+    /** Cursor position along a range's track, 0 to 1, centred on the thumb. */
     private static float share(CTMLLayout.Box box, double x){
         int reach = Math.max(1, box.width() - THUMB);
         return (float) ((x - box.x() - THUMB / 2.0) / reach);
     }
 
-    /** The innermost box under the cursor that is a control, or null. */
+    /** The innermost control box under the cursor, or null. */
     private static CTMLLayout.Box under(CTMLLayout.Box root, double x, double y){
         List<CTMLLayout.Box> path = CTMLFocus.path(root, x, y);
         for (int i = path.size() - 1; i >= 0; i--) {
@@ -404,8 +387,8 @@ public final class CTMLControls {
     }
 
     /**
-     * Ticks a radio button and unticks every other one under the same name in the same screen. Says
-     * whether anything changed: a button that is already ticked stays so, the way a browser has it.
+     * Checks a radio and unchecks others with the same name on the screen. Returns whether anything changed; an already
+     * checked radio stays checked.
      */
     private static boolean tick(DOMContext ctx, DOMTreeElement element, Input radio){
         if (!radio.setChecked(true)) return false;
@@ -422,7 +405,7 @@ public final class CTMLControls {
         return true;
     }
 
-    /** Which index into the value a press at this spot is in front of. */
+    /** Value index a press at this point lands before. */
     private static int caretAt(CTMLLayout.Box box, Font font, FormControl control, double x, double y){
         List<CTMLLayout.TextLine> lines = box.lines();
         String value = control.value();
@@ -457,10 +440,7 @@ public final class CTMLControls {
 
     // ---- scrolling to the caret ----
 
-    /**
-     * Scrolls a text field just far enough to keep its caret in sight, and says whether it had to. Said
-     * once layout is worked out, since it is the lines of the box that say where the caret is.
-     */
+    /** Scrolls a field just enough to show its caret. Returns whether it scrolled. Call after layout. */
     static boolean reveal(CTMLLayout.Box root, DOMTreeElement element, Font font){
         CTMLLayout.Box box = find(root, element);
         if (box == null || !(element.getElement() instanceof FormControl control)) return false;
@@ -485,7 +465,7 @@ public final class CTMLControls {
 
     // ---- the keyboard ----
 
-    /** Typing: a character goes into the text field that has the keyboard. */
+    /** Types a character into the focused field. */
     public static boolean type(DOMContext ctx, DOMTreeElement focus, int codePoint){
         if (focus == null || !(focus.getElement() instanceof FormControl control)) return false;
         if (control instanceof Input color && color.kind() == Input.Kind.COLOR && color.isOpen()) {
@@ -497,9 +477,8 @@ public final class CTMLControls {
     }
 
     /**
-     * A key for the control that has the keyboard, and whether it took it. The keys a text field uses
-     * to edit are its own and are taken even where there is nothing to do, so backspace at the start of
-     * a field does not fall through to whatever else listens for it.
+     * Handles a key for the focused control; returns whether it was taken. A field's editing keys are always taken,
+     * even with nothing to do, so they don't fall through.
      */
     public static boolean key(DOMContext ctx, DOMTreeElement focus, KeyEvent event){
         if (focus == null || !(focus.getElement() instanceof FormControl control) || control.isDisabled()) return false;
@@ -627,7 +606,7 @@ public final class CTMLControls {
         return true;
     }
 
-    /** Tells the callback the element names that it changed. */
+    /** Fires the element's callback with INPUT. */
     static void fire(DOMContext ctx, DOMTreeElement element, int key){
         if (ctx != null) ctx.fire(CTMLCallback.CallbackType.INPUT, element, key);
     }
@@ -637,7 +616,7 @@ public final class CTMLControls {
         return true;
     }
 
-    /** Closes whatever list is open, for a screen that is being put away. */
+    /** Closes any open list, for a closing screen. */
     public static void closeAll(CTMLLayout.Box root){
         CTMLLayout.Box box = root == null ? null : open(root);
         if (box != null) ((FormControl) box.element().getElement()).close();

@@ -14,29 +14,20 @@ import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 /**
- * Turns a tailwind class list into an ElementStyle.
- * Classes that are just a word ("flex", "italic") sit in KEYWORDS, the ones carrying a value
- * ("p-4", "bg-red-500", "w-[120px]") sit in VALUED under their prefix, so adding a utility is one line.
- * Anything the parser cannot use is handed back by parseInto, whether it is a class nothing knows
- * at all or a known one carrying a value that makes no sense for it, so whatever called can say so.
+ * Turns a tailwind class list into an ElementStyle. Plain keyword classes ("flex") live in KEYWORDS; valued ones
+ * ("p-4", "w-[120px]") in VALUED by prefix. parseInto returns unknown classes and bad values so the caller can warn.
  *
- * <p>A class can be written behind one or more {@link Variant}s, as "hover:bg-sky-500" is: those are
- * read apart from the rest by {@link #read}, which hands back a layer per set of variants for the
- * element to put on while they hold.
+ * <p>Variant classes ("hover:bg-sky-500") are split out by {@link #read} into one layer per variant set.
  */
 public final class TailwindParser {
-    /** A tailwind spacing unit is 0.25rem; one unit to four gui pixels keeps the scale usable in game. */
+    /** Pixels per tailwind spacing unit. */
     public static final int SPACING_UNIT = 4;
 
     private interface Valued { void apply(ElementStyle.Builder style, String value); }
 
-    /** A class the parser could not use, and why. */
+    /** A class that couldn't be applied, and why. */
     public record Problem(String className, Reason reason, String key) {
-        /**
-         * UNKNOWN is a class nothing knows at all, a typo or a variant ("print:") there is nothing
-         * to test; BAD_VALUE is one whose prefix is known but whose value is not something that
-         * style can take.
-         */
+        /** UNKNOWN: unrecognised class or unsupported variant. BAD_VALUE: known prefix, unusable value. */
         public enum Reason { UNKNOWN, BAD_VALUE }
 
         @Override
@@ -47,14 +38,10 @@ public final class TailwindParser {
         }
     }
 
-    /**
-     * Where a setter says the value it was handed is no use to it. The setters are lambdas with
-     * nothing to return, so the refusal is left here for the class being applied to pick up.
-     * Thread bound, since nothing says which thread a screen is built on.
-     */
+    /** Set by a setter that rejects its value, since setters return nothing. Thread-local. */
     private static final ThreadLocal<String> REFUSED = new ThreadLocal<>();
 
-    /** Said by a setter that cannot use its value, naming the style that would have taken it. */
+    /** Records that a setter rejected its value for this style key. */
     private static void refuse(String key){
         if (REFUSED.get() == null) REFUSED.set(key == null ? "" : key);
     }
@@ -552,10 +539,8 @@ public final class TailwindParser {
     }
 
     /**
-     * Applies every class it can onto the builder and hands back the ones it could not. The classes
-     * behind a variant are read for whether they make sense, and so still say so when they do not,
-     * but their styles are dropped, since a builder has nowhere to keep the condition on them: use
-     * {@link #read} to keep them.
+     * Applies every usable class to the builder and returns the problems. Variant classes are validated but dropped;
+     * use {@link #read} to keep them.
      */
     public static List<Problem> parseInto(ElementStyle.Builder style, String classList){
         Sheet sheet = read(classList);
@@ -564,18 +549,14 @@ public final class TailwindParser {
     }
 
     /**
-     * A class list read apart into the styles that are always there and the ones waiting on a variant.
-     * Every class with the same set of variants in front of it ends up in one layer, in the order the
-     * first of them was written, so a layer that comes later has the say over one that comes earlier.
+     * A class list split into always-on styles and variant layers. Classes with the same variant set share a layer,
+     * ordered by first appearance; later layers win.
      */
     public record Sheet(ElementStyle base, List<Layer> layers, List<Problem> problems) {
         public static final Sheet EMPTY = new Sheet(ElementStyle.UNSET, List.of(), List.of());
     }
 
-    /**
-     * Styles that only land while every variant in front of them holds, with that set of variants as
-     * one number as well, which is what an element tests against the variants it finds holding.
-     */
+    /** Styles applied only while all its variants hold, plus the variant set as a bitmask. */
     public record Layer(Set<Variant> variants, long mask, ElementStyle style) {}
 
     public static Sheet read(String classList){
@@ -618,10 +599,7 @@ public final class TailwindParser {
         return new Sheet(base.build(), read, problems);
     }
 
-    /**
-     * A class split at the colons in front of it: every variant in order, and then the class itself
-     * last. Only the colons outside brackets count, so the one in bg-[url(mod:a.png)] is left alone.
-     */
+    /** Splits a class at colons outside brackets: the variants in order, then the class. */
     private static List<String> segments(String className){
         List<String> parts = new ArrayList<>();
         int depth = 0;
@@ -684,7 +662,7 @@ public final class TailwindParser {
         };
     }
 
-    /** The gaps, which take a plain length: auto is a margin's trick and means nothing here. */
+    /** Gap setters; auto isn't allowed. */
     @SafeVarargs
     private static Valued gap(ElementStyle.Key<Length>... keys){
         return (style, value) -> {
@@ -705,18 +683,18 @@ public final class TailwindParser {
         };
     }
 
-    /** Along the x axis "screen" means the viewport's width rather than its height. */
+    /** Wraps a setter so "screen" means viewport width. */
     private static Valued horizontal(Valued setter){
         return (style, value) -> setter.apply(style, value.equals("screen") ? "svw" : value);
     }
 
-    /** The same places, for a picture inside its box: object-center, object-top-left and the rest. */
+    /** Registers an object-position class (object-center, object-top-left, ...). */
     private static void object(String name, int x, int y){
         keyword("object-" + name, s -> s.set(ElementStyle.OBJECT_POSITION_X, Length.percent(x))
                 .set(ElementStyle.OBJECT_POSITION_Y, Length.percent(y)));
     }
 
-    /** A list-style-type by its css name, or null for anything that is not one. */
+    /** A list-style-type by css name, or null. */
     private static ElementStyle.ListStyle listStyle(String name){
         for (ElementStyle.ListStyle type : ElementStyle.ListStyle.values()) {
             if (type.name().toLowerCase().replace('_', '-').equals(name)) return type;
@@ -724,15 +702,14 @@ public final class TailwindParser {
         return null;
     }
 
-    /** One of the places a background image can sit, as the share of the box its own share lines up with. */
+    /** Registers a background-position class as x/y shares. */
     private static void position(String name, int x, int y){
         keyword("bg-" + name, s -> image(s, i -> i.withPosition(Length.percent(x), Length.percent(y))));
     }
 
     /**
-     * bg- takes a colour, and an image where one is named: bg-[url(ns:path.png)] or
-     * bg-[image:ns:path.png]. Everything else about the image is said by its own classes, in any order,
-     * since they all merge into the one background-image the element is building.
+     * bg-: a colour, or an image via bg-[url(ns:path.png)] or bg-[image:ns:path.png]. Other background-image classes
+     * merge into the same value in any order.
      */
     private static void background(ElementStyle.Builder style, String value){
         String source = source(value);
@@ -744,7 +721,7 @@ public final class TailwindParser {
         set(style, ElementStyle.BACKGROUND_COLOR, TailwindColors.parse(value));
     }
 
-    /** The image an url() or an image: names, or null where the value names no image at all. */
+    /** The image named by url() or image:, or null. */
     private static String source(String value){
         String raw = unwrap(value);
         if (raw.startsWith("url(") && raw.endsWith(")")) {
@@ -753,16 +730,13 @@ public final class TailwindParser {
         return raw.startsWith("image:") ? raw.substring("image:".length()).strip() : null;
     }
 
-    /** Merges one more thing said about the background image into the one being built. */
+    /** Merges a change into the background image being built. */
     private static void image(ElementStyle.Builder style, UnaryOperator<BackgroundImage> change){
         style.set(ElementStyle.BACKGROUND_IMAGE,
                 change.apply(style.get(ElementStyle.BACKGROUND_IMAGE, BackgroundImage.NONE)));
     }
 
-    /**
-     * The two lengths a size or a position is written with, underscore separated the way tailwind
-     * spells an arbitrary pair: "[64px_32px]", "[50%_auto]", or one value standing for both axes.
-     */
+    /** One or two lengths, underscore-separated ("[64px_32px]"); one value applies to both axes. */
     private static Length[] lengths(String value){
         String[] parts = unwrap(value).split("[_,]");
         if (parts.length < 1 || parts.length > 2) return null;
@@ -772,17 +746,17 @@ public final class TailwindParser {
         return first == null || second == null ? null : new Length[]{ first, second };
     }
 
-    /** A direction class on its own, which keeps whatever stops are already there. */
+    /** A direction class; keeps existing stops. */
     private static void direction(ElementStyle.Builder style, ElementStyle.Key<Gradient> key, Gradient.Direction direction){
         style.set(key, style.get(key, Gradient.of(direction)).withDirection(direction));
     }
 
-    /** The same for a shape with no direction to it, and for one whose angle was spelled out. */
+    /** A shape class without a direction, or with an explicit angle. */
     private static void kind(ElementStyle.Builder style, ElementStyle.Key<Gradient> key, Gradient.Kind kind, float angle){
         style.set(key, style.get(key, Gradient.linear(angle)).withKind(kind, angle));
     }
 
-    /** bg-linear-[30deg] and bg-conic-[90deg], where the value is an angle rather than a named side. */
+    /** bg-linear-[30deg] and bg-conic-[90deg]. */
     private static Valued angle(ElementStyle.Key<Gradient> key, Gradient.Kind kind){
         return (style, value) -> {
             String raw = unwrap(value);
@@ -793,11 +767,7 @@ public final class TailwindParser {
         };
     }
 
-    /**
-     * from- / via- / to-, each one merged into the gradient the other classes are building.
-     * The value is a colour, or a percentage ("from-20%") which moves that stop along the gradient
-     * without saying anything about its colour.
-     */
+    /** from-/via-/to-: a colour, or a percentage ("from-20%") that only moves the stop. */
     private static Valued stop(ElementStyle.Key<Gradient> key, Stop stop){
         return (style, value) -> {
             Float position = position(value);
@@ -823,7 +793,7 @@ public final class TailwindParser {
         };
     }
 
-    /** A stop position: "20%" or "[20%]", as a fraction of the way along. Anything else is not one. */
+    /** "20%" or "[20%]" as a 0 to 1 fraction, else null. */
     private static Float position(String value){
         String raw = unwrap(value);
         if (!raw.endsWith("%")) return null;
@@ -831,7 +801,7 @@ public final class TailwindParser {
         return percent == null ? null : percent / 100.0f;
     }
 
-    /** grid-cols-3 is three equal shares; grid-cols-[100px_1fr] is the track list spelled out. */
+    /** grid-cols-3 for equal tracks, or grid-cols-[100px_1fr] for an explicit list. */
     private static Valued tracks(ElementStyle.Key<ElementStyle.Tracks> key){
         return (style, value) -> {
             Integer count = number(value);
@@ -845,7 +815,7 @@ public final class TailwindParser {
         };
     }
 
-    /** One track, for the implicit rows and columns: auto-rows-[20px], auto-rows-min, auto-rows-fr. */
+    /** One implicit track: auto-rows-[20px], auto-rows-min, auto-rows-fr. */
     private static ElementStyle.Tracks single(String value){
         Track track = Track.track(unwrap(value).equals("fr") ? "1fr" : unwrap(value));
         return track == null ? null : new ElementStyle.Tracks(List.of(track));
@@ -865,9 +835,8 @@ public final class TailwindParser {
     }
 
     /**
-     * border and the classes that name a side: a width for every side ("border-2"), a colour for every
-     * side ("border-sky-500"), or one side's own ("border-t", "border-t-2", "border-t-sky-500"), where
-     * x and y name the pair of sides along an axis.
+     * border classes: width ("border-2"), colour ("border-sky-500"), or per side ("border-t", "border-t-2",
+     * "border-t-sky-500"); x and y mean both sides on that axis.
      */
     private static void border(ElementStyle.Builder style, String value){
         String name = value.length() > 1 && value.charAt(1) == '-' ? value.substring(0, 1) : value;
@@ -903,7 +872,7 @@ public final class TailwindParser {
         if (value != null) style.set(shorthand, value);
     }
 
-    /** The keys one side name stands for, so border-t and border-x can be read the same way. */
+    /** The width and colour keys for a side name. */
     private record Sides(ElementStyle.Key<?>[] widths, ElementStyle.Key<?>[] colors) {}
 
     private static final Map<String, Sides> SIDES = Map.of(
@@ -921,8 +890,8 @@ public final class TailwindParser {
                     new ElementStyle.Key<?>[]{ ElementStyle.BORDER_TOP_COLOR, ElementStyle.BORDER_BOTTOM_COLOR }));
 
     /**
-     * Everything a size class can say: the spacing scale ("4"), the odd keywords ("px", "auto", "full",
-     * "screen", "min", "max", "fit"), fractions ("1/2"), and arbitrary values ("[12px]", "[50%]", "[3vh]").
+     * Size values: spacing scale ("4"), keywords ("px", "auto", "full", "screen", "min", "max", "fit"), fractions
+     * ("1/2"), or arbitrary ("[12px]", "[50%]", "[3vh]").
      */
     private static Length spacing(String value){
         switch (value) {
@@ -941,7 +910,7 @@ public final class TailwindParser {
         return units == null ? null : Length.px(units * SPACING_UNIT); // the scale is in units, not pixels
     }
 
-    /** For the ones that are plain pixel counts whatever happens, like radii and line heights. */
+    /** A plain pixel count, for radii and line heights. */
     private static Integer pixels(String value){
         Length length = spacing(value);
         return length == null || length.unit() != Length.Unit.PX ? null : Math.round(length.value());

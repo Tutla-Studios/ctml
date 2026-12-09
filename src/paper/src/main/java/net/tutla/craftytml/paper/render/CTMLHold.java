@@ -7,10 +7,8 @@ import net.tutla.craftytml.client.render.CTMLScroll;
 import org.bukkit.plugin.Plugin;
 
 /**
- * Something a player picked up with a click and carries with their look until their next click: a
- * draggable box, or the thumb of a scrollbar. A server hears a click but never the release after it, so on
- * a window or a hologram a drag is two clicks rather than a press held down, which is all that differs
- * from a screen: the box moves and the scroll follows the same way.
+ * A draggable box or scrollbar thumb a player picked up with a click; it follows their look until the next click.
+ * Servers never see the release, so a drag is two clicks.
  */
 final class CTMLHold {
     private final CTMLDrag.Grip box;
@@ -29,7 +27,7 @@ final class CTMLHold {
         return bar == null ? null : new CTMLHold(null, bar);
     }
 
-    /** Moves what is held to a point in layout pixels: a box tells its callback it is being dragged. */
+    /** Moves the held item to a layout point; a box also fires its DRAG callback. */
     void follow(Plugin plugin, DOMContext ctx, double x, double y){
         if (bar != null) {
             bar.follow(x, y);

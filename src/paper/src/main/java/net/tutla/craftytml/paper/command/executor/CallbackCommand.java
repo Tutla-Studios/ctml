@@ -11,7 +11,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** {@code /ctml callback list|put|remove [name] [callback] [command]}: the callback commands of executed uis and holograms. */
+/**
+ * {@code /ctml callback list|put|remove [name] [callback] [command]}: callback commands of executed uis and holograms.
+ */
 public final class CallbackCommand extends StoreCommand {
     public CallbackCommand(ExecutedUIs executed){
         super("callback", "/ctml callback list|put|remove [name] [callback] [command]",
@@ -35,13 +37,13 @@ public final class CallbackCommand extends StoreCommand {
     @Override String valueWord(){ return "command"; }
     @Override String joiner(){ return " runs /"; }
 
-    /** A command without the slash it may have been written with, since the joiner already has one. */
+    /** Strips a leading slash; the joiner adds one. */
     @Override
     String shown(String value){
         return value.startsWith("/") ? value.substring(1) : value;
     }
 
-    /** The callbacks it has, and on put, the ones the markup of its open windows names and nothing answers yet. */
+    /** Existing callbacks, and on put, also callbacks named in open windows' markup that aren't set yet. */
     @Override
     List<String> keys(String name, String action){
         Set<String> keys = existing(name);
@@ -57,7 +59,7 @@ public final class CallbackCommand extends StoreCommand {
         return List.copyOf(keys);
     }
 
-    /** The server's commands for the first word, then {player}, selectors and players. */
+    /** Server commands for the first word, then {player}, selectors and players. */
     @Override
     List<String> values(String name, String key, int word){
         if (word == 0) return Args.serverCommands();

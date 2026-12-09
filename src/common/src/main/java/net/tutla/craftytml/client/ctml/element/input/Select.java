@@ -9,14 +9,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A list to choose one thing from, written as a select with an option for each choice. The box shows
- * the choice it is on; a press opens the whole list under it, and a press on a choice there takes it.
- * The up and down keys walk the choices without opening it.
+ * A dropdown of options. A click opens the list; up/down change the choice without opening it.
  *
- * <p>The value property is the value of the choice it is on, rewritten whenever the user chooses, and
- * a function the callback property names is called with a {@link net.tutla.craftytml.client.dom.CTMLCallback}
- * of type INPUT after each change. The list is drawn over everything else and is not styled by classes.
- * A select starts on the option marked selected, or the one its own value names, or the first.
+ * <p>value is rewritten with the chosen option's value, and the callback gets a {@link
+ * net.tutla.craftytml.client.dom.CTMLCallback} of type INPUT after each change. The open list draws over everything and
+ * isn't styled by classes. Starts on the selected option, else the one matching value, else the first.
  *
  * @ctml.group input
  * @ctml.properties value, required, autofocus, disabled, callback, tabindex
@@ -43,7 +40,7 @@ public class Select extends FormControl {
         return SELECT_DEFAULTS;
     }
 
-    /** Every option under it, in the order written. */
+    /** The options, in order. */
     public List<Option> options(){
         List<Option> found = new ArrayList<>();
         DOMTreeElement self = domElement();
@@ -54,7 +51,7 @@ public class Select extends FormControl {
         return found;
     }
 
-    /** The index of the choice it is on, or below zero where it has no options at all. */
+    /** Index of the chosen option, or below zero if there are none. */
     public int selectedIndex(){
         List<Option> options = options();
         if (options.isEmpty()) return -1;
@@ -69,7 +66,7 @@ public class Select extends FormControl {
         return chosen = Math.max(marked, 0);
     }
 
-    /** Takes the choice at this index, and says whether that was a change. */
+    /** Chooses the option at index; returns whether it changed. */
     public boolean choose(int index){
         List<Option> options = options();
         if (options.isEmpty() || !isEditable()) return false;
@@ -95,7 +92,7 @@ public class Select extends FormControl {
         highlight = Math.max(0, selectedIndex());
     }
 
-    /** The choice the keyboard is on while the list is open. */
+    /** The option the keyboard is on while open. */
     public int highlighted(){
         return highlight;
     }

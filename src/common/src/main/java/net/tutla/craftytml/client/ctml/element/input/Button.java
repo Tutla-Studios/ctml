@@ -6,18 +6,12 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Something to press. callback names a function the host put in the dom context, and a press on the
- * button, or enter or space while it has the focus, calls it with a {@link
+ * Something to press. A click, or enter/space while focused, calls the function named by callback with a {@link
  * net.tutla.craftytml.client.dom.CTMLCallback} of type INPUT.
  *
- * <p>The name is one function, which hears about everything that happens to the button and not only
- * the presses, so one that cares which is which asks the callback it is handed. Hovering a button is
- * not pressing it, and a function that acts on everything it is told would have it look as though it
- * were.
+ * <p>That function hears every event on the button, not only presses (hover included), so check the callback's type.
  *
- * <p>It is inline-block and centres its text, which is what a browser's button does, and it is in the
- * tab order without having to say so: pressing it is the only thing it is for, so the keyboard can
- * always reach it.
+ * <p>Inline-block, centred text, and always in the tab order.
  *
  * @ctml.group input
  * @ctml.properties callback, tabindex
@@ -39,7 +33,7 @@ public class Button extends CTMLElement {
         return BUTTON_DEFAULTS;
     }
 
-    /** In the tab order where it comes in the markup, the way a browser has a button. */
+    /** Tabbable in markup order. */
     @Override
     public int defaultTabIndex(){
         return 0;

@@ -10,35 +10,30 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 /**
- * The {@link UIRenderer} for holograms: a tree is stood in the world at a location for everyone to see, in
- * place of whatever this renderer showed before, the way a screen replaces the one before it. A link goes
- * to the chat of whoever clicked the hologram last.
+ * {@link UIRenderer} for holograms: shows a tree at a location for everyone, replacing what it showed before. Links go
+ * to the chat of the last clicker.
  *
- * <p>Each tree goes up under the name it is shown with, unless the renderer was given an id of its own, in
- * which case everything it shows goes up under that one id: the way to stand one ui that moves on to
- * another when a button in it is pressed.
+ * <p>Each tree uses its shown name as the id, unless the renderer has its own id; then everything replaces under that
+ * id, so a button can switch the ui in place.
  */
 public final class HologramRenderer implements UIRenderer {
     private final Location location;
     private final String id;
     private final CTMLHologram.Settings settings;
-    /** The id of the hologram this renderer put up last, which the next one it shows replaces. */
+    /** Id of the last hologram shown, replaced by the next. */
     private String shown;
 
-    /** Stands each tree under the name it is shown with. */
+    /** Uses each tree's shown name as the id. */
     public HologramRenderer(Location location){
         this(location, null);
     }
 
-    /** Stands everything under one id, each tree replacing the one before. */
+    /** Uses one id, each tree replacing the last. */
     public HologramRenderer(Location location, String id){
         this(location, id, CTMLHologram.Settings.DEFAULT);
     }
 
-    /**
-     * The same, turned and sized by the settings. A renderer is handed one tree at a time, so what it puts
-     * up is always shared, whatever the settings say about that.
-     */
+    /** Same, with settings. Always shared, whatever the settings say. */
     public HologramRenderer(Location location, String id, CTMLHologram.Settings settings){
         this.location = location.clone();
         this.id = id;

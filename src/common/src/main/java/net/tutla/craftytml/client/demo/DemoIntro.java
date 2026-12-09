@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.dom.DOMTreeElement;
 import net.tutla.craftytml.client.render.UIRegistry;
 import net.tutla.craftytml.client.render.UIRenderer;
 
-/** The intro, with its links and the way into the full demo, the same on every platform. */
+/** The intro screen with its links and the entry to the full demo. */
 public class DemoIntro {
     public static final String INTRO_UI = "intro.ctml";
 
@@ -13,7 +13,7 @@ public class DemoIntro {
     private static final String DISCORD = "https://discord.tutla.net";
     private static final String MODRINTH = "https://modrinth.com/mod/ctml";
 
-    /** Shows the intro with a renderer, and says false where the ui folder has no intro in it. */
+    /** Shows the intro. Returns false if the ui folder has no intro. */
     public static boolean open(UIRenderer renderer){
         DOMTreeElement tree = UIRegistry.getUIFromName(INTRO_UI);
         if (tree == null) return false;

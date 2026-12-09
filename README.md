@@ -1,5 +1,7 @@
 # CraftyTML
 
+Screens, huds and hologram as HTML (natively!) instead of java. Inspired by ImproperUI
+
 ![intro screen](https://cdn.modrinth.com/data/y5uBAABM/images/904230d2ff6219d10e03adc17ba50cb2e8a73c7d.png)
 
 It work on both client and server. Elements are written like html, styled with tailwind-like classes, and powered by [Tusan](https://wiki.tutla.net/tusan) interpreter that powers [Tums](https://modrinth.com/mod/tums). Made for developers to avoid mixins, messy gui code and other gui issues.

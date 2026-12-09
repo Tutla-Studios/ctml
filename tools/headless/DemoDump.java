@@ -7,7 +7,7 @@ import net.tutla.tums.tusan.interpreter.Interpreter;
 
 import java.nio.file.Path;
 
-/** Lays a real .ctm file out and prints the tree, so the demo can be eyeballed without the game. */
+/** Lays out a .ctm file and prints the tree. */
 public class DemoDump {
     public static void main(String[] args) throws Exception {
         CTMLTusan tusan = CTMLTusan.tusan();

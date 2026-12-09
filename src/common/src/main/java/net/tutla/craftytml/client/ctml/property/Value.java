@@ -6,11 +6,10 @@ import net.tutla.craftytml.client.tusan.CTMLTokenType;
 import net.tutla.tums.tusan.TusanContext;
 
 /**
- * What an element holds. On a list item it is the number of that item, which the items after it carry
- * on from; on an input, a textarea or an option it is the text, the number or the choice the element
- * stands for, and it is rewritten as the user changes it, so reading it back gives what is on screen.
+ * The element's value. On a list item it's the item's number, which later items count on from. On an input, textarea or
+ * option it's the current value, updated as the user edits it.
  *
- * <p>It is kept as text whatever it was written as, so value=7 and value="7" are the same thing.
+ * <p>Stored as text: value=7 and value="7" are the same.
  *
  * @ctml.on li, input, textarea, select, option
  * @ctml.example <input type="text" value="hello">
@@ -30,12 +29,12 @@ public class Value extends ElementProperty {
         super.setValue(val, ctx);
     }
 
-    /** The text the element holds, or an empty string where it was given none. */
+    /** The value, or "". */
     public String getText(){
         return getValue() instanceof String text ? text : "";
     }
 
-    /** The number this item was given, or Integer.MIN_VALUE where it was given none or none that reads as one. */
+    /** The value as an int, or Integer.MIN_VALUE if missing or not a number. */
     public int getNumber(){
         if (!(getValue() instanceof String text)) return Integer.MIN_VALUE;
         try {

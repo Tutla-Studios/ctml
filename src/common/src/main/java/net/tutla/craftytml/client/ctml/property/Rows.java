@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * How many lines tall a textarea starts out. A height class on the element wins over it.
+ * Initial textarea height in lines. A height class overrides it.
  *
  * @ctml.on textarea
  * @ctml.example <textarea rows=4></textarea>

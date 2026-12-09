@@ -3,7 +3,7 @@ import net.tutla.craftytml.client.render.CTMLLayout;
 import net.tutla.craftytml.client.tusan.register.PropertyRegistry;
 
 
-/** Everything flexbox: basis, grow, shrink, order, wrapping, align-self, align-content, baselines. */
+/** Flexbox: basis, grow, shrink, order, wrap, align-self, align-content, baselines. */
 public class FlexTest extends Harness {
     public static void main(String[] args){
         PropertyRegistry.init();
@@ -122,7 +122,7 @@ public class FlexTest extends Harness {
         check("nowrap keeps one line", laid.children().get(2).y(), 0);
     }
 
-    /** A reversed direction turns the axis round without moving the items out of their order. */
+    /** Reversed direction flips the axis but keeps item order. */
     static void reversed(){
         section("reverse directions");
         DOMTreeElement box = div("w-[100px] h-[20px] flex flex-row-reverse");
@@ -194,8 +194,8 @@ public class FlexTest extends Harness {
         check("their text ends up on one line", (plain.y() + plain.baseline()) + "," + (padded.y() + padded.baseline()), "12,12");
     }
 
-    /** The two gaps run their own way: one along a row, the other between the lines. */
-    /** The free space has to be used up to the pixel, whatever it divides into. */
+    /** Row and column gaps apply independently. */
+    /** Free space is distributed to the pixel. */
     static void rounding(){
         section("spacing that does not divide evenly");
         // 100 wide with three 11 wide items leaves 67 to share out, which divides into nothing neatly
@@ -236,7 +236,7 @@ public class FlexTest extends Harness {
         check("gap on its own still sets both", only(both).children().get(1).x(), 18);
     }
 
-    /** A flex container's own text is an item like any other, so it takes part in the main axis. */
+    /** A flex container's own text is a flex item. */
     static void textItem(){
         section("the anonymous text item");
         DOMTreeElement box = text(div("w-[100px] h-[20px] flex flex-row"), "ab");
@@ -262,7 +262,7 @@ public class FlexTest extends Harness {
         check("down a column it stacks", laid.children().get(0).y(), 9);
     }
 
-    /** A column's cross axis is its width, and an item is only stretched when it is told to be. */
+    /** Column cross-axis is width; items only stretch when told to. */
     static void column(){
         section("columns");
         DOMTreeElement stretched = div("w-[100px] h-[40px] flex flex-col");

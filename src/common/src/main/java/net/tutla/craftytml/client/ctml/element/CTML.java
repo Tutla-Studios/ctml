@@ -7,8 +7,7 @@ import net.tutla.craftytml.client.ctml.style.Length;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The root of a tree: html and body in one. It fills the screen it is drawn in, and the text
- * values everything below inherits bottom out here, so a tree always has something to inherit from.
+ * The tree root, html and body in one. Fills the screen.
  *
  * @ctml.group root
  * @ctml.properties none
@@ -16,9 +15,8 @@ import net.tutla.craftytml.client.tusan.CTMLTokenType;
  */
 public class CTML extends CTMLElement {
     /**
-     * The document root, so this is html and body in one: it fills the screen, and the text values
-     * everything below inherits bottom out in it. Those are {@link CTMLElement#INHERITED_INITIAL},
-     * which layout seeds at whatever it is rooted at, so a tree with no ctml over it has them too.
+     * Fills the screen. Inherited initial values come from {@link CTMLElement#INHERITED_INITIAL}, seeded by layout, so
+     * a tree without a ctml root has them too.
      */
     private static final ElementStyle ROOT_DEFAULTS = DEFAULTS.toBuilder()
             .set(ElementStyle.WIDTH, Length.FULL)

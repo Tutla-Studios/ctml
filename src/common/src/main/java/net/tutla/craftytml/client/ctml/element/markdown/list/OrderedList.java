@@ -7,7 +7,7 @@ import net.tutla.craftytml.client.ctml.style.Length;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A list whose items are numbered. start says what to count from and reversed counts down.
+ * A numbered list. start sets the first number; reversed counts down.
  *
  * @ctml.group list
  * @ctml.properties start, reversed

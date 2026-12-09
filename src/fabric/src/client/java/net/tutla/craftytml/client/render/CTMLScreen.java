@@ -16,15 +16,11 @@ import net.tutla.craftytml.client.dom.DOMTreeNode;
 import java.util.List;
 
 /**
- * A tree as a screen. The mouse and the keyboard reach it, so callbacks fire, boxes drag, scrollbar
- * thumbs can be grabbed, and the `hover:`, `focus:` and `active:` variants have something to answer.
+ * A tree as an interactive screen: callbacks fire, boxes drag, scrollbars grab, and hover:, focus: and active: work.
  *
- * <p>Layout runs again only when something has moved: a style, a property, the tree, a drag or a
- * scroll bumps the dom's revision, and a resize changes the screen. Every other frame draws the boxes
- * that were already worked out.
+ * <p>Relays out only when the dom revision or screen size changes.
  *
- * <p>The same tree drawn over the game instead is a {@link CTMLHud}, which hears nothing from the
- * user and so fires no callbacks.
+ * <p>For a non-interactive overlay, use {@link CTMLHud}.
  */
 public class CTMLScreen extends Screen {
     private static final int LEFT_BUTTON = CTMLEvents.MouseButton.LEFT;
@@ -33,58 +29,50 @@ public class CTMLScreen extends Screen {
     private final DOMContext domCtx;
     private final Screen parent;
 
-    /** The last frame's boxes, which is what gets drawn and what the cursor gets tested against. */
+    /** Last frame's boxes, drawn and hit-tested. */
     private CTMLLayout.Box layout;
 
-    /** What the tree and the screen looked like when that was worked out, so it is only done again when it has to be. */
+    /** Revision and size of that layout, to skip unchanged frames. */
     private long revision = -1;
     private int laidOutWidth = -1;
     private int laidOutHeight = -1;
 
     private CTMLDrag.Grip grip;
 
-    /** A scrollbar thumb the user has hold of, which takes the press before any draggable box does. */
+    /** A held scrollbar thumb; takes presses before draggables. */
     private CTMLScroll.Grip bar;
 
-    /** A range slider the user has hold of, which follows the cursor until the button is let go. */
+    /** A held range slider. */
     private DOMTreeElement slider;
 
-    /** Something in an open picker the button went down on, which follows the cursor until it is let go. */
+    /** A held point in an open picker. */
     private CTMLControls.Hold held;
 
-    /** A text field the button went down on, whose selection follows the cursor until it is let go. */
+    /** A text field being drag-selected. */
     private DOMTreeElement selecting;
 
-    /**
-     * What the keyboard is talking to: whatever was last pressed on, or whatever tab was last walked to.
-     * A ring is drawn round it, and the keys that scroll go to it and then outwards from it.
-     */
+    /** The focused element: last pressed or tabbed to. Gets the focus ring and scroll keys. */
     private DOMTreeElement focus;
 
     /**
-     * Whether the window has been told the keyboard is for typing. Sdl hands over typed characters only
-     * once something asks for text input, which is what vanilla's own text boxes do when they are
-     * focused, so a text field that has the focus has to ask the same, and give it back after.
+     * Whether text input is enabled. SDL only sends typed characters after it is requested, so focused fields request
+     * it and release it after.
      */
     private boolean typing;
 
-    /** Set when the focus has just moved, so the newly focused box is brought into view once. */
+    /** Set when focus moves, to scroll the new focus into view once. */
     private boolean reveal;
 
-    /** What the cursor was last over that names a callback, so entering a new one is told about once. */
+    /** Last hovered element with a callback, so HOVER fires once on entry. */
     private DOMTreeElement hovered;
 
-    /**
-     * What the cursor is over, what has the keyboard and what is being pressed, which is what the
-     * hover:, focus: and active: style variants ask about. Only the elements whose classes ask get
-     * anything out of it, so a page with none of those is told nothing all frame.
-     */
+    /** Hover, focus and active state for the style variants. */
     private final CTMLStates states = new CTMLStates();
 
-    /** Watches the cursor while something is held, so a release that never arrives cannot be waited on. */
+    /** Detects a missed release while something is held. */
     private final CTMLDrag.Watch watch = new CTMLDrag.Watch();
 
-    /** When the last frame was drawn, so a smooth scroll moves by time rather than by frames. */
+    /** Last frame time, for time-based smooth scrolling. */
     private long drawnAt;
 
     public CTMLScreen(String name, DOMTreeElement domTreeHeadElement, Screen parent, DOMContext domCtx){
@@ -102,11 +90,7 @@ public class CTMLScreen extends Screen {
         return parent;
     }
 
-    /**
-     * Layout only runs again once something has actually moved: a style, a property, the tree, a drag or a
-     * scroll bumps the dom's revision, and a resize changes the screen. Every other frame just draws the
-     * boxes that are already worked out.
-     */
+    /** Relays out only when the dom revision or screen size changes; otherwise redraws the cached boxes. */
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
@@ -177,7 +161,7 @@ public class CTMLScreen extends Screen {
         CTMLControls.paintPopup(layout, graphics, font, mouseX, mouseY); // over everything, the way a list opens
     }
 
-    /** Takes hold of whatever draggable box the press landed on, and swallows the click if it found one. */
+    /** Grabs the draggable box under the press, consuming the click if found. */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         release(); // a press means whatever was held before is long since let go, heard of or not
@@ -234,11 +218,7 @@ public class CTMLScreen extends Screen {
         return super.mouseClicked(event, doubleClick);
     }
 
-    /**
-     * The element is put where the cursor is rather than nudged by the deltas this also gets handed,
-     * so a movement that arrives late or lands outside what the element is allowed cannot leave it
-     * trailing behind the pointer. The event's position is in the same gui pixels as the layout.
-     */
+    /** Places the element at the cursor rather than applying deltas, so late or clamped moves don't make it lag. */
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
         if (holding() && event.button() != LEFT_BUTTON) {
@@ -278,12 +258,12 @@ public class CTMLScreen extends Screen {
         return super.mouseReleased(event);
     }
 
-    /** Whether the user has hold of a box or of a scrollbar thumb. */
+    /** Whether a box or scrollbar is held. */
     private boolean holding() {
         return grip != null || bar != null || slider != null || selecting != null || held != null;
     }
 
-    /** Lets go of whatever was held. Safe to call when nothing is. */
+    /** Releases anything held. Safe when nothing is. */
     private void release() {
         grip = null;
         bar = null;
@@ -293,10 +273,7 @@ public class CTMLScreen extends Screen {
         states.release(); // nothing is active once the button is up, held box or not
     }
 
-    /**
-     * The wheel goes to the innermost scrollable box under the cursor, and outwards from there. It
-     * leaves the focus alone: what the keys talk to is not meant to wander off under the cursor.
-     */
+    /** Scrolls the innermost scrollable box under the cursor, then outward. Doesn't change focus. */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (CTMLScroll.wheel(layout, mouseX, mouseY, scrollX, scrollY)) return true;
@@ -304,12 +281,10 @@ public class CTMLScreen extends Screen {
     }
 
     /**
-     * Tab walks the focus through everything that can take it and back round to the start, and shift
-     * walks it the other way. Whatever it lands on is brought into view, the way a browser does it.
+     * Tab and shift+tab cycle focus and scroll it into view.
      *
-     * <p>The arrows, page up and down and home and end scroll whatever has the focus, falling out to
-     * the box around it once that one has nothing left to give. With nothing focused yet the outermost
-     * scroll container takes them, which is the nearest thing ctml has to a browser scrolling the page.
+     * <p>Arrows, page up/down, home and end scroll the focused element, then outward; with no focus, the outermost
+     * scroll container.
      */
     @Override
     public boolean keyPressed(KeyEvent event) {
@@ -333,14 +308,14 @@ public class CTMLScreen extends Screen {
         return super.keyPressed(event);
     }
 
-    /** Starts or stops the window sending typed characters, only when that is a change. */
+    /** Enables or disables text input, only on change. */
     private void wantText(boolean wanted) {
         if (wanted == typing || minecraft == null) return;
         typing = wanted;
         minecraft.textInputManager().onTextInputFocusChange(this, wanted);
     }
 
-    /** Typing goes into the text field that has the keyboard. */
+    /** Types into the focused field. */
     @Override
     public boolean charTyped(CharacterEvent event) {
         if (CTMLControls.type(domCtx, focus, event.codepoint())) return true;
@@ -381,11 +356,7 @@ public class CTMLScreen extends Screen {
         states.clear();
     }
 
-    /**
-     * Nothing is kept about where the user left the screen's boxes. The context will remember it and
-     * put it back, by rememberState and restoreState, but only for a host that asks: a screen closing
-     * is not reason enough to decide a scroll position is worth keeping.
-     */
+    /** Saves nothing on close. Hosts can use rememberState/restoreState if they want positions kept. */
     @Override
     public void removed() {
         release(); // the screen is going away mid drag, so the release will never arrive

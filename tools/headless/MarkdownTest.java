@@ -9,7 +9,7 @@ import net.tutla.tums.tusan.interpreter.Interpreter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** The elements a piece of markdown turns into: lists and their markers, the text ones, hr and br. */
+/** Markdown elements: lists and markers, text elements, hr and br. */
 public class MarkdownTest extends Harness {
     public static void main(String[] args) throws Exception {
         PropertyRegistry.init();
@@ -28,7 +28,7 @@ public class MarkdownTest extends Harness {
         return text(tag("li", null), content);
     }
 
-    /** The marker of a list item, which is the line it keeps left of its own content. */
+    /** A list item's marker text. */
     static String marker(CTMLLayout.Box item){
         for (CTMLLayout.TextLine line : item.lines()) {
             if (line.x() < 0) return line.content();
@@ -36,14 +36,14 @@ public class MarkdownTest extends Harness {
         return null;
     }
 
-    /** How many rows of text a box draws, since one row is a run per style rather than one line. */
+    /** Number of text rows a box draws. */
     static int rows(CTMLLayout.Box box){
         java.util.Set<Integer> ys = new java.util.TreeSet<>();
         for (CTMLLayout.TextLine line : box.lines()) ys.add(line.y());
         return ys.size();
     }
 
-    /** The markers of a whole list, in order. */
+    /** All markers of a list, in order. */
     static String markers(DOMTreeElement list){
         StringBuilder out = new StringBuilder();
         for (CTMLLayout.Box item : only(list).children()) {
@@ -238,7 +238,7 @@ public class MarkdownTest extends Harness {
         check("and neither does hr", tag("hr", null).getElement().hasChildren, false);
     }
 
-    /** And all of it written out the way a page of markdown would come out. */
+    /** The same, parsed from markup. */
     static void parsing() throws Exception {
         section("written as ctml");
         Path file = Path.of(System.getProperty("java.io.tmpdir"), "ctml-markdown-test.ctm");

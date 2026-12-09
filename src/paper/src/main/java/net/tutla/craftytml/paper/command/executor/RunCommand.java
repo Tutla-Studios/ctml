@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-/** {@code /ctml run <script> [player]}: a script from the ui folder, run again as a ui of one player's own. */
+/** {@code /ctml run <script> [player]}: re-runs a ui folder script as the player's own ui. */
 public final class RunCommand extends Subcommand {
     private final Path ui;
 
@@ -52,7 +52,7 @@ public final class RunCommand extends Subcommand {
         };
     }
 
-    /** The scripts in the ui folder, which run reads from. */
+    /** Scripts in the ui folder. */
     private List<String> scripts(){
         try (Stream<Path> files = Files.list(ui)) {
             return files.filter(Files::isRegularFile).map(file -> file.getFileName().toString()).sorted().toList();

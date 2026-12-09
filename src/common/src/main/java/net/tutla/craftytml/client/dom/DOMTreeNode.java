@@ -1,39 +1,29 @@
 package net.tutla.craftytml.client.dom;
 
 /**
- * One node of a tree, which is either an element or a run of text. What every node has in common is
- * where it sits: its parent, its root, how deep it is, and a revision that says when anything under
- * it last changed.
+ * A tree node, element or text. Tracks parent, root, depth and a revision of the last change beneath it.
  *
- * <p>The revision is one number for every tree in the game. Whatever draws a tree keeps the number it
- * last laid out at and compares, so a frame where nothing moved costs no layout at all.
+ * <p>The revision counter is global. Renderers compare it to their last layout, so unchanged frames skip layout.
  */
 public abstract class DOMTreeNode {
     DOMTreeElement parent;
 
-    /**
-     * Counts every change layout would have to be worked out again for: a style, a property, a text
-     * run, the shape of the tree, a drag or a scroll. A screen keeps the number it last laid out at
-     * and only lays out again once it moves, which is what keeps layout off most frames.
-     */
+    /** Global counter bumped by any layout-affecting change (style, property, text, tree shape, drag, scroll). */
     private static long revision;
 
-    /** The revision at which anything in this node's own subtree last changed. */
+    /** Revision of the last change in this subtree. */
     private long subtree;
 
     public static long revision(){
         return revision;
     }
 
-    /** Called by anything that changes what layout would come out as. */
+    /** Bumps the global revision. */
     public static void touch(){
         revision++;
     }
 
-    /**
-     * Marks this node and everything above it as changed, so a box worked out for an element that was
-     * left alone can be used again while the ones around it are laid out afresh.
-     */
+    /** Marks this node and its ancestors changed, so untouched siblings can reuse their cached layout. */
     public void touched(){
         revision++;
         for (DOMTreeNode node = this; node != null; node = node.parent) node.subtree = revision;

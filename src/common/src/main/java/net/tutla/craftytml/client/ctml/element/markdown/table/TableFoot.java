@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The rows at the bottom of a table, whatever order they were written in.
+ * Footer rows, always placed last regardless of source order.
  *
  * @ctml.group table
  * @ctml.properties none

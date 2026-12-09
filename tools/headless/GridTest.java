@@ -2,7 +2,7 @@ import net.tutla.craftytml.client.dom.DOMTreeElement;
 import net.tutla.craftytml.client.render.CTMLLayout;
 import net.tutla.craftytml.client.tusan.register.PropertyRegistry;
 
-/** Grid: templates, fr shares, auto tracks, spans, explicit placement, the flow and the alignments. */
+/** Grid: templates, fr, auto tracks, spans, placement, flow and alignment. */
 public class GridTest extends Harness {
     public static void main(String[] args){
         PropertyRegistry.init();

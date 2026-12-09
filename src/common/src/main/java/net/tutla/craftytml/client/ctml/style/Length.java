@@ -1,10 +1,6 @@
 package net.tutla.craftytml.client.ctml.style;
 
-/**
- * Any size a style can hold: straight pixels, a percentage of whatever contains it, auto,
- * a slice of the viewport, or something measured off the content itself.
- * Nothing resolves until layout knows what it is being measured against.
- */
+/** A style length: pixels, percent, auto, viewport units, or a content-based size. Resolved by layout. */
 public record Length(float value, Unit unit) {
     public enum Unit {
         PX,
@@ -17,7 +13,7 @@ public record Length(float value, Unit unit) {
         FIT_CONTENT
     }
 
-    /** Handed to resolve() for anything that cannot be worked out from a basis alone. */
+    /** Returned by resolve() when the length needs layout to settle. */
     public static final int UNRESOLVED = Integer.MIN_VALUE;
 
     public static final Length ZERO = px(0);
@@ -39,12 +35,12 @@ public record Length(float value, Unit unit) {
         return unit == Unit.MIN_CONTENT || unit == Unit.MAX_CONTENT || unit == Unit.FIT_CONTENT;
     }
 
-    /** True when a basis plus the viewport is enough to turn this into a pixel count. */
+    /** Whether a basis and viewport are enough to resolve it. */
     public boolean isDefinite(){
         return unit == Unit.PX || unit == Unit.PERCENT || unit == Unit.VIEW_WIDTH || unit == Unit.VIEW_HEIGHT;
     }
 
-    /** Pixels, or UNRESOLVED for auto and the content based units, which only layout can settle. */
+    /** Pixels, or UNRESOLVED for auto and content-based units. */
     public int resolve(int basis, int viewWidth, int viewHeight){
         return switch (unit) {
             case PX -> Math.round(value);
@@ -60,7 +56,7 @@ public record Length(float value, Unit unit) {
         return resolved == UNRESOLVED ? fallback : resolved;
     }
 
-    /** Null safe, for the plenty of places where a style simply holds nothing. */
+    /** Null-safe resolve. */
     public static int resolve(Length length, int basis, int viewWidth, int viewHeight, int fallback){
         return length == null ? fallback : length.resolve(basis, viewWidth, viewHeight, fallback);
     }
@@ -70,8 +66,8 @@ public record Length(float value, Unit unit) {
     }
 
     /**
-     * Reads the css-ish forms: "12px", "12", "50%", "1/2", "auto", "100vw", "100vh",
-     * "min-content", "max-content", "fit-content". Null when it is none of those.
+     * Parses "12px", "12", "50%", "1/2", "auto", "100vw", "100vh", "min-content", "max-content" or "fit-content"; null
+     * otherwise.
      */
     public static Length parse(String text){
         if (text == null) return null;
@@ -114,7 +110,7 @@ public record Length(float value, Unit unit) {
         return decimal(value.strip());
     }
 
-    /** A number as written, or null where it is not one. */
+    /** The number, or null. */
     static Float decimal(String value){
         try {
             return Float.parseFloat(value);
@@ -137,7 +133,7 @@ public record Length(float value, Unit unit) {
         };
     }
 
-    /** A float as css writes it: whole numbers without the ".0". */
+    /** Formats a float without a trailing ".0". */
     static String trim(float value){
         return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
     }

@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The rows in the middle of a table, between the head and the foot.
+ * The table's body rows.
  *
  * @ctml.group table
  * @ctml.properties none

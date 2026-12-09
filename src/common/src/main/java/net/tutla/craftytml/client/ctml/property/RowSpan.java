@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * How many rows of its table a cell takes up, the rows under it making room for it.
+ * How many rows a cell spans.
  *
  * @ctml.on td, th
  * @ctml.example <td rowspan="3" text="three rows"></td>

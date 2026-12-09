@@ -26,32 +26,27 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Works out where everything sits before anything gets drawn: boxes, line boxes and text runs.
- * A cut down css box model, so margin / border / padding / width / height, block flow with collapsing
- * margins, an inline flow with real line boxes, and flexbox with order, basis, grow, shrink, wrapping
- * and the alignment properties. Percentages are measured against whatever contains the element and the
- * viewport sits behind the vw and vh units.
+ * Computes boxes, line boxes and text runs before drawing. A reduced css box model: margin, border, padding, width and
+ * height; block flow with collapsing margins; inline flow with line boxes; and flexbox with order, basis, grow, shrink,
+ * wrap and alignment. Percentages resolve against the containing block; vw/vh against the viewport.
  */
 public final class CTMLLayout {
-    /** What minecraft's font counts as, so font-size can be read as a scale against it. */
+    /** The font size minecraft's font represents, for scaling font-size. */
     public static final int BASE_FONT_SIZE = 16;
 
-    /** Where the baseline sits inside a line of minecraft's own text. */
+    /** Baseline offset within a line of minecraft text. */
     public static final int FONT_ASCENT = 7;
 
-    /** A box with no text anywhere in it has no baseline for anything to line up against. */
+    /** Baseline of a box with no text. */
     public static final int NO_BASELINE = Integer.MIN_VALUE;
 
-    /** Handed to the layout of a child when flex has worked its size out and the style must not win. */
+    /** Passed for a size flex has not forced. */
     private static final int UNFORCED = -1;
 
     /**
-     * A laid out element: the border box, the content box inside it, and what goes in there.
-     * offsetX / offsetY is how far the box was moved out of the spot the flow gave it, by a drag, by
-     * position relative or by sticking to a scrollport. The flow has to be able to find that spot again,
-     * since a box that moved must not drag the layout around it along with it.
-     * baseline is how far under the box's top edge its first line of text sits, for the alignment that
-     * lines boxes up by their text rather than by their edges.
+     * A laid-out element: border box, content box and contents. offsetX/offsetY is how far it moved from its flow
+     * position (drag, relative position, sticky), kept so the flow can find the original spot. baseline is the first
+     * text line's distance from the top.
      */
     public record Box(
             DOMTreeElement element,
@@ -69,25 +64,24 @@ public final class CTMLLayout {
         public int contentRight(){ return contentX + contentWidth; }
         public int contentBottom(){ return contentY + contentHeight; }
 
-        /** Where the flow put the box, with any offset taken back off again. */
+        /** The flow position, without the offset. */
         public int flowX(){ return x - offsetX; }
         public int flowY(){ return y - offsetY; }
 
         public boolean clipsX(){ return CTMLScroll.clips(CTMLScroll.overflowX(style)); }
         public boolean clipsY(){ return CTMLScroll.clips(CTMLScroll.overflowY(style)); }
 
-        /** Whether the user is allowed to move the content along an axis, bar or wheel. */
+        /** Whether the user can scroll this axis. */
         public boolean userScrollsX(){ return CTMLScroll.userScrolls(CTMLScroll.overflowX(style)); }
         public boolean userScrollsY(){ return CTMLScroll.userScrolls(CTMLScroll.overflowY(style)); }
 
-        /** A fixed box is measured against the viewport, so nothing above it may move it. */
+        /** Whether it's position fixed (measured against the viewport, unaffected by ancestors). */
         public boolean isFixed(){ return style.get(ElementStyle.POSITION) == ElementStyle.Position.FIXED; }
     }
 
     /**
-     * The window a box shows its content through: the padding box, less whatever room the scrollbars
-     * were given, plus how far the content reaches past it and how far it has been scrolled.
-     * The scroll offset is already taken off the children, so their coordinates need no adjusting.
+     * The scrollport: the padding box minus scrollbar room, plus content overflow and scroll offset. Children are
+     * already shifted by the scroll.
      */
     public record Port(
             int x, int y, int width, int height,
@@ -96,7 +90,7 @@ public final class CTMLLayout {
             int gutterRight, int gutterBottom,
             int gutterLeft, int gutterTop
     ) {
-        /** A box with nothing to scroll and no room kept for a bar, which is most of them. */
+        /** A port with no scrolling or scrollbar room. */
         static Port still(int x, int y, int width, int height){
             return new Port(x, y, width, height, width, height, 0, 0, 0, 0, 0, 0);
         }
@@ -113,31 +107,25 @@ public final class CTMLLayout {
     }
 
     /**
-     * One drawn line of text, already placed against its box's content corner and already scaled for its
-     * font size. style is what the run was measured in, bold and italic among it, so whatever draws the line
-     * draws it the width it was measured.
-     * spacing is the letter-spacing the line was measured with, which the drawing has to put back between
-     * the glyphs; it is counted after every one of them, the last included, the way css does.
+     * One drawn line of text, positioned and scaled. style carries bold/italic so it draws at the measured width.
+     * spacing is letter-spacing, applied after every glyph including the last.
      */
     public record TextLine(ElementStyle style, String content, int x, int y, int width, float scale,
                            int spacing) {}
 
-    /**
-     * Everything layout needs to ask the host about: how wide text comes out, and how big a picture is.
-     * Each platform answers from what it has, so the measuring can be swapped out.
-     */
+    /** Host-provided measurements: text width and image size. */
     public interface TextMetrics {
         int width(String text);
 
-        /** How wide a run comes out in the style it is drawn in, which bold makes wider. */
+        /** Width of a run in its style. */
         int width(String text, ElementStyle style);
 
         int lineHeight();
 
-        /** How far under the top of a line the baseline sits. */
+        /** Baseline distance from the top of a line. */
         default int ascent(){ return Math.max(1, lineHeight() - 2); }
 
-        /** The { width, height } of the image a name stands for, or null where nothing holds it. */
+        /** { width, height } of a named image, or null if not loaded. */
         default int[] pictureSize(String source){ return null; }
     }
 
@@ -145,27 +133,21 @@ public final class CTMLLayout {
     private final int viewWidth;
     private final int viewHeight;
 
-    /**
-     * The viewport everything is being measured against, as one number an element can keep hold of,
-     * so a window resize or a gui scale change can be noticed next time it is laid out. Never zero,
-     * which is what an element says when it has not been measured at all.
-     */
+    /** The viewport as one non-zero number, so elements can detect resizes and gui scale changes. */
     private long viewKey(){
         return ((long) (viewWidth + 1) << 32) | (viewHeight + 1);
     }
 
     /**
-     * Intrinsic widths worked out for an element, kept for as long as nothing in its subtree changes.
-     * Flex, grid and shrink to fit all ask for the same ones over and over, and measuring walks a whole
-     * subtree, so this is what keeps a change in one corner of the screen from measuring the rest of it.
-     * The style is part of the key, since what an element inherits changes what its content measures.
+     * Cached intrinsic widths per element, valid while its subtree is unchanged. Keyed by style too, since inherited
+     * values change measurements.
      */
     private static final class Sizes {
         long revision = Long.MIN_VALUE;
         final Map<Measured, Intrinsic> widths = new HashMap<>();
         final Map<Measured, Integer> minimums = new HashMap<>();
 
-        /** Everything measured before is only good while the subtree it was measured from stands still. */
+        /** The cache, cleared if the subtree changed since. */
         Sizes at(long revision){
             if (this.revision != revision) {
                 this.revision = revision;
@@ -178,16 +160,12 @@ public final class CTMLLayout {
 
     private static final Map<DOMTreeElement, Sizes> SIZES = new WeakHashMap<>();
 
-    /**
-     * The viewport is in here beside the room and the style, since what is inside the subtree can be
-     * measured against it: a vw unit reads it, and so does a breakpoint variant on a class down there.
-     */
+    /** Includes the viewport, since vw units and breakpoint variants in the subtree depend on it. */
     private record Measured(int basis, ElementStyle style, long view) {}
 
     /**
-     * Everything the layout of an element depends on bar where it was put: the style it inherits, the
-     * room it was given, the size it was told to be, the viewport behind the vw and vh units, and the
-     * room kept for its bars, which tells the two passes of a box that scrolls apart.
+     * Everything an element's layout depends on except its position: inherited style, available room, forced size,
+     * viewport and scrollbar room.
      */
     private record CacheKey(ElementStyle parentStyle, int cbWidth, int cbHeight, int forcedWidth,
                             int forcedHeight, boolean topMarginTaken, boolean root,
@@ -196,9 +174,8 @@ public final class CTMLLayout {
     private record Cached(int x, int y, Box box) {}
 
     /**
-     * Boxes worked out on an earlier pass, kept for as long as nothing in the element's subtree changes.
-     * There is room for more than one answer per element, since the same element is often asked twice in
-     * a pass: flex measures an item loose before telling it the size it settled on.
+     * Cached boxes per element, valid while its subtree is unchanged. Holds several, since flex lays out an item twice
+     * per pass.
      */
     private static final class Boxes {
         long revision = Long.MIN_VALUE;
@@ -213,21 +190,14 @@ public final class CTMLLayout {
         }
     }
 
-    /** Weakly held, so an element that leaves the tree takes its boxes with it. */
+    /** Weak, so removed elements drop their cache. */
     private static final Map<DOMTreeElement, Boxes> REUSABLE = new WeakHashMap<>();
     private record Intrinsic(int min, int max) {}
 
-    /**
-     * One float, as far as everything around it is concerned: which side it was pulled to, how far down
-     * it reaches, and the edge the content beside it has to keep clear of. All in screen pixels, so a box
-     * nested any number of levels down can ask about it without working anything out.
-     */
+    /** One float's footprint in screen pixels: its side, vertical extent and the edge content must clear. */
     private record Band(boolean right, int top, int bottom, int edge) {}
 
-    /**
-     * The floats a block and everything in it has to make room for. Lines ask it where they may start and
-     * where they have to stop, for the band of the page they happen to be on.
-     */
+    /** The floats a block must flow around. */
     private record Bands(List<Band> items) {
         static final Bands EMPTY = new Bands(List.of());
 
@@ -239,7 +209,7 @@ public final class CTMLLayout {
             return new Bands(all);
         }
 
-        /** How far right the content has to start, given what is floated to the left of it. */
+        /** Left edge content must start at, given left floats. */
         int left(int y, int height, int fallback){
             int edge = fallback;
             for (Band band : items) {
@@ -249,7 +219,7 @@ public final class CTMLLayout {
             return edge;
         }
 
-        /** And where it has to stop, given what is floated to the right. */
+        /** Right edge content must stop at, given right floats. */
         int right(int y, int height, int fallback){
             int edge = fallback;
             for (Band band : items) {
@@ -259,7 +229,7 @@ public final class CTMLLayout {
             return edge;
         }
 
-        /** How far down the floats on a side reach, which is what clear has to get past. */
+        /** Bottom of the floats on a side, for clear. */
         int bottom(boolean rightSide, boolean bothSides){
             int bottom = Integer.MIN_VALUE;
             for (Band band : items) {
@@ -274,10 +244,10 @@ public final class CTMLLayout {
         }
     }
 
-    /** What a flow came out as: how tall it was, and where its first line of text sits inside it. */
+    /** A flow's height and first baseline. */
     private record Flow(int height, int baseline) {}
 
-    /** What a line box came out as, in the same pixels the boxes are placed in. */
+    /** A line box's height and baseline. */
     private record Placed(int height, int baselineY) {}
 
     public CTMLLayout(TextMetrics metrics, int viewWidth, int viewHeight){
@@ -291,9 +261,7 @@ public final class CTMLLayout {
     }
 
     /**
-     * Everything measured before, where anything a style depends on from outside the tree has moved
-     * since: the viewport is in the keys below, but a colour scheme the host switched is in neither
-     * the keys nor any element's revision, so there would be no telling the stale boxes apart.
+     * Media generation of the caches. A host colour scheme change isn't in any key or revision, so this flushes them.
      */
     private static long mediaGeneration = -1;
 
@@ -304,11 +272,7 @@ public final class CTMLLayout {
         REUSABLE.clear();
     }
 
-    /**
-     * Whether a box lines its own content up inside itself. A block container does, since css's
-     * align-content reaches them; the layouts that align their content as they place it do not, and
-     * neither does a multi column block, whose columns are already as tall as the box.
-     */
+    /** Whether a box aligns its own content (align-content). Block containers do; flex, grid and multi-column don't. */
     private static boolean aligns(ElementStyle.Display display, boolean columns){
         if (columns) return false;
         return switch (display) {
@@ -318,10 +282,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * The screen is the root's containing block, so unless it says otherwise the root box is the screen,
-     * and the inherited text values bottom out here: whatever is laid out is the top of its own tree,
-     * with or without a {@code <ctml>} over it, so this is the one place they can be seeded for every
-     * tree alike. An element that sets one of its own still has the say, the way a root always does.
+     * Root style: fills the screen and seeds the inherited initial values, so every laid-out tree has them with or
+     * without a {@code <ctml>} root. The element's own values still win.
      */
     private static final ElementStyle ROOT_DEFAULTS = ElementStyle.builder()
             .set(ElementStyle.WIDTH, Length.FULL)
@@ -343,19 +305,14 @@ public final class CTMLLayout {
                 topMarginTaken, Bands.EMPTY);
     }
 
-    /**
-     * forcedWidth / forcedHeight are border box sizes flex has already worked out for an item, which beat
-     * anything the style says, since the style is what flex measured in the first place.
-     */
+    /** forcedWidth/forcedHeight are border-box sizes set by flex, overriding the style. */
     private Box layout(DOMTreeElement element, ElementStyle parentStyle, int x, int y, int cbWidth, int cbHeight,
                        boolean root, int forcedWidth, int forcedHeight, boolean topMarginTaken, Bands bands){
         return layout(element, parentStyle, x, y, cbWidth, cbHeight, root, forcedWidth, forcedHeight,
                 topMarginTaken, bands, null);
     }
 
-    /**
-     * forced is the room to keep for the bars, which is only ever handed in by the second pass below.
-     */
+    /** forced is the scrollbar room, passed only by the second pass. */
     private Box layout(DOMTreeElement element, ElementStyle parentStyle, int x, int y, int cbWidth, int cbHeight,
                        boolean root, int forcedWidth, int forcedHeight, boolean topMarginTaken, Bands bands,
                        Gutters forced){
@@ -586,13 +543,12 @@ public final class CTMLLayout {
         return box;
     }
 
-    /** The room kept for the bars inside a box, when it is not what the box was laid out with. */
+    /** Scrollbar room reserved inside a box. */
     private record Gutters(int right, int bottom) {}
 
     /**
-     * The room a box turns out to need for its bars, or null where it already kept it. Only a bar that is
-     * really there asks for any, so an axis that merely could scroll keeps none, and hidden bars keep
-     * none at all: that is the one case where the content does reach the full width of the box.
+     * The scrollbar room a box needs, or null if it already has it. Only bars actually shown take room; hidden bars
+     * take none.
      */
     private static Gutters classic(Box box, ElementStyle style, int right, int bottom){
         int thick = CTMLScroll.thickness(style);
@@ -603,20 +559,17 @@ public final class CTMLLayout {
 
     // ---- width and height ----
 
-    /** How much room is left between a list item's marker and its content. */
+    /** Gap between a list marker and its content. */
     private static final int MARKER_GAP = 2;
 
-    /** The shapes, which are what the vanilla font has for a bullet, a ring and a block. */
+    /** Bullet, ring and block glyphs from the vanilla font. */
     private static final String DISC = "\u2022", CIRCLE = "\u25E6", SQUARE = "\u25A0";
 
     private static final String[] ROMAN_NUMERALS =
             { "M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I" };
     private static final int[] ROMAN_VALUES = { 1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1 };
 
-    /**
-     * What a list item puts in front of itself, or null for anything that is not one and for a type of
-     * none. The counting types are followed by a dot, the way html writes them.
-     */
+    /** A list item's marker, or null for non-items and list-style none. Counters get a trailing dot. */
     private static String marker(DOMTreeElement element, ElementStyle style){
         if (style.get(ElementStyle.DISPLAY) != ElementStyle.Display.LIST_ITEM) return null;
 
@@ -630,11 +583,7 @@ public final class CTMLLayout {
         };
     }
 
-    /**
-     * Which number a list item is. The items of a list count up from its start, or down from it where it
-     * is reversed, and an item with a value of its own takes that number and hands the count on from
-     * there, which is what html does with them.
-     */
+    /** A list item's number: counts from the list's start (down if reversed); an item's value resets the count. */
     private static int countOf(DOMTreeElement element){
         DOMTreeElement list = element.getParent();
         if (list == null) return 1;
@@ -661,7 +610,7 @@ public final class CTMLLayout {
         return items;
     }
 
-    /** One number as the type writes it: 1, 01, a, A, i or I. */
+    /** A number in the list style: 1, 01, a, A, i or I. */
     private static String counter(ElementStyle.ListStyle type, int number){
         return switch (type) {
             case DECIMAL_LEADING_ZERO -> (number >= 0 && number < 10 ? "0" : "") + number;
@@ -673,7 +622,7 @@ public final class CTMLLayout {
         };
     }
 
-    /** a to z, then aa to az, the way a spreadsheet names its columns. */
+    /** a to z, then aa, ab, ... like spreadsheet columns. */
     private static String alpha(int number, char from){
         if (number < 1) return String.valueOf(number);
         StringBuilder out = new StringBuilder();
@@ -683,7 +632,7 @@ public final class CTMLLayout {
         return out.toString();
     }
 
-    /** Roman numerals, which only go as far as the numbers they have letters for. */
+    /** Roman numerals, within their range. */
     private static String roman(int number){
         if (number < 1 || number > 3999) return String.valueOf(number);
         StringBuilder out = new StringBuilder();
@@ -698,9 +647,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * The size a replaced element comes with, { width, height }, or null for everything else. Only a
-     * picture has one, and only once something holds the texture it names: an image nothing holds has
-     * no size to be, so a box with no width or height of its own comes out empty rather than guessing.
+     * { width, height } of a replaced element (only img), or null. An unloaded texture has no size, so an unsized img
+     * comes out empty.
      */
     private int[] pictureSize(DOMTreeElement element){
         if (!(element.getElement() instanceof Img picture)) return null;
@@ -764,10 +712,8 @@ public final class CTMLLayout {
     // ---- intrinsic sizes ----
 
     /**
-     * The narrowest and the widest a box can be, both as border box sizes: min-content is what it needs
-     * with everything that can wrap wrapped, max-content what it takes with nothing wrapping at all.
-     * A row of inline content adds up along the line while blocks only have to be as wide as the widest of
-     * them, and a percentage width says nothing about either, so it is measured like auto.
+     * Min-content and max-content border-box widths. Inline content sums along the line; blocks take the widest.
+     * Percentage widths measure as auto.
      */
     private Intrinsic intrinsic(DOMTreeElement element, ElementStyle style, int basis){
         Sizes sizes = SIZES.computeIfAbsent(element, e -> new Sizes()).at(element.subtreeRevision());
@@ -850,7 +796,7 @@ public final class CTMLLayout {
         return new Intrinsic(blockMin + frame.horizontal(), Math.max(blockMin, blockMax) + frame.horizontal());
     }
 
-    /** A row of flex items adds up across the main axis; a column only needs its widest item. */
+    /** Flex rows sum their items; columns take the widest. */
     private Intrinsic flexIntrinsic(DOMTreeElement element, ElementStyle style, int basis, Edges frame){
         boolean row = isRow(style);
         boolean wraps = style.get(ElementStyle.FLEX_WRAP, ElementStyle.FlexWrap.NOWRAP) != ElementStyle.FlexWrap.NOWRAP;
@@ -894,10 +840,7 @@ public final class CTMLLayout {
         return new Intrinsic(min + frame.horizontal(), Math.max(min, max) + frame.horizontal());
     }
 
-    /**
-     * How narrow a box can be before the content inside it gives way, measured as if it had no width of
-     * its own: what css calls the content based minimum, and what a flex item is not allowed to go under.
-     */
+    /** The content-based minimum width (as css defines it), the floor for a flex item. */
     private int contentMinimum(DOMTreeElement element, ElementStyle style, int basis){
         Sizes sizes = SIZES.computeIfAbsent(element, e -> new Sizes()).at(element.subtreeRevision());
         Measured key = new Measured(basis, style, viewKey());
@@ -921,7 +864,7 @@ public final class CTMLLayout {
         return Math.max(0, intrinsic(element, style, basis).min() - frame(style, basis).horizontal());
     }
 
-    /** As wide as it wants to be, but never wider than what is left and never narrower than it can go. */
+    /** Max-content, capped at the available room, floored at min-content. */
     private int shrinkToFit(DOMTreeElement element, ElementStyle style, int basis, int available){
         Intrinsic inner = intrinsic(element, style, basis);
         int frame = frame(style, basis).horizontal();
@@ -932,10 +875,7 @@ public final class CTMLLayout {
 
     // ---- block and inline flow ----
 
-    /**
-     * Block children stack downwards with their vertical margins collapsing into one another, while text
-     * and inline children build line boxes in between them.
-     */
+    /** Block flow: blocks stack with collapsing margins; text and inline children form line boxes between them. */
     private Flow layoutFlow(DOMTreeElement element, ElementStyle style, int contentX, int contentY,
                             int width, int cbHeight, List<TextLine> lines, List<Box> boxes,
                             boolean topMarginTaken, Bands inherited){
@@ -1049,10 +989,7 @@ public final class CTMLLayout {
         return new Flow(height, baseline);
     }
 
-    /**
-     * Puts a float where it goes: as wide as its content wants, against the side it was pulled to, and
-     * pushed on down until there is room for it beside whatever is floated there already.
-     */
+    /** Places a float: shrink-to-fit, on its side, moved down until it fits beside existing floats. */
     private Box layoutFloat(DOMTreeElement element, ElementStyle style, ElementStyle parentStyle,
                             int contentX, int cursorY, int width, int cbHeight, Bands bands){
         Edges margin = marginEdges(style, width);
@@ -1091,10 +1028,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * Puts an inline child onto the line. An inline element whose content is text is followed into, so its
-     * words join the line around it and it can be broken across as many lines as it reaches onto, each one
-     * a fragment of its own. Anything else - inline-block, or an inline with a block inside it - goes on
-     * the line whole, as one box.
+     * Adds an inline child to the line. Inlines containing text are entered so they can break across lines as
+     * fragments; inline-blocks and inlines containing blocks are placed whole.
      */
     private void collectInline(DOMTreeElement element, ElementStyle style, List<Item> items, Fragment parent,
                                int contentX, int cursorY, int width, int cbHeight, List<Box> boxes){
@@ -1132,7 +1067,7 @@ public final class CTMLLayout {
         items.add(new Edge(fragment, margin.right + frame.right, false));
     }
 
-    /** Whether an inline element can be broken across lines, which anything holding a block cannot. */
+    /** Whether an inline can break across lines (not if it contains a block). */
     private static boolean fragments(DOMTreeElement element, ElementStyle style){
         if (style.get(ElementStyle.DISPLAY) != ElementStyle.Display.INLINE) return false;
         for (DOMTreeElement child : element.getChildElements()) {
@@ -1144,7 +1079,7 @@ public final class CTMLLayout {
         return true;
     }
 
-    /** A block with nothing in it and no edges of its own: css lets margins collapse right through it. */
+    /** Whether margins collapse through an empty, edgeless block. */
     private boolean collapsesThrough(Box box, ElementStyle style, int basis){
         return box.height() == 0
                 && borderEdges(style).vertical() == 0
@@ -1153,9 +1088,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * Whether a box lets a child's vertical margin collapse out through an edge of its own. Anything that
-     * starts a formatting context of its own keeps them in: a flex container, a box that clips or scrolls,
-     * an inline-block. So does any padding or border on that edge, since that is something to keep apart.
+     * Whether a child's top margin can collapse through this box. Not if it starts a formatting context (flex,
+     * clipping, inline-block) or has top padding or border.
      */
     private boolean collapsesTop(ElementStyle style, int basis){
         return isBlockFlow(style)
@@ -1163,7 +1097,7 @@ public final class CTMLLayout {
                 && borderWidth(style, ElementStyle.BORDER_TOP_WIDTH, ElementStyle.BORDER_TOP_STYLE) == 0;
     }
 
-    /** The same at the bottom, where a box with a height of its own has nowhere for the margin to go. */
+    /** Same for the bottom; also not if the box has its own height. */
     private boolean collapsesBottom(ElementStyle style, int basis){
         return isBlockFlow(style)
                 && !Length.isDefinite(style.get(ElementStyle.HEIGHT))
@@ -1178,10 +1112,7 @@ public final class CTMLLayout {
                 && !CTMLScroll.clips(CTMLScroll.overflowY(style));
     }
 
-    /**
-     * The top margin a block really shows: its own, collapsed with its first child's where the two of them
-     * are allowed to meet, and so on down as far as the collapsing goes.
-     */
+    /** A block's effective top margin, collapsed with its first descendants' where allowed. */
     private int topMargin(DOMTreeElement element, ElementStyle style, int basis){
         int own = style.resolve(ElementStyle.MARGIN_TOP, basis, viewWidth, viewHeight, 0);
         if (!collapsesTop(style, basis)) return own;
@@ -1220,41 +1151,33 @@ public final class CTMLLayout {
 
     // ---- line boxes ----
 
-    /** Something that can sit on a line: a run of text, an inline level box, or a break between them. */
+    /** Something on a line: text, an inline box, or a break. */
     private sealed interface Item {}
 
     /**
-     * A run of text that is drawn in one go. space marks the runs that only separate words, since those
-     * are dropped at the end of a line and a line never starts with one. owner is the inline element the
-     * run belongs to, or null where it is the block's own text.
+     * A text run drawn in one go. space marks word separators, dropped at line ends and starts. owner is the containing
+     * inline, or null for the block's own text.
      */
     private record Run(String text, ElementStyle style, float scale, int width, boolean space, Fragment owner) implements Item {}
 
-    /**
-     * The start or the end of an inline element: the room its padding, border and margin take on that
-     * side. css only puts them on the first and the last fragment, which is what these two stand for.
-     */
+    /** An inline's start or end edge (padding, border, margin), only on its first and last fragment. */
     private record Edge(Fragment owner, int width, boolean leading) implements Item {}
 
-    /**
-     * An inline element being laid out as fragments rather than as one box: one box per line it reaches
-     * onto, nested inside the fragment of whatever inline element holds it.
-     */
+    /** An inline laid out as one box per line, nested in its parent inline's fragment. */
     private record Fragment(DOMTreeElement element, ElementStyle style, Edges margin, Edges frame, Fragment parent) {}
 
     /**
-     * An inline level box, laid out already, waiting to be told which line it goes on. index is the slot
-     * it took in its block's children, and owner the inline element it sits inside, if any.
+     * A laid-out inline-level box awaiting a line. index is its slot among the block's children; owner is the
+     * containing inline, if any.
      */
     private record Atom(int index, Box box, Edges margin, ElementStyle style, Fragment owner) implements Item {}
 
-    /** A line ending that was asked for rather than worked out, so pre text keeps the shape it was written in. */
+    /** A forced line break, e.g. in pre text. */
     private record Break() implements Item {}
 
     /**
-     * Lays text and inline boxes out into line boxes, wrapping at the spaces where white-space allows it.
-     * Everything on a line lines up by its baseline unless vertical-align says otherwise, and the line box
-     * ends up as tall as it has to be to hold all of it.
+     * Lays items into line boxes, wrapping at spaces where white-space allows. Items align on the baseline unless
+     * vertical-align says otherwise.
      */
     private Placed layoutLines(List<Item> items, ElementStyle style, int contentX, int contentY, int top,
                                int width, List<TextLine> lines, List<Box> boxes){
@@ -1313,14 +1236,10 @@ public final class CTMLLayout {
         return new Placed(y - top, baselineY == NO_BASELINE ? top + strutAbove(style) : baselineY);
     }
 
-    /** The items for one line, and where the next one starts from. */
+    /** One line's items and where the next starts. */
     private record OneLine(List<Item> items, int next) {}
 
-    /**
-     * Fills one line until it runs out of room. A word longer than the line it is on is left to overflow,
-     * the way css does, unless word-break says it may be split, and break-all fills every line right up
-     * to the edge.
-     */
+    /** Fills one line. An overlong word overflows unless word-break allows splitting; break-all fills to the edge. */
     private OneLine breakOne(List<Item> work, int from, ElementStyle style, int width){
         boolean wraps = style.get(ElementStyle.WHITE_SPACE, ElementStyle.WhiteSpace.NORMAL)
                 == ElementStyle.WhiteSpace.NORMAL && width > 0;
@@ -1362,10 +1281,7 @@ public final class CTMLLayout {
         return new OneLine(line, i);
     }
 
-    /**
-     * Puts as much of a word as fits on the line and leaves the rest behind for the next one.
-     * False when none of it would fit, which leaves the word to overflow instead.
-     */
+    /** Puts what fits of a word on the line and the rest back. False if nothing fits. */
     private boolean split(List<Item> work, int index, List<Item> line, Run run, int room, boolean atLeastOne){
         String head = prefix(run, room, atLeastOne);
         if (head.isEmpty() || head.length() >= run.text().length()) return false;
@@ -1374,10 +1290,7 @@ public final class CTMLLayout {
         return true;
     }
 
-    /**
-     * The longest run of characters that fits in the room given, keeping at least one where the line has
-     * nothing on it yet, since a line that takes nothing would never end.
-     */
+    /** Longest prefix that fits, at least one character if the line is empty so it always advances. */
     private String prefix(Run run, int room, boolean atLeastOne){
         String text = run.text();
         StringBuilder kept = new StringBuilder();
@@ -1397,7 +1310,7 @@ public final class CTMLLayout {
         return kept.toString();
     }
 
-    /** Anything on a line that was cut away is laid out already, so it is hidden rather than drawn. */
+    /** Hides already-laid-out boxes that were cut from a line. */
     private static void hideAtoms(List<Item> items, List<Box> boxes){
         for (Item item : items) {
             if (!(item instanceof Atom atom)) continue;
@@ -1406,7 +1319,7 @@ public final class CTMLLayout {
         }
     }
 
-    /** One line box: how tall it is, where its baseline falls, and everything on it put in its place. */
+    /** Lays out one line box: height, baseline and item positions. */
     private Placed placeLine(List<Item> line, ElementStyle style, int contentX, int contentY, int top,
                              int originX, int width, List<TextLine> lines, List<Box> boxes, boolean mustEllipsise){
         // the spaces hanging off the end count for nothing: not towards the width, not towards the alignment
@@ -1502,10 +1415,7 @@ public final class CTMLLayout {
         return new Placed(height, baselineY);
     }
 
-    /**
-     * One inline element (or the block itself) as far as a single line is concerned: where it starts and
-     * ends on that line, the text it gathered there, and the fragments of whatever is nested inside it.
-     */
+    /** An inline (or the block) on one line: its span, gathered text and nested fragments. */
     private final class Open {
         final Fragment fragment;
         final Open parent;
@@ -1521,7 +1431,7 @@ public final class CTMLLayout {
             this.endX = startX;
         }
 
-        /** Adds a run, carrying on from the one before where the two are drawn the same way. */
+        /** Adds a run, merging with the previous one if styled the same. */
         void add(Run run, int x){
             RunLine last = runs.isEmpty() ? null : runs.getLast();
             if (last != null && last.style == run.style() && last.scale == run.scale() && last.x + last.width == x) {
@@ -1539,7 +1449,7 @@ public final class CTMLLayout {
             endX = x + run.width();
         }
 
-        /** Turns the gathered runs into the text lines that get drawn, measured from a content corner. */
+        /** Emits the gathered runs as TextLines relative to a content corner. */
         void flush(int baselineY, int originX, int originY, List<TextLine> into){
             for (RunLine run : runs) {
                 String content = run.text.toString();
@@ -1552,7 +1462,7 @@ public final class CTMLLayout {
         }
     }
 
-    /** A run of text being gathered up, before it becomes a TextLine. */
+    /** A text run being gathered before becoming a TextLine. */
     private static final class RunLine {
         final StringBuilder text = new StringBuilder();
         ElementStyle style;
@@ -1568,10 +1478,7 @@ public final class CTMLLayout {
         return null;
     }
 
-    /**
-     * Closes whatever inline elements the line has just left and opens the ones it has just reached, so
-     * what is open always matches the element the next item belongs to.
-     */
+    /** Closes inlines the line has left and opens ones it has entered, to match the next item's owner. */
     private Open reconcile(Open open, Fragment owner, int cursorX, int baselineY, List<Box> boxes){
         List<Fragment> wanted = new ArrayList<>();
         for (Fragment fragment = owner; fragment != null; fragment = fragment.parent()) wanted.add(fragment);
@@ -1593,10 +1500,7 @@ public final class CTMLLayout {
         return at;
     }
 
-    /**
-     * Builds the box for one fragment of an inline element and hands it to whatever holds it: the box of
-     * the inline element around it, or the block's own children where there is none.
-     */
+    /** Builds the box for one inline fragment and adds it to its parent inline, or the block. */
     private void close(Open open, int baselineY, List<Box> boxes){
         Fragment fragment = open.fragment;
         Edges margin = fragment.margin();
@@ -1629,24 +1533,17 @@ public final class CTMLLayout {
         else open.parent.children.add(box);
     }
 
-    /** What gets put on the end of a line that was cut short. Minecraft's font has no ellipsis glyph. */
+    /** Ellipsis appended to truncated lines. */
     private static final String ELLIPSIS = "\u2026";
 
-    /**
-     * Whether a line that will not fit gets cut short with dots. css only does it where the overflow is
-     * cut off, and a box the user can scroll keeps the whole line instead, since there would otherwise be
-     * nothing left to scroll to.
-     */
+    /** Whether overflowing lines get an ellipsis: only when overflow clips and the user can't scroll. */
     private boolean ellipsises(ElementStyle style){
         return style.get(ElementStyle.TEXT_OVERFLOW) == ElementStyle.TextOverflow.ELLIPSIS
                 && CTMLScroll.clips(CTMLScroll.overflowX(style))
                 && !CTMLScroll.userScrolls(CTMLScroll.overflowX(style));
     }
 
-    /**
-     * Keeps as much of the line as fits next to the dots and drops the rest. Only text is cut: an inline
-     * box that ran off the end is already laid out, so the box's own clip is what deals with it.
-     */
+    /** Truncates a line to fit with the ellipsis. Only text is cut; inline boxes rely on clipping. */
     private List<Item> ellipsise(List<Item> line, ElementStyle style, int width, boolean must){
         int dots = runWidth(ELLIPSIS, style, fontScale(style));
         int room = Math.max(0, width - dots);
@@ -1682,7 +1579,7 @@ public final class CTMLLayout {
         return kept;
     }
 
-    /** The longest run of characters that still fits in the room given. */
+    /** Longest prefix of the run that fits. */
     private String fits(Run run, int room){
         if (room <= 0) return "";
         StringBuilder kept = new StringBuilder();
@@ -1703,10 +1600,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * Puts a line's runs into the order they are read in. Minecraft already sorts the characters inside
-     * each run out for itself; what it cannot do is move two runs past one another, which is what has to
-     * happen where a styled word sits in the middle of right to left text. A line with nothing right to
-     * left in it is handed straight back, so this costs nothing in the usual case.
+     * Reorders a line's runs for bidi text. Minecraft orders characters within a run but can't swap runs. Lines with no
+     * rtl text are returned as-is.
      */
     private static List<Item> reorder(List<Item> line){
         if (line.size() < 2) return line;
@@ -1736,7 +1631,7 @@ public final class CTMLLayout {
         return visual;
     }
 
-    /** Items line up on the baseline unless they were told to go by the line box instead. */
+    /** Whether the item aligns on the baseline rather than the line box. */
     private static boolean linesUpOnBaseline(Item item){
         if (!(item instanceof Atom atom)) return true;
         ElementStyle.VerticalAlign align = atom.style().get(ElementStyle.VERTICAL_ALIGN, ElementStyle.VerticalAlign.BASELINE);
@@ -1757,7 +1652,7 @@ public final class CTMLLayout {
         return 0;
     }
 
-    /** How far above the baseline the top of an item's margin box sits, which is what makes the line box. */
+    /** Height of an item's margin box above the baseline. */
     private int itemAbove(Item item, ElementStyle parentStyle){
         if (item instanceof Run run) return strutAbove(run.style());
         if (item instanceof Edge edge) return strutAbove(edge.owner().style());
@@ -1781,10 +1676,8 @@ public final class CTMLLayout {
     // ---- text into runs ----
 
     /**
-     * Breaks text into the runs that go on a line: one per word, with the spaces between them kept as runs
-     * of their own so a line can be broken there and the space dropped. Runs of whitespace collapse into a
-     * single space the way css does, unless white-space is pre, where the text keeps the shape it was
-     * written in and only the newlines break the line.
+     * Splits text into word and space runs. Whitespace collapses as in css, except with white-space pre, where only
+     * newlines break.
      */
     private void addText(List<Item> items, String text, ElementStyle style){
         addText(items, text, style, null);
@@ -1819,11 +1712,7 @@ public final class CTMLLayout {
         }
     }
 
-    /**
-     * One word, split again wherever a line is allowed to break inside it. The scripts written without
-     * spaces break between their characters, which is how a wall of them wraps at all, and word-break
-     * keep-all is how to ask for the whole word to stay together.
-     */
+    /** Splits a word where breaks are allowed inside it (between CJK characters), unless word-break keep-all. */
     private void addWord(List<Item> items, String word, ElementStyle style, float scale, Fragment owner){
         if (word.isEmpty()) return;
         if (style.get(ElementStyle.WORD_BREAK) == ElementStyle.WordBreak.KEEP_ALL) {
@@ -1847,7 +1736,7 @@ public final class CTMLLayout {
         if (from < word.length()) items.add(run(word.substring(from), style, scale, false, owner));
     }
 
-    /** The characters a line may break after: the ones from the scripts that are written without spaces. */
+    /** Characters a line may break after (scripts written without spaces). */
     private static boolean breaksAfter(int codePoint){
         return (codePoint >= 0x1100 && codePoint <= 0x11FF)   // hangul jamo
                 || (codePoint >= 0x2E80 && codePoint <= 0x303E) // cjk radicals and punctuation
@@ -1861,7 +1750,7 @@ public final class CTMLLayout {
                 || (codePoint >= 0xFFE0 && codePoint <= 0xFFE6);
     }
 
-    /** Punctuation that is never left to start a line, so a break before it is no break at all. */
+    /** Punctuation that can't start a line. */
     private static boolean startsNoLine(int codePoint){
         return switch (codePoint) {
             case 0x3001, 0x3002, 0x3005, 0x301C, 0x303B,            // 、 。 々 〜 〻
@@ -1882,10 +1771,7 @@ public final class CTMLLayout {
         return new Run(text, style, scale, runWidth(text, style, scale), space, owner);
     }
 
-    /**
-     * How wide a run of text comes out: what the font makes of it at its size, plus the room letter-spacing
-     * asks for after each of its characters.
-     */
+    /** Run width at its scale, plus letter-spacing after each character. */
     private int runWidth(String text, ElementStyle style, float scale){
         return Math.round(metrics.width(text, style) * scale)
                 + letterSpacing(style) * text.codePointCount(0, text.length());
@@ -1898,9 +1784,8 @@ public final class CTMLLayout {
     // ---- flex ----
 
     /**
-     * A flex item being worked out: what size it asked for, what it ended up with, and the box for it.
-     * element is null for the anonymous item css wraps a flex container's own text in: that one has no box
-     * of its own, so it keeps the text runs it is made of and the lines they ended up as instead.
+     * A flex item being sized. element is null for anonymous text items, which keep their runs and lines instead of a
+     * box.
      */
     private static final class FlexItem {
         final DOMTreeElement element;
@@ -1943,9 +1828,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * Flexbox: items in order, sized from their basis and then grown or shrunk to fill the line, wrapped
-     * onto as many lines as they need, each line aligned across the cross axis and the lines themselves
-     * spread out by align-content.
+     * Flexbox: items ordered, sized from basis, grown or shrunk to fit, wrapped into lines, aligned on the cross axis,
+     * and lines spread by align-content.
      */
     private Flow layoutFlex(DOMTreeElement element, ElementStyle style, int contentX, int contentY,
                             int width, int cbHeight, List<TextLine> lines, List<Box> boxes){
@@ -2131,9 +2015,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * Where each of a line's items (or each of the lines themselves) starts once the free space has been
-     * shared out. Worked out from the whole free space for every one of them rather than added up a gap at
-     * a time, so the rounding cannot leave a pixel or two unaccounted for at the far end.
+     * Start offsets of items (or lines) after distributing free space. Computed from the total, not accumulated, so
+     * rounding never loses pixels.
      */
     private static int[] spread(int count, int free, ElementStyle.JustifyContent justify){
         return spread(count, free, switch (justify) {
@@ -2164,7 +2047,7 @@ public final class CTMLLayout {
         return offsets;
     }
 
-    /** The size a flex item asks for along the main axis, before any of the free space is handed out. */
+    /** An item's main-axis base size before free space is distributed. */
     private void sizeItem(FlexItem item, ElementStyle parentStyle, int contentX, int originY,
                           int width, int cbHeight, int mainSize, boolean row, ElementStyle.AlignItems align){
         if (item.isText()) {
@@ -2219,10 +2102,7 @@ public final class CTMLLayout {
         item.main = item.hypothetical;
     }
 
-    /**
-     * The anonymous text item: as wide as the text with nothing wrapping, as narrow as its longest word,
-     * and like any anonymous item it does not grow but will give room back.
-     */
+    /** Sizes an anonymous text item: max-content wide, min-content its longest word, no grow, can shrink. */
     private void sizeTextItem(FlexItem item, int width, int mainSize, boolean row){
         int widest = 0;
         int longest = 0;
@@ -2250,7 +2130,7 @@ public final class CTMLLayout {
         item.main = item.hypothetical;
     }
 
-    /** Text laid out off to one side, ready to be carried over to wherever its item ends up. */
+    /** Text laid out off to the side, to be moved into place. */
     private record MeasuredText(int height, int baseline, List<TextLine> lines) {}
 
     private MeasuredText measureText(List<Item> runs, ElementStyle style, int width){
@@ -2259,7 +2139,7 @@ public final class CTMLLayout {
         return new MeasuredText(placed.height(), placed.baselineY(), lines);
     }
 
-    /** Copies measured lines over to where the item was put. */
+    /** Moves measured lines to where the item was placed. */
     private static void placeText(MeasuredText text, int dx, int dy, List<TextLine> into){
         for (TextLine line : text.lines()) {
             into.add(new TextLine(line.style(), line.content(), line.x() + dx, line.y() + dy, line.width(),
@@ -2267,7 +2147,7 @@ public final class CTMLLayout {
         }
     }
 
-    /** Lays the anonymous item's text out at the width it was given, off to one side, ready to be moved. */
+    /** Lays out an anonymous item's text at its width. */
     private void measureTextItem(FlexItem item, ElementStyle style, int width){
         MeasuredText measured = measureText(item.text, style, width);
         item.textHeight = measured.height();
@@ -2280,9 +2160,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * Hands the free space on a line out by flex-grow, or takes the overflow back by flex-shrink weighted
-     * by how big each item is, freezing anything that runs into its own minimum or maximum and sharing the
-     * rest out again, the way css settles it.
+     * Distributes free space by flex-grow, or overflow by flex-shrink weighted by size, freezing items at their min/max
+     * and redistributing, as css does.
      */
     private void resolveFlexible(List<FlexItem> line, int mainSize, int gap, boolean row){
         for (FlexItem item : line) {
@@ -2355,10 +2234,7 @@ public final class CTMLLayout {
                 row ? main : cross, row ? cross : main, false);
     }
 
-    /**
-     * How wide a flex item should be told to be across a column's cross axis: stretch fills the line, and
-     * anything else is only as wide as its content wants, which is what css shrinks a non stretched item to.
-     */
+    /** Cross-axis width for a column item: the line width if stretched, else shrink-to-fit. */
     private int crossForce(FlexItem item, int width, boolean row, ElementStyle.AlignItems align){
         if (row || item.isText()) return UNFORCED;
         if (alignOf(item, align) == ElementStyle.AlignItems.STRETCH) return UNFORCED;
@@ -2366,7 +2242,7 @@ public final class CTMLLayout {
         return shrinkToFit(item.element, item.style, width, width) + frame(item.style, width).horizontal();
     }
 
-    /** Where an item's text sits, which is what baseline alignment lines up. */
+    /** An item's baseline, for baseline alignment. */
     private int itemBaseline(FlexItem item, boolean row){
         if (!row) return 0; // down a column there is nothing to line up sideways
         if (item.isText()) return item.textBaseline == NO_BASELINE ? item.textHeight : item.textBaseline;
@@ -2380,7 +2256,7 @@ public final class CTMLLayout {
 
     // ---- grid ----
 
-    /** An item on the grid: where it sits, how many tracks it covers, and the box for it. */
+    /** A grid item: position, span and box. */
     private static final class GridItem {
         final DOMTreeElement element;
         final ElementStyle style;
@@ -2407,9 +2283,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * A grid: tracks across and down, items placed on them by hand or filled in by the auto flow, the
-     * tracks sized from what they hold and from whatever fr shares are left over, and each item lined up
-     * in its cell. One track list per axis, so no named lines, no areas and no dense packing.
+     * Grid: explicit or auto-placed items, tracks sized from content and fr shares, items aligned in their cells. No
+     * named lines, areas or dense packing.
      */
     private Flow layoutGrid(DOMTreeElement element, ElementStyle style, int contentX, int contentY,
                             int width, int cbHeight, List<TextLine> lines, List<Box> boxes){
@@ -2558,7 +2433,7 @@ public final class CTMLLayout {
         return new Flow(Math.max(total, bottom - contentY), baseline);
     }
 
-    /** Where an item goes when it does not say: the next free cells, going along the flow axis. */
+    /** Auto-places an item in the next free cells along the flow axis. */
     private static void place(List<GridItem> items, int columnCount, boolean rowFlow, int rowLimit){
         List<boolean[]> taken = new ArrayList<>();
         int cursorColumn = 0;
@@ -2649,7 +2524,7 @@ public final class CTMLLayout {
         }
     }
 
-    /** An auto column is as wide as the widest thing in it wants to be. */
+    /** Auto column width: the widest content in it. */
     private int contentTrack(List<GridItem> items, int column, int basis, Track track){
         int size = 0;
         for (GridItem item : items) {
@@ -2669,7 +2544,7 @@ public final class CTMLLayout {
         return size;
     }
 
-    /** An auto row is as tall as the tallest thing in it came out, once it was laid out at its width. */
+    /** Auto row height: the tallest laid-out item in it. */
     private static int contentRow(List<GridItem> items, int row){
         int size = 0;
         for (GridItem item : items) {
@@ -2682,10 +2557,7 @@ public final class CTMLLayout {
         return size;
     }
 
-    /**
-     * How wide an item should be told to be in its cell: a stretched one fills it, and anything else is
-     * only as wide as its content wants to be, which is what css shrinks an unstretched item to.
-     */
+    /** Width to give an item in its cell: the cell if stretched, else shrink-to-fit. */
     private int cellWidth(GridItem item, int cell, ElementStyle.AlignItems across){
         int room = Math.max(0, cell - item.margin.horizontal());
         if (item.isText() || Length.isDefinite(item.style.get(ElementStyle.WIDTH))) return UNFORCED;
@@ -2693,7 +2565,7 @@ public final class CTMLLayout {
         return shrinkToFit(item.element, item.style, cell, room) + frame(item.style, cell).horizontal();
     }
 
-    /** Lays an item out at the width of the cells it covers, which is what its height comes out of. */
+    /** Lays an item out at its cells' width to get its height. */
     private void measureItem(GridItem item, ElementStyle parentStyle, int contentX, int contentY,
                              int cell, int cbHeight){
         if (item.isText()) {
@@ -2704,7 +2576,7 @@ public final class CTMLLayout {
                 item.forcedWidth, UNFORCED, false);
     }
 
-    /** Hands whatever room is left to the fr tracks, by their shares, to the pixel. */
+    /** Distributes leftover room to fr tracks by share, to the pixel. */
     private static void shareOut(int[] sizes, boolean[] flexible, float[] shares, int free){
         float total = 0;
         for (int i = 0; i < sizes.length; i++) if (flexible[i]) total += shares[i];
@@ -2721,14 +2593,14 @@ public final class CTMLLayout {
         }
     }
 
-    /** How far along the axis a track starts, gaps included. */
+    /** Start of a track, including gaps. */
     private static int offsetOf(int[] sizes, int index, int gap){
         int offset = 0;
         for (int i = 0; i < index && i < sizes.length; i++) offset += sizes[i] + gap;
         return offset;
     }
 
-    /** How much room a run of tracks gives an item, the gaps between them included. */
+    /** Size of a run of tracks, including gaps between them. */
     private static int spanOf(int[] sizes, int from, int count, int gap){
         int total = 0;
         for (int i = from; i < from + count && i < sizes.length; i++) {
@@ -2738,7 +2610,7 @@ public final class CTMLLayout {
         return Math.max(0, total);
     }
 
-    /** Where something smaller than its cell sits in it. */
+    /** Offset of something smaller than its cell. */
     private static int lineUp(ElementStyle.AlignItems align, int room, int size){
         return switch (align) {
             case CENTER -> Math.max(0, room - size) / 2;
@@ -2759,7 +2631,7 @@ public final class CTMLLayout {
 
     // ---- tables ----
 
-    /** One cell of a table: where it ended up on the grid of them, and how much of it it takes. */
+    /** A table cell's grid position and span. */
     private static final class Cell {
         final DOMTreeElement element;
         final ElementStyle style;
@@ -2777,7 +2649,7 @@ public final class CTMLLayout {
         }
     }
 
-    /** One row: where it came from, the group it belongs to, and the cells that start on it. */
+    /** A table row: its source, group and the cells starting on it. */
     private static final class Row {
         final DOMTreeElement element;
         final ElementStyle style;
@@ -2794,10 +2666,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * A table: a caption, then the head, the body and the foot in that order whatever order they were
-     * written in, rows down and cells across. Columns are as wide as what is in them, scaled back to fit
-     * where they ask for more than there is, and a row is as tall as its tallest cell. colspan and rowspan
-     * say how many of each a cell takes, and the rest of the row flows around it.
+     * Table: caption, then head, body and foot in that order. Columns fit their content, scaled down if too wide; rows
+     * are as tall as their tallest cell. Honours colspan and rowspan.
      */
     private Flow layoutTable(DOMTreeElement element, ElementStyle style, int contentX, int contentY,
                              int width, int cbHeight, List<TextLine> lines, List<Box> boxes){
@@ -2909,13 +2779,10 @@ public final class CTMLLayout {
         return new Flow(cursorY - contentY, baseline);
     }
 
-    /** The cell boxes of each row while the table is being put together. */
+    /** Cell boxes per row during assembly. */
     private final Map<Row, List<Box>> rowBoxes = new HashMap<>();
 
-    /**
-     * Gathers a table's rows in the order they are laid out: the head first, then the body, then the foot,
-     * whatever order they were written in. Cells put straight into the table get a row of their own.
-     */
+    /** Collects rows as head, body, foot. Cells directly in the table get their own row. */
     private void collectRows(DOMTreeElement element, ElementStyle style, int width,
                              List<Row> rows, List<DOMTreeElement> captions){
         List<Row> head = new ArrayList<>();
@@ -2966,10 +2833,7 @@ public final class CTMLLayout {
         return row;
     }
 
-    /**
-     * Puts every cell on the grid of rows and columns, stepping over the ones a colspan or a rowspan has
-     * already taken, and hands back how many columns the table ended up needing.
-     */
+    /** Places cells on the grid, skipping cells taken by spans. Returns the column count. */
     private static int placeCells(List<Row> rows){
         Set<Long> taken = new HashSet<>();
         int columnCount = 0;
@@ -3000,12 +2864,12 @@ public final class CTMLLayout {
         return ((long) row << 32) | (column & 0xFFFFFFFFL);
     }
 
-    /** colspan and rowspan are properties of the cell, the way html has them, not styles. */
+    /** Reads colspan or rowspan (properties, not styles). */
     private static int span(DOMTreeElement element, String name){
         return element.getPropertyValue(name) instanceof Number span && span.intValue() > 0 ? span.intValue() : 1;
     }
 
-    /** How wide each column has to be, the cells spanning several of them topping up what they cover. */
+    /** Column widths; spanning cells top up the columns they cover. */
     private int[] columnSizes(List<Row> rows, int columnCount, int width, int gap, boolean fixed){
         int[] wanted = new int[columnCount];
         int[] least = new int[columnCount];
@@ -3037,7 +2901,7 @@ public final class CTMLLayout {
         return shareColumns(wanted, least, room, fixed);
     }
 
-    /** Shares a shortfall out over the tracks a spanning cell covers, evenly, pixel by pixel. */
+    /** Spreads a shortfall evenly over the spanned tracks, to the pixel. */
     private static void topUp(int[] sizes, int from, int count, int needed){
         int have = 0;
         for (int i = from; i < from + count && i < sizes.length; i++) have += sizes[i];
@@ -3049,7 +2913,7 @@ public final class CTMLLayout {
         }
     }
 
-    /** How tall each row has to be, the cells spanning several of them topping up what they cover. */
+    /** Row heights; spanning cells top up the rows they cover. */
     private static void rowSizes(List<Row> rows, int gap){
         for (Row row : rows) {
             for (Cell cell : row.cells) {
@@ -3074,7 +2938,7 @@ public final class CTMLLayout {
         }
     }
 
-    /** How tall a cell gets to be: its own row, plus any it reaches down into and the gaps between. */
+    /** A cell's height: its row plus spanned rows and gaps. */
     private static int rowSpanHeight(List<Row> rows, Cell cell, int gap){
         int height = 0;
         for (int r = cell.row; r < cell.row + cell.rowSpan && r < rows.size(); r++) {
@@ -3084,7 +2948,7 @@ public final class CTMLLayout {
         return height;
     }
 
-    /** The border two cells share once they are collapsed, taken from the first cell that has one. */
+    /** Shared border width for collapsed borders, from the first cell with one. */
     private static int sharedBorder(List<Row> rows){
         for (Row row : rows) {
             for (Cell cell : row.cells) {
@@ -3097,7 +2961,7 @@ public final class CTMLLayout {
         return 0;
     }
 
-    /** Gives a row group a box of its own around the rows it holds, so it can carry a background. */
+    /** Wraps a row group in a box so it can have a background. */
     private void closeGroup(DOMTreeElement group, ElementStyle style, int contentX, int top, int width,
                             List<Box> rows, List<Box> into, int gap){
         if (rows.isEmpty()) return;
@@ -3116,10 +2980,7 @@ public final class CTMLLayout {
                 .get(ElementStyle.CAPTION_SIDE, ElementStyle.CaptionSide.TOP);
     }
 
-    /**
-     * Shares the table's width out between its columns: what they asked for where there is room for it,
-     * cut back towards what they need where there is not, and evenly where nothing was measured.
-     */
+    /** Distributes table width: wanted sizes if they fit, cut toward minimums if not, evenly if unmeasured. */
     private static int[] shareColumns(int[] wanted, int[] least, int room, boolean fixed){
         int count = wanted.length;
         int[] columns = new int[count];
@@ -3165,7 +3026,7 @@ public final class CTMLLayout {
         return columns;
     }
 
-    /** The box a table row gets: the full width of the table, as tall as its cells, holding them. */
+    /** A row box: full table width, as tall as its cells. */
     private Box rowBox(DOMTreeElement element, ElementStyle style, int x, int y, int width, int height,
                        List<Box> cells){
         Edges border = borderEdges(style);
@@ -3181,10 +3042,7 @@ public final class CTMLLayout {
 
     // ---- columns ----
 
-    /**
-     * Spreads a block's children over several columns, as evenly as whole children allow: nothing is split
-     * down the middle, so a child taller than its share of the height simply makes its column taller.
-     */
+    /** Splits children across columns as evenly as whole children allow; children are never split. */
     private Flow layoutColumns(DOMTreeElement element, ElementStyle style, int contentX, int contentY,
                                int width, int cbHeight, List<TextLine> lines, List<Box> boxes){
         int gap = style.resolve(ElementStyle.COLUMN_GAP, width, viewWidth, viewHeight, 0);
@@ -3248,7 +3106,7 @@ public final class CTMLLayout {
 
     // ---- out of flow ----
 
-    /** Absolute and fixed boxes, placed against this box (or the viewport) and left out of the flow. */
+    /** Places absolute and fixed boxes against this box or the viewport, outside the flow. */
     private void layoutOutOfFlow(DOMTreeElement element, ElementStyle style, int contentX, int contentY,
                                  int contentWidth, int contentHeight, List<Box> boxes){
         for (DOMTreeElement child : element.getChildElements()) {
@@ -3284,9 +3142,7 @@ public final class CTMLLayout {
     // ---- sticky ----
 
     /**
-     * Holds the sticky boxes under a scrollport against its edges as the content goes by, without ever
-     * letting one leave the box it sits in, which is what css clamps them to.
-     * The walk stops at any box that scrolls in its own right, since that one does this for itself.
+     * Applies sticky positioning within a scrollport, clamped to the containing box. Stops at nested scroll containers.
      */
     private List<Box> stickAll(List<Box> children, Port port, int left, int top, int width, int height){
         if (!hasSticky(children)) return children;
@@ -3347,9 +3203,8 @@ public final class CTMLLayout {
     // ---- dragging ----
 
     /**
-     * Pulls every dragged child back inside the room it is allowed, which is the content box or, where this
-     * box scrolls, as much of the scrollable area as everything else reaches. Done on every layout, so a
-     * window resize or a gui scale change cannot leave a dragged box stranded where it cannot be put back.
+     * Clamps dragged children into their allowed room (content box, or scrollable area). Runs every layout so resizes
+     * can't strand them.
      */
     private List<Box> clampDrags(List<Box> children, int contentX, int contentY, int roomWidth, int roomHeight){
         List<Box> out = null;
@@ -3391,8 +3246,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * How much room a dragged box has inside its parent, so a grab and the layout after it agree on the
-     * limits: the content box, grown to whatever else in there reaches further.
+     * A dragged box's allowed width in its parent: the content box, extended by other content. Shared by grab and
+     * layout.
      */
     public static int dragRoomWidth(Box parent, Box box){
         int room = parent.contentWidth();
@@ -3420,7 +3275,7 @@ public final class CTMLLayout {
 
     // ---- text ----
 
-    /** Whether the element carries text of its own, which is content and keeps margins apart. */
+    /** Whether the element has its own text, which separates margins. */
     private static boolean hasOwnText(DOMTreeElement element){
         String own = text(element);
         return own != null && !own.isBlank();
@@ -3431,10 +3286,8 @@ public final class CTMLLayout {
     }
 
     /**
-     * How wide the text is on one line, measured the way the flow is about to measure it: a run at a
-     * time, with a space between the words. Every run is rounded to whole pixels as it is laid out, so
-     * measuring the whole string in one go can come out a pixel short of its pieces, and text given
-     * exactly the room this asked for would wrap anyway.
+     * Single-line text width measured run by run as the flow does, since per-run rounding can exceed a whole-string
+     * measure.
      */
     private int textWidth(String text, ElementStyle style){
         if (text == null || text.isBlank()) return 0;
@@ -3467,7 +3320,7 @@ public final class CTMLLayout {
         return widest;
     }
 
-    /** The line box an element's own font asks for, which is line-height wherever that is set. */
+    /** Line box height for the style: line-height if set. */
     private int lineHeight(ElementStyle style){
         return style.get(ElementStyle.LINE_HEIGHT, fontHeight(style));
     }
@@ -3476,7 +3329,7 @@ public final class CTMLLayout {
         return Math.max(1, Math.round(metrics.lineHeight() * fontScale(style)));
     }
 
-    /** How far above the baseline a line of this style reaches, half of the leading included. */
+    /** Height above the baseline, including half the leading. */
     private int strutAbove(ElementStyle style){
         int lead = lineHeight(style) - fontHeight(style);
         return Math.round(metrics.ascent() * fontScale(style)) + Math.floorDiv(lead, 2);
@@ -3493,11 +3346,7 @@ public final class CTMLLayout {
 
     // ---- odds and ends ----
 
-    /**
-     * The order a parent's children are drawn in, which is still what hit testing walks: z-index decides
-     * what covers what, and a box the user has dragged comes over its siblings so it is not left under
-     * one it was dropped on.
-     */
+    /** Paint order of children (also used for hit testing): by z-index, with dragged boxes above their siblings. */
     public static List<Box> paintOrder(List<Box> children){
         if (children.size() < 2) return children;
 
@@ -3515,7 +3364,7 @@ public final class CTMLLayout {
         return box.element().getDragX() != 0 || box.element().getDragY() != 0;
     }
 
-    /** Children that take part in the flow, so everything bar the absolute and fixed ones. */
+    /** Children in the flow (not absolute or fixed). */
     private static List<DOMTreeElement> inFlow(DOMTreeElement element){
         List<DOMTreeElement> children = new ArrayList<>();
         for (DOMTreeElement child : element.getChildElements()) {
@@ -3530,12 +3379,12 @@ public final class CTMLLayout {
         return position == ElementStyle.Position.ABSOLUTE || position == ElementStyle.Position.FIXED;
     }
 
-    /** Tailwind puts everything in border-box, so that is what an unset box-sizing means here. */
+    /** Box-sizing defaults to border-box, as in tailwind. */
     private static boolean isBorderBox(ElementStyle style){
         return style.get(ElementStyle.BOX_SIZING, ElementStyle.BoxSizing.BORDER_BOX) == ElementStyle.BoxSizing.BORDER_BOX;
     }
 
-    /** Inline and inline-block both sit on a line and are only as wide as they need to be. */
+    /** Whether inline or inline-block. */
     private static boolean isInlineLevel(ElementStyle style){
         ElementStyle.Display display = style.get(ElementStyle.DISPLAY, ElementStyle.Display.BLOCK);
         return display == ElementStyle.Display.INLINE || display == ElementStyle.Display.INLINE_BLOCK;
@@ -3576,13 +3425,13 @@ public final class CTMLLayout {
                 borderWidth(style, ElementStyle.BORDER_LEFT_WIDTH, ElementStyle.BORDER_LEFT_STYLE));
     }
 
-    /** A side with no style to it takes up no room, which is what css does with border-style none. */
+    /** Border width, 0 if the side's style is none. */
     public static int borderWidth(ElementStyle style, ElementStyle.Key<Integer> width,
                                  ElementStyle.Key<ElementStyle.BorderStyle> kind){
         return style.get(kind) == ElementStyle.BorderStyle.NONE ? 0 : style.get(width, 0);
     }
 
-    /** The border keys of each side, in side order: top, right, bottom, left. */
+    /** Border width keys in order: top, right, bottom, left. */
     public static final List<ElementStyle.Key<Integer>> BORDER_WIDTHS = List.of(ElementStyle.BORDER_TOP_WIDTH,
             ElementStyle.BORDER_RIGHT_WIDTH, ElementStyle.BORDER_BOTTOM_WIDTH, ElementStyle.BORDER_LEFT_WIDTH);
     public static final List<ElementStyle.Key<Integer>> BORDER_COLORS = List.of(ElementStyle.BORDER_TOP_COLOR,
@@ -3591,28 +3440,25 @@ public final class CTMLLayout {
             ElementStyle.BORDER_TOP_STYLE, ElementStyle.BORDER_RIGHT_STYLE,
             ElementStyle.BORDER_BOTTOM_STYLE, ElementStyle.BORDER_LEFT_STYLE);
 
-    /** The same, for a side by its place in that order. */
+    /** Border width by side index. */
     public static int borderWidth(ElementStyle style, int side){
         return borderWidth(style, BORDER_WIDTHS.get(side), BORDER_STYLES.get(side));
     }
 
-    /** A colour with its alpha scaled by an opacity, which is how every renderer fades what it draws. */
+    /** Multiplies a colour's alpha by an opacity. */
     public static int fade(int color, float alpha){
         if (alpha >= 1.0f) return color;
         int faded = Math.round(((color >>> 24) & 0xFF) * alpha);
         return (color & 0x00FFFFFF) | (faded << 24);
     }
 
-    /** Padding and border together, which is what sits between the border box and the content. */
+    /** Padding plus border. */
     private Edges frame(ElementStyle style, int basis){
         return edges(style, ElementStyle.PADDING_TOP, ElementStyle.PADDING_RIGHT, ElementStyle.PADDING_BOTTOM, ElementStyle.PADDING_LEFT, basis)
                 .plus(borderEdges(style));
     }
 
-    /**
-     * How far right the content of a box reaches, following into the children that let theirs spill out.
-     * A box that clips stops the walk: whatever is inside it is its own business to scroll.
-     */
+    /** How far a box's content reaches right, following non-clipping children. */
     private static int reachRight(Box box){
         int reach = box.right();
         if (!box.clipsX()) for (Box child : box.children()) reach = Math.max(reach, reachRight(child));
@@ -3625,7 +3471,7 @@ public final class CTMLLayout {
         return reach;
     }
 
-    /** Moves a box and everything in it, leaving the fixed ones where the viewport put them. */
+    /** Moves a box and its descendants, except fixed ones. */
     private static Box shift(Box box, int dx, int dy){
         if (dx == 0 && dy == 0) return box;
         List<Box> children = new ArrayList<>(box.children().size());
@@ -3636,7 +3482,7 @@ public final class CTMLLayout {
                 box.offsetX(), box.offsetY(), box.port().shifted(dx, dy), box.baseline(), box.lines(), children);
     }
 
-    /** A shift the flow has to know about, so flowX / flowY still finds the spot layout first gave it. */
+    /** Shifts a box and records it in the offset so the flow position is kept. */
     private static Box nudge(Box box, int dx, int dy){
         Box moved = shift(box, dx, dy);
         return new Box(moved.element(), moved.style(),
@@ -3660,7 +3506,7 @@ public final class CTMLLayout {
                 box.offsetX(), box.offsetY(), box.port(), box.baseline(), box.lines(), children);
     }
 
-    /** min wins where it is above max, as css has min-width beat max-width; Math.clamp would throw there. */
+    /** Clamp where min wins over max (as min-width beats max-width); Math.clamp would throw. */
     private static int clamp(int value, int min, int max){
         return Math.max(min, Math.min(max, value));
     }

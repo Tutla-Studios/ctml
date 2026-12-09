@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Marks the option a select starts on. The first option is the one chosen where none says so.
+ * Marks the option a select starts on. Defaults to the first.
  *
  * @ctml.on option
  * @ctml.example <option value="b" selected text="Bee"></option>

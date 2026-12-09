@@ -9,12 +9,9 @@ import net.tutla.craftytml.client.tusan.register.PropertyRegistry;
 
 import java.util.Map;
 
-/**
- * The img element: the size it comes out, what a width or a height does to that, and that it and a
- * background image are looked up the same way.
- */
+/** img sizing, width/height overrides, and shared lookup with background images. */
 public class ImgTest extends Harness {
-    /** Stands in for the packs, so a size can be had without a game to read one from. */
+    /** Fake pack sizes. */
     private static final Map<String, int[]> HELD = Map.of(
             "mod:wide.png", new int[]{ 64, 16 },
             "mod:square.png", new int[]{ 32, 32 },

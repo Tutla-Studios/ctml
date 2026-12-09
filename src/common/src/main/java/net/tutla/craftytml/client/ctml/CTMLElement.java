@@ -24,17 +24,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * What one kind of element is: its tag, the properties it can carry, whether it holds children, and
- * the styles it starts with before any class list touches it. One instance of each is registered in
- * {@link net.tutla.craftytml.client.tusan.register.ElementRegistry}, and the parser makes a fresh one
- * per element it reads.
+ * One kind of element: its tag, accepted properties, whether it holds children, and its default style. One instance per
+ * kind is registered in {@link net.tutla.craftytml.client.tusan.register.ElementRegistry}; the parser makes a fresh one
+ * per element.
  *
- * <p>An element's styles are three layers: the plain classes under every layer of classes whose
- * variants are holding, under whatever was set by hand. Reading the class property again replaces
- * everything the classes said before it, which is what lets a callback show a box it had hidden.
+ * <p>Style is layered: plain classes, then variant classes that currently hold, then styles set by hand. Setting the
+ * class property again replaces everything the old classes set.
  *
- * <p>Adding an element of your own is a subclass that calls this constructor with its tag, and
- * overrides {@link #defaultStyle} where it behaves differently from a plain div.
+ * <p>To add an element, subclass with its tag and override {@link #defaultStyle} if it differs from a div.
  */
 public abstract class CTMLElement implements Variant.State {
     public final String name;
@@ -123,9 +120,8 @@ public abstract class CTMLElement implements Variant.State {
     }
 
     /**
-     * Where an element starts before any class or hand set style lands on it, which is what css calls
-     * the initial values. Only the non inherited ones belong here: putting a text colour on every
-     * element would stop the parent's colour ever reaching the child.
+     * Initial values of the non-inherited styles. Inherited ones must not go here or they would block the parent's
+     * value.
      */
     public static final ElementStyle DEFAULTS = ElementStyle.builder()
             .set(ElementStyle.DISPLAY, ElementStyle.Display.BLOCK)
@@ -133,12 +129,7 @@ public abstract class CTMLElement implements Variant.State {
             .set(ElementStyle.BOX_SIZING, ElementStyle.BoxSizing.BORDER_BOX) // what tailwind's preflight does
             .build();
 
-    /**
-     * The initial values of the styles that come down the tree, which belong to nothing in particular:
-     * putting them on an element as a default would stop the parent's value ever reaching it. They are
-     * seeded once at the root of whatever is being laid out instead, so the tree bottoms out in them
-     * however it is rooted, with or without a {@code <ctml>} over it.
-     */
+    /** Initial values of the inherited styles, seeded once at the layout root rather than on each element. */
     public static final ElementStyle INHERITED_INITIAL = ElementStyle.builder()
             .set(ElementStyle.COLOR, 0xFFFFFFFF)
             .set(ElementStyle.FONT_SIZE, 16)
@@ -148,7 +139,7 @@ public abstract class CTMLElement implements Variant.State {
             .set(ElementStyle.VISIBILITY, ElementStyle.Visibility.VISIBLE)
             .build();
 
-    /** Overridden by the elements that behave differently from a plain div. */
+    /** The element's starting style; override where it differs from a div. */
     public ElementStyle defaultStyle(){
         return DEFAULTS;
     }
@@ -157,11 +148,7 @@ public abstract class CTMLElement implements Variant.State {
         applyClassStyles(classList, null);
     }
 
-    /**
-     * The class list without the names that are still ${something}: a placeholder nothing has filled
-     * in is not a class anyone mistyped, so it is left out rather than warned about. It comes back as
-     * soon as the variable it names is put there.
-     */
+    /** The class list minus classes still containing an unfilled ${variable}, so those aren't warned about. */
     private static String named(String classList){
         if (!DOMContext.hasVariables(classList)) return classList;
 
@@ -174,11 +161,7 @@ public abstract class CTMLElement implements Variant.State {
         return kept.toString();
     }
 
-    /**
-     * Reads a class list onto the element, and says so about every class it could not use: one
-     * nothing knows at all, and one whose value is no use to the style it names. Neither stops the
-     * screen being built, since a single typo should cost one class and not the whole file.
-     */
+    /** Applies a class list, warning about each unknown class or unusable value instead of failing. */
     public void applyClassStyles(String classList, TusanContext ctx){
         TailwindParser.Sheet sheet = TailwindParser.read(named(classList));
 
@@ -206,7 +189,7 @@ public abstract class CTMLElement implements Variant.State {
         changed();
     }
 
-    /** Everything set on the element, with its own defaults underneath for whatever is left. */
+    /** The element's own styles over its defaults. */
     public ElementStyle getStyle(){
         long holding = holdingVariants();
         if (computed == null || holding != computedFor) {
@@ -216,16 +199,12 @@ public abstract class CTMLElement implements Variant.State {
         return computed;
     }
 
-    /** Only what was actually set on this element, so defaults don't get mistaken for author styles. */
+    /** Only the styles actually set on this element, without defaults. */
     public ElementStyle getOwnStyle(){
         return getOwnStyle(holdingVariants());
     }
 
-    /**
-     * The three layers the classes and the script make, innermost first: the classes with no variant
-     * in front of them, then every layer of classes whose variants are holding, in the order they were
-     * written, and then whatever was set on the element by hand over all of it.
-     */
+    /** Merges the style layers: plain classes, then holding variant classes in written order, then hand-set styles. */
     private ElementStyle getOwnStyle(long holding){
         ElementStyle layered = classStyle;
         if (holding != 0) {
@@ -236,7 +215,7 @@ public abstract class CTMLElement implements Variant.State {
         return style.inherit(layered);
     }
 
-    /** Which of the variants this element's own classes ask about are holding right now, as one number. */
+    /** Bitmask of the variants this element's classes use that currently hold. */
     private long holdingVariants(){
         if (usedVariants == 0) return 0;
 
@@ -249,9 +228,8 @@ public abstract class CTMLElement implements Variant.State {
     }
 
     /**
-     * Whether the cursor is over the element or over something inside it, which is what hover: asks.
-     * Said by whatever is watching the cursor, and only worth anything where a class asked about it:
-     * the answer is kept either way, and the tree is only marked as changed where it moves something.
+     * Sets hover (cursor over it or a descendant). Returns whether a class depends on it, i.e. whether a relayout is
+     * needed.
      */
     public boolean setHovered(boolean hovered){
         if (this.hovered == hovered) return false;
@@ -259,31 +237,28 @@ public abstract class CTMLElement implements Variant.State {
         return restyled(Variant.HOVER);
     }
 
-    /** Whether the element itself has the keyboard, behind focus: and focus-visible:. */
+    /** Sets whether the element has keyboard focus, for focus: and focus-visible:. */
     public boolean setFocused(boolean focused){
         if (this.focused == focused) return false;
         this.focused = focused;
         return restyled(Variant.FOCUS, Variant.FOCUS_VISIBLE, Variant.FOCUS_WITHIN);
     }
 
-    /** Whether something inside the element has it, which only focus-within: asks about. */
+    /** Sets whether a descendant has focus, for focus-within:. */
     public boolean setFocusWithin(boolean focusWithin){
         if (this.focusWithin == focusWithin) return false;
         this.focusWithin = focusWithin;
         return restyled(Variant.FOCUS_WITHIN);
     }
 
-    /** Whether a button is being held on the element or on something inside it, behind active:. */
+    /** Sets whether a mouse button is held on it or a descendant, for active:. */
     public boolean setActive(boolean active){
         if (this.active == active) return false;
         this.active = active;
         return restyled(Variant.ACTIVE);
     }
 
-    /**
-     * Says the element may look different now, and whether that is worth laying anything out for:
-     * a state no class on it asks about changes nothing, however often it moves.
-     */
+    /** Marks the element changed if any of its classes use one of these variants, and returns whether it did. */
     private boolean restyled(Variant... variants){
         for (Variant variant : variants) {
             if ((usedVariants & (1L << variant.ordinal())) == 0) continue;
@@ -300,10 +275,8 @@ public abstract class CTMLElement implements Variant.State {
     @Override public boolean isActive(){ return active; }
 
     /**
-     * Whether the element is being drawn dark: what the nearest element at or above it that set a
-     * colour scheme set it to, or what the host says the ui as a whole is where none of them did.
-     * The scheme is read off the styles themselves rather than through getStyle, which is what is
-     * being worked out when this is asked.
+     * Whether the element is dark: the color scheme of the nearest ancestor-or-self that sets one, else the host's.
+     * Reads styles directly since getStyle depends on this.
      */
     @Override
     public boolean isDark(){
@@ -357,10 +330,7 @@ public abstract class CTMLElement implements Variant.State {
         setStyle(style.toBuilder().set(cssName, value).build());
     }
 
-    /**
-     * Where the element comes in the tab order, or TabIndex.UNSET where it says nothing. Something that
-     * says nothing can still be focused if it scrolls, which is the one thing the keyboard can do to it.
-     */
+    /** The tab order position, or TabIndex.UNSET. An unset element is still focusable if it scrolls. */
     public int getTabIndex(){
         int index = propertyList.propertyFromName("tabindex") instanceof TabIndex tabindex
                 ? tabindex.getIndex()
@@ -368,37 +338,31 @@ public abstract class CTMLElement implements Variant.State {
         return index == TabIndex.UNSET ? defaultTabIndex() : index;
     }
 
-    /**
-     * Where the element sits in the tab order when the script says nothing, which for everything but a
-     * button is nowhere. A browser has the same idea: a div is not tabbable and a button always is.
-     */
+    /** Tab index when none is set: unfocusable, except for buttons. */
     public int defaultTabIndex(){
         return TabIndex.UNSET;
     }
 
     /**
-     * The words the element shows of its own, as the screen shows them: the text property with its
-     * ${variables} filled in. The form controls say something else, what they hold or what they are
-     * asking for, and everything that lays text out asks here.
+     * The text the element shows, with ${variables} filled in. Form controls override this with their value or
+     * placeholder.
      */
     public String shownText(){
         return getStringProperty("text");
     }
 
-    /** The tree element this one sits in, or null where it has not been put in one yet. */
+    /** The tree element wrapping this one, or null. */
     protected DOMTreeElement domElement(){
         return node instanceof DOMTreeElement element ? element : null;
     }
 
-    /** Whether a press on it is an input rather than a plain click. True for the things a user operates. */
+    /** Whether a press fires INPUT instead of a plain click. */
     public boolean firesInput(){
         return false;
     }
 
     /**
-     * The id on the element: the one the script gave it, or one made up here the first time it is asked
-     * for. Made up ids are handed out in order and never land on one a script wrote, so every element in
-     * a tree can be named whether or not anyone bothered to name it.
+     * The element's id, or a generated one on first call. Generated ids never collide with ids written in the script.
      */
     public String getId(){
         if (propertyList.propertyFromName("id") instanceof ID id) {
@@ -418,7 +382,7 @@ public abstract class CTMLElement implements Variant.State {
         return made;
     }
 
-    /** The callback named on the element, or null where it names none. */
+    /** The callback name, or null. */
     public String getCallback(){
         return propertyList.propertyFromName("callback") instanceof Callback callback && callback.hasValue()
                 ? resolve(callback.getStringValue())
@@ -432,11 +396,8 @@ public abstract class CTMLElement implements Variant.State {
     public int getDragX(){ return dragX; }
     public int getDragY(){ return dragY; }
 
-    /** Where the element sits relative to the spot layout gave it, moved by however far it has been dragged. */
-    /**
-     * Straight pixels, which is all a script has to go on, so this forgets any share that was remembered.
-     * Whatever lays the element out works a share back out from it once it knows the room it had.
-     */
+    /** Offset from the element's layout position from dragging. */
+    /** Sets the drag offset in pixels and clears the remembered share; layout recomputes the share. */
     public void setDragOffset(int dragX, int dragY){
         dragShareX = -1;
         dragShareY = -1;
@@ -447,9 +408,8 @@ public abstract class CTMLElement implements Variant.State {
     }
 
     /**
-     * How far along the room it was allowed the element was put, from nothing to all of it. That is what
-     * gets remembered, so a window resize or a gui scale change brings the element back to the spot it
-     * was put rather than to the same number of pixels. Below zero means nothing is remembered.
+     * Sets the drag position as a share (0 to 1) of the available room, so it survives resizes and gui scale changes.
+     * Below zero means none.
      */
     public void setDragShare(float shareX, float shareY){
         dragShareX = shareX < 0 ? -1 : Math.clamp(shareX, 0.0f, 1.0f);
@@ -459,20 +419,17 @@ public abstract class CTMLElement implements Variant.State {
     public float getDragShareX(){ return dragShareX; }
     public float getDragShareY(){ return dragShareY; }
 
-    /** Whether the element has been dragged at all, which a share of zero still counts as. */
+    /** Whether the element has been dragged, even to a share of zero. */
     public boolean isDragged(){
         return dragX != 0 || dragY != 0 || dragShareX >= 0 || dragShareY >= 0;
     }
 
-    /** Told to the element by the dom node built around it. */
+    /** Binds the dom node built around this element. */
     public void bind(DOMTreeNode node){
         this.node = node;
     }
 
-    /**
-     * Told to the element by the context it ends up in, which is where its strings look their
-     * ${variables} up. An element that is in none reads its strings exactly as they were written.
-     */
+    /** Sets the context whose variables ${...} resolves against. Without one, strings are used as written. */
     public void setContext(DOMContext context){
         this.context = context;
     }
@@ -481,15 +438,14 @@ public abstract class CTMLElement implements Variant.State {
         return context;
     }
 
-    /** A string as the screen shows it, with every ${variable} in it filled in. */
+    /** The string with every ${variable} filled in. */
     public String resolve(String raw){
         return context == null ? raw : context.resolve(raw);
     }
 
     /**
-     * A string property as the screen shows it: the value with its ${variables} filled in, or null
-     * where nothing set it. Every string the element is read for comes through here, bar the id,
-     * which is the one string that has to stay what it was: it is what the element is found by.
+     * A string property with ${variables} filled in, or null if unset. The id is never resolved, since elements are
+     * looked up by it.
      */
     public String getStringProperty(String name){
         ElementProperty property = propertyList.propertyFromName(name);
@@ -497,10 +453,7 @@ public abstract class CTMLElement implements Variant.State {
         return resolve(String.valueOf(property.getValue()));
     }
 
-    /**
-     * Said to the element when a variable changed: anything of its own naming one is out of date, and
-     * a class list naming one has to be read on again, since classes are parsed as they are set.
-     */
+    /** Called when a variable changes: re-resolves properties and re-parses the class list. */
     public void rereadVariables(){
         boolean moved = false;
         for (ElementProperty property : propertyList.getAssignedProperties().values()) {
@@ -513,7 +466,7 @@ public abstract class CTMLElement implements Variant.State {
         if (moved) changed();
     }
 
-    /** Says that what layout came up with for this element is out of date, and for everything above it. */
+    /** Marks this element's layout, and its ancestors', as out of date. */
     protected void changed(){
         if (node == null) DOMTreeNode.touch();
         else node.touched();
@@ -522,15 +475,8 @@ public abstract class CTMLElement implements Variant.State {
     public int getScrollX(){ return scrollX; }
     public int getScrollY(){ return scrollY; }
 
-    /**
-     * How far the content inside the element has been scrolled, in gui pixels, counted from its start.
-     * It lands there at once and forgets any share that was remembered, since pixels are all a script
-     * or a scrollbar has to go on. Layout works a share back out from it once it knows the room it had.
-     */
-    /**
-     * A scroll a script asked for, which slides where the style says to: css lets scroll-behavior have
-     * its say over the scrolls that are asked for, whatever it does about the wheel and the keys.
-     */
+    /** Scroll offset of the content in gui pixels. Setting it jumps there and clears the remembered share. */
+    /** A script-requested scroll; slides if scroll-behavior says so. */
     public void scrollFromScript(int scrollX, int scrollY){
         if (getStyle().get(ElementStyle.SCROLL_BEHAVIOR, ElementStyle.ScrollBehavior.AUTO)
                 == ElementStyle.ScrollBehavior.AUTO) {
@@ -552,7 +498,7 @@ public abstract class CTMLElement implements Variant.State {
         changed();
     }
 
-    /** The same, but slid to over the next few frames rather than landed on at once. */
+    /** Like setScroll, but slides there over the next few frames. */
     public void slideScrollTo(int scrollX, int scrollY){
         scrollShareX = -1;
         scrollShareY = -1;
@@ -566,15 +512,12 @@ public abstract class CTMLElement implements Variant.State {
     public int getScrollTargetX(){ return scrollTargetX; }
     public int getScrollTargetY(){ return scrollTargetY; }
 
-    /** Whether the content is still on its way somewhere, which is what keeps the frames coming. */
+    /** Whether a scroll slide is still in progress. */
     public boolean isSliding(){
         return scrollX != scrollTargetX || scrollY != scrollTargetY;
     }
 
-    /**
-     * Moves the content a share of the way left to go, which over a few frames is an ease out.
-     * Always worth at least a pixel, so a slide with a long way to go cannot stall just short.
-     */
+    /** Advances a slide by an ease-out step of at least one pixel. Returns whether it is still sliding. */
     public boolean advanceScroll(float seconds, float tau){
         if (!isSliding()) return false;
         float keep = (float) Math.exp(-seconds / Math.max(0.001f, tau));
@@ -595,9 +538,8 @@ public abstract class CTMLElement implements Variant.State {
     }
 
     /**
-     * What layout should scroll the content by, given the room there turns out to be. A viewport that
-     * has changed since the pixels were written down goes back to the share instead, so a window resize
-     * or a gui scale change leaves the content looking at the same place rather than the same pixel.
+     * The scroll offset to lay out with. If the viewport size changed since the offset was set, uses the remembered
+     * share instead so resizes keep the same view.
      */
     public int scrollFor(boolean vertical, int max, long view){
         float share = vertical ? scrollShareY : scrollShareX;
@@ -605,7 +547,7 @@ public abstract class CTMLElement implements Variant.State {
         return Math.clamp(vertical ? scrollY : scrollX, 0, max);
     }
 
-    /** Told to the element once layout has worked out where the content ended up and how far it could go. */
+    /** Called by layout with the final scroll offset and its maximums. */
     public void settleScroll(int scrollX, int scrollY, int maxX, int maxY, long view){
         scrollView = view;
         if (maxX > 0) scrollShareX = scrollX / (float) maxX;
@@ -618,7 +560,7 @@ public abstract class CTMLElement implements Variant.State {
         changed();
     }
 
-    /** Where the scroll sits as a share of the room it had, from nothing to all of it, or below zero for none. */
+    /** Scroll position as a share (0 to 1) of the scrollable range, or below zero if none. */
     public float getScrollShareX(){ return scrollShareX; }
     public float getScrollShareY(){ return scrollShareY; }
 
@@ -628,19 +570,19 @@ public abstract class CTMLElement implements Variant.State {
         scrollView = 0; // nothing has been measured yet, so the share is what gets believed
     }
 
-    /** The child the scroll is being held against, and where in the content it sat when it was picked. */
+    /** The child the scroll is anchored to, and its position when picked. */
     public DOMTreeElement getScrollAnchor(){ return scrollAnchor; }
     public int getScrollAnchorX(){ return scrollAnchorX; }
     public int getScrollAnchorY(){ return scrollAnchorY; }
 
-    /** The box whatever is on show is held against, and where in the scrollport it was showing. */
+    /** Sets the scroll anchor and its position in the scrollport. */
     public void setScrollAnchor(DOMTreeElement anchor, int x, int y){
         scrollAnchor = anchor;
         scrollAnchorX = x;
         scrollAnchorY = y;
     }
 
-    /** An id a script asked to be brought into view. Taken rather than read, since it only happens once. */
+    /** Returns and clears the id a script asked to scroll into view. */
     public String takeScrollInto(){
         String id = scrollInto;
         scrollInto = null;

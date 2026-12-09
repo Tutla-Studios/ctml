@@ -4,19 +4,17 @@ import net.tutla.craftytml.client.dom.DOMContext;
 import net.tutla.craftytml.client.dom.DOMTreeElement;
 
 /**
- * Where a tree is shown, and the one part of CraftyTML that is different on every platform. Everything up
- * to here is the same anywhere: a tree from {@code CTMLAPI} and {@link UIRegistry}, a {@link DOMContext}
- * around it with its variables and callbacks. Handing the two to a renderer is the last step:
- *
+ * Shows a tree; the only platform-specific part. Pass it a tree from {@code CTMLAPI} or {@link UIRegistry} and its
+ * {@link DOMContext}:
  * <ul>
- *   <li>on Fabric, {@code ScreenRenderer} opens them as a {@code CTMLScreen};
- *   <li>on Paper and Spigot, {@code WindowRenderer} opens them as a window in front of one player.
+ * <li>Fabric: {@code ScreenRenderer} opens a {@code CTMLScreen};
+ * <li>Paper/Spigot: {@code WindowRenderer} opens a window for one player.
  * </ul>
  */
 public interface UIRenderer {
-    /** Shows a tree with its context, in place of whatever this renderer is showing now. */
+    /** Shows a tree, replacing what this renderer currently shows. */
     void show(String name, DOMTreeElement tree, DOMContext ctx);
 
-    /** Offers the viewer a link to follow, however this platform can. */
+    /** Offers the viewer a link, however the platform can. */
     void openLink(String url);
 }

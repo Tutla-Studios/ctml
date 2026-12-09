@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * One item of a list, which draws the marker its list asks for. value sets its number.
+ * A list item; draws its list's marker. value sets its number.
  *
  * @ctml.group list
  * @ctml.properties value

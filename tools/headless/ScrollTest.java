@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.render.CTMLLayout;
 import net.tutla.craftytml.client.render.CTMLScroll;
 import net.tutla.craftytml.client.tusan.register.PropertyRegistry;
 
-/** Overflow: what gets clipped, what scrolls, the bars, the wheel, the gutter and truncation. */
+/** Overflow: clipping, scrolling, bars, wheel, gutters and truncation. */
 public class ScrollTest extends Harness {
     public static void main(String[] args){
         PropertyRegistry.init();
@@ -29,7 +29,7 @@ public class ScrollTest extends Harness {
         report();
     }
 
-    /** The scrollport is the padding box, and the scroll size reaches to the far padding edge. */
+    /** The scrollport is the padding box; scroll size reaches the far padding edge. */
     static void ports(){
         section("scrollport and scroll size");
         DOMTreeElement box = div("w-[100px] h-[50px] p-[10px] overflow-auto");
@@ -45,7 +45,7 @@ public class ScrollTest extends Harness {
         check("max scroll", port.maxScrollX() + "," + port.maxScrollY(), "124,64");
     }
 
-    /** A stored offset gets pulled back into range when the content no longer reaches that far. */
+    /** Stored offsets clamp when the content shrinks. */
     static void clamping(){
         section("clamping");
         DOMTreeElement box = div("w-[100px] h-[50px] overflow-scroll");
@@ -64,7 +64,7 @@ public class ScrollTest extends Harness {
         check("never negative", only(box).port().scrollY(), 0);
     }
 
-    /** The wheel reaches the innermost box that can still move, and the children move with it. */
+    /** The wheel scrolls the innermost box that can still move. */
     static void wheel(){
         section("wheel");
         DOMTreeElement outer = div("w-[100px] h-[100px] overflow-auto");
@@ -94,7 +94,7 @@ public class ScrollTest extends Harness {
         check("nothing to scroll sideways", CTMLScroll.wheel(laid, 50, 20, 1, 0), false);
     }
 
-    /** Where the bars sit, how long the thumb is and where a press on the track puts it. */
+    /** Bar position, thumb length, and track press. */
     static void bars(){
         section("bars");
         DOMTreeElement box = div("w-[100px] h-[100px] overflow-y-auto");
@@ -128,7 +128,7 @@ public class ScrollTest extends Harness {
         check("thumb at the end", bar.thumbY(), 50);
     }
 
-    /** With a gutter the bar gets its own room and the content is laid out in what is left. */
+    /** With a gutter, content lays out in the remaining room. */
     static void gutter(){
         section("gutter");
         DOMTreeElement box = div("w-[100px] h-[100px] overflow-y-scroll scrollbar-gutter");
@@ -166,7 +166,7 @@ public class ScrollTest extends Harness {
         check("so the content has the lot there too", full.children().get(0).width(), 100);
     }
 
-    /** One axis cannot spill out of a box that scrolls the other way. */
+    /** An axis can't overflow visibly when the other scrolls. */
     static void axes(){
         section("axis pairs");
         ElementStyle only = TailwindParser.parse("overflow-y-scroll");
@@ -191,7 +191,7 @@ public class ScrollTest extends Harness {
         check("but not from the wheel", CTMLScroll.wheel(lay(page, 854, 480), 50, 50, 0, -1), false);
     }
 
-    /** scrollbar-hidden leaves the scrolling alone and only takes the bars away. */
+    /** scrollbar-hidden hides bars but keeps scrolling. */
     static void hiddenBars(){
         section("hidden bars");
         DOMTreeElement box = div("w-[100px] h-[100px] overflow-scroll scrollbar-hidden scrollbar-gutter");
@@ -215,7 +215,7 @@ public class ScrollTest extends Harness {
         check("thumb colour inherited", CTMLScroll.thumbColor(inherited.style()) != CTMLScroll.DEFAULT_THUMB_COLOR, true);
     }
 
-    /** A line that is not allowed to wrap is something to scroll through. */
+    /** Unwrapped text scrolls. */
     static void text(){
         section("text that will not wrap");
         DOMTreeElement box = text(div("w-[60px] h-[20px] overflow-x-auto whitespace-nowrap"),
@@ -225,7 +225,7 @@ public class ScrollTest extends Harness {
         check("and can be scrolled", laid.port().maxScrollX(), 29 * 6 - 60);
     }
 
-    /** truncate cuts the line short with dots; a scrollable box keeps all of it. */
+    /** truncate adds an ellipsis; scrollable boxes keep the full line. */
     static void truncation(){
         section("truncate");
         DOMTreeElement box = text(div("w-[60px] h-[20px] truncate"), "a line far wider than the box");
@@ -244,7 +244,7 @@ public class ScrollTest extends Harness {
         check("nothing is cut without a clip", only(spilling).lines().get(0).width(), 29 * 6);
     }
 
-    /** Stable keeps the room whether a bar is there or not, and both-edges keeps it on the near side too. */
+    /** stable and both-edges gutter modes. */
     static void gutterModes(){
         section("gutter modes");
         DOMTreeElement stable = div("w-[100px] h-[100px] overflow-y-auto scrollbar-gutter-stable");
@@ -286,7 +286,7 @@ public class ScrollTest extends Harness {
         check("no bars, no room", only(bare).port().gutterRight(), 0);
     }
 
-    /** A box told to keep the wheel does not hand it outwards once it has nothing left to give. */
+    /** overscroll containment. */
     static void overscroll(){
         section("overscroll-behavior");
         for (String behaviour : new String[]{ "overscroll-auto", "overscroll-contain" }) {
@@ -303,7 +303,7 @@ public class ScrollTest extends Harness {
         }
     }
 
-    /** The arrows, the pages and the ends, against whatever the keyboard is pointed at. */
+    /** Arrow, page and home/end keys. */
     static void keyboard(){
         section("keyboard");
         DOMTreeElement box = div("w-[100px] h-[100px] overflow-y-scroll");
@@ -333,7 +333,7 @@ public class ScrollTest extends Harness {
                 net.tutla.craftytml.client.render.CTMLFocus.at(laid, 10, 10), box);
     }
 
-    /** A box asked to slide heads for the offset over several frames rather than landing on it. */
+    /** Smooth scrolling over several frames. */
     static void smooth(){
         section("smooth scrolling");
         // scroll-glide slides everything, the wheel and the keys included
@@ -390,7 +390,7 @@ public class ScrollTest extends Harness {
         check("and lands there", scripted.getScrollY(), 100);
     }
 
-    /** What is on show stays put when something above it grows. */
+    /** Scroll anchoring when content above grows. */
     static void anchoring(){
         section("scroll anchoring");
         DOMTreeElement box = div("w-[100px] h-[100px] overflow-y-scroll");
@@ -424,13 +424,13 @@ public class ScrollTest extends Harness {
         check("so the scroll stays put", loose.getScrollY(), 100);
     }
 
-    /** Restyles an element from scratch, since applying classes only fills in what is not set yet. */
+    /** Restyles an element from scratch (applying classes only fills unset values). */
     static void grow(DOMTreeElement element, String classes){
         element.getElement().setStyle(null);
         element.getElement().applyClassStyles(classes);
     }
 
-    /** Scrolling a child into view, from the nearest edge and no further. */
+    /** Scroll into view from the nearest edge. */
     static void intoView(){
         section("scroll into view");
         DOMTreeElement box = div("w-[100px] h-[100px] overflow-y-scroll");
@@ -464,7 +464,7 @@ public class ScrollTest extends Harness {
         check("and one pass was enough", CTMLScroll.intoView(only(outer), deep), false);
     }
 
-    /** A window of another size puts the content back where it was looking, not on the same pixel. */
+    /** Scroll position is kept by share across resizes. */
     static void shares(){
         section("scroll across a resize");
         DOMTreeElement page = root("w-full h-full");
@@ -483,7 +483,7 @@ public class ScrollTest extends Harness {
         check("still half way along", box.getScrollY(), 90);
     }
 
-    /** The three properties a script has for scrolling a box. */
+    /** scrollx, scrolly and scrollinto from scripts. */
     static void fromScript(){
         section("scrolling from a script");
         DOMTreeElement box = div("w-[100px] h-[100px] overflow-scroll");

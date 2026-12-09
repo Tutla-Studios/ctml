@@ -2,7 +2,7 @@ import net.tutla.craftytml.client.dom.DOMTreeElement;
 import net.tutla.craftytml.client.render.CTMLLayout;
 import net.tutla.craftytml.client.tusan.register.PropertyRegistry;
 
-/** Tables and multi column: column widths from the content, rows as tall as their cells, balanced columns. */
+/** Tables and multi-column: content widths, row heights and balanced columns. */
 public class TableTest extends Harness {
     public static void main(String[] args){
         PropertyRegistry.init();

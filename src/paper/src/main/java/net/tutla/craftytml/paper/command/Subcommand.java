@@ -5,11 +5,9 @@ import org.bukkit.command.CommandSender;
 import java.util.List;
 
 /**
- * One {@code /ctml} subcommand: how it is written, what help says about it, what it does and what tab
- * offers for it. {@link CTMLCommand} only finds the subcommand by name and hands it the arguments.
+ * One {@code /ctml} subcommand: usage, help, behaviour and completion. {@link CTMLCommand} dispatches to it by name.
  *
- * <p>The arguments a subcommand is handed still start with its own name, so its first argument is at
- * index 1, the same index the player sees counting the words after {@code /ctml}.
+ * <p>args still includes the subcommand name, so the first argument is at index 1.
  */
 public abstract class Subcommand {
     private final String name;
@@ -17,7 +15,7 @@ public abstract class Subcommand {
     private final String summary;
     private final List<String> detail;
 
-    /** A subcommand, with how it is written, a line on what it does, and the lines help adds after it. */
+    /** Creates a subcommand with its usage, one-line summary and extra help lines. */
     protected Subcommand(String name, String usage, String summary, String... detail){
         this.name = name;
         this.usage = usage;
@@ -30,15 +28,15 @@ public abstract class Subcommand {
     public String summary(){ return summary; }
     public List<String> detail(){ return detail; }
 
-    /** Runs it, and says something whatever happens: a success, a failure and why, or how it is written. */
+    /** Runs it. Always reports something: success, the failure reason, or usage. */
     public abstract boolean run(CommandSender sender, String[] args);
 
-    /** What can go in the argument being typed, the last one. Nothing, unless the subcommand says. */
+    /** Completions for the last argument. None by default. */
     public List<String> complete(CommandSender sender, String[] args){
         return List.of();
     }
 
-    /** Input this subcommand could not read, and its own usage under it. */
+    /** Reports bad input followed by the usage. */
     protected boolean usage(CommandSender sender, String problem){
         return Reply.usage(sender, problem, usage);
     }

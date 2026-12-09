@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A table: rows down, cells across, and columns as wide as what is in them.
+ * A table; columns size to their content.
  *
  * @ctml.group table
  * @ctml.properties none

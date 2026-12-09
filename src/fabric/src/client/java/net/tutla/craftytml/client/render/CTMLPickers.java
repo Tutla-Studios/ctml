@@ -14,17 +14,12 @@ import java.time.format.TextStyle;
 import java.util.Locale;
 
 /**
- * The two pickers that open under an input: a calendar under a date, and a colour picker under a colour.
- * They are drawn over everything else, the way a select's list is, and are not styled by classes.
+ * The popups for date (calendar) and color (picker) inputs. Drawn on top, not styled by classes.
  *
- * <p>The calendar is a month of days with arrows to walk months and years and a row to pick today or
- * clear the date. The colour picker has four ways to choose, switched by tabs along its top: a hue wheel
- * with a saturation and brightness square inside it, a saturation and brightness box with a hue bar
- * under it, a slider each for red, green, blue, hue, saturation and brightness, and a grid of swatches.
- * Under all of them is the colour as it stands and its hex, which can be typed over while it is open.
+ * <p>Calendar: a month grid, month/year arrows, today and clear. Colour picker tabs: hue wheel with SV square, SV box
+ * with hue bar, RGB/HSV sliders, and swatches; plus the current colour and an editable hex field.
  *
- * <p>Every geometry in here is worked out from the popup's corner by the same few numbers, so what is
- * drawn, what a press lands on and what a drag follows cannot drift apart.
+ * <p>All geometry derives from the popup corner, so drawing, hit testing and dragging always agree.
  */
 final class CTMLPickers {
     private CTMLPickers(){}
@@ -69,7 +64,7 @@ final class CTMLPickers {
     private static final String[] TABS = { "wheel", "box", "bars", "swatch" };
     private static final String[] CHANNELS = { "R", "G", "B", "H", "S", "V" };
 
-    /** Where the popup sits as { x, y, width, height }: under its box, or over it where there is no room. */
+    /** Popup position as { x, y, width, height }: below the box, or above if there's no room. */
     static int[] area(CTMLLayout.Box box, Input input, int screenWidth, int screenHeight){
         boolean date = input.kind() == Input.Kind.DATE;
         int w = date ? DATE_W : COLOR_W;
@@ -102,7 +97,7 @@ final class CTMLPickers {
         g.text(font, text, x + (w - font.width(text)) / 2, y + (h - font.lineHeight) / 2 + 1, color, false);
     }
 
-    /** The grey and white squares that show through a colour that is not opaque. */
+    /** Checkerboard shown behind translucent colours. */
     static void checker(GuiGraphicsExtractor g, int x, int y, int w, int h){
         for (int cy = 0; cy < h; cy += 4) {
             for (int cx = 0; cx < w; cx += 4) {
@@ -112,7 +107,7 @@ final class CTMLPickers {
         }
     }
 
-    /** A small marker on a picker: a white square with a dark edge, so it shows on any colour. */
+    /** A white square marker with a dark edge. */
     private static void marker(GuiGraphicsExtractor g, int x, int y){
         g.fill(x - 3, y - 3, x + 4, y + 4, 0xFF000000);
         g.fill(x - 2, y - 2, x + 3, y + 3, TEXT);
@@ -121,7 +116,7 @@ final class CTMLPickers {
 
     // ---- the calendar ----
 
-    /** The first day of the grid: the Monday on or before the first of the month. */
+    /** First grid day: the Monday on or before the 1st. */
     private static LocalDate gridStart(YearMonth month){
         LocalDate first = month.atDay(1);
         return first.minusDays(first.getDayOfWeek().getValue() - 1);
@@ -176,7 +171,7 @@ final class CTMLPickers {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
-    /** A press anywhere in the calendar. Says whether it was inside, which is whether it was taken. */
+    /** Handles a calendar press. Returns whether it was inside. */
     static boolean pressDate(Input input, DOMContext ctx, DOMTreeElement element, int[] a, double px, double py){
         if (!inside(a, px, py)) return false;
         int x = (int) px - a[0] - 1;
@@ -204,7 +199,7 @@ final class CTMLPickers {
         return true;
     }
 
-    /** The keys of a date: they walk the calendar while it is open and step the date while it is not. */
+    /** Date keys: navigate the open calendar, or step the date when closed. */
     static boolean dateKey(DOMContext ctx, DOMTreeElement focus, Input input, int key){
         boolean confirm = key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER
                 || key == InputConstants.KEY_SPACE;
@@ -324,7 +319,7 @@ final class CTMLPickers {
                 cy - WHEEL_HALF + Math.round((1 - input.brightness()) * side));
     }
 
-    /** A hue from the direction of a point from the middle: red to the right, going clockwise on the screen. */
+    /** Hue from a point's direction from the centre: red to the right, clockwise. */
     private static float angle(double dx, double dy){
         double turns = Math.atan2(dy, dx) / (2 * Math.PI);
         return (float) (turns < 0 ? turns + 1 : turns);
@@ -349,7 +344,7 @@ final class CTMLPickers {
         g.fill(at, hy - 1, at + 1, hy + 11, TEXT);
     }
 
-    /** The colour one channel's slider would have if it were at a share of its length, the others as they stand. */
+    /** The colour with one channel set to a share of its slider. */
     private static int withChannel(Input input, int channel, float share){
         int rgb = input.rgb();
         int r = (rgb >> 16) & 0xFF;
@@ -398,7 +393,7 @@ final class CTMLPickers {
         }
     }
 
-    /** The swatch at a row and column: a row of greys, then six rows of the hues going from pale to dark. */
+    /** Swatch colour: a row of greys, then six rows of hues from pale to dark. */
     private static int swatch(int row, int col){
         if (row == 0) return ColorMath.hsvToRgb(0, 0, col / 11.0f);
         float[] saturation = { 0.25f, 0.5f, 0.75f, 1.0f, 1.0f, 1.0f };
@@ -417,16 +412,12 @@ final class CTMLPickers {
         }
     }
 
-    /** Applies whatever a picked point means to the colour and tells the callback if the colour moved. */
+    /** Applies a picked point to the colour and fires the callback if it changed. */
     private static void apply(DOMContext ctx, DOMTreeElement element, boolean moved){
         if (moved) CTMLControls.fire(ctx, element, 0);
     }
 
-    /**
-     * What a press at this spot starts following while the button is held, or null where nothing in the
-     * picker can be dragged there. The first value is taken by the press itself, so a click and the start of
-     * a drag agree.
-     */
+    /** What a press here drags in the picker, or null. The press itself applies the first value. */
     static CTMLControls.Hold holdColor(Input input, DOMContext ctx, DOMTreeElement element, int[] a, double px, double py){
         int x = a[0] + 1;
         int y = a[1] + 1 + BODY_Y;
@@ -487,7 +478,7 @@ final class CTMLPickers {
         };
     }
 
-    /** A press anywhere in the picker. Says whether it was inside, which is whether it was taken. */
+    /** Handles a picker press. Returns whether it was inside. */
     static boolean pressColor(Input input, DOMContext ctx, DOMTreeElement element, int[] a, double px, double py){
         if (!inside(a, px, py)) return false;
         int x = a[0] + 1;
@@ -510,7 +501,7 @@ final class CTMLPickers {
         return true;
     }
 
-    /** The keys of a colour: they switch the picker's tabs and type its hex while it is open. */
+    /** Colour keys: switch tabs and type hex while open. */
     static boolean colorKey(DOMContext ctx, DOMTreeElement focus, Input input, int key){
         boolean confirm = key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER;
         if (!input.isOpen()) {

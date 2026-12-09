@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.render.CTMLLayout;
 import net.tutla.craftytml.client.render.CTMLScroll;
 import net.tutla.craftytml.client.tusan.register.PropertyRegistry;
 
-/** Block flow, line boxes, text nodes, vertical-align, collapsing margins, sticky, fixed and caching. */
+/** Block flow, line boxes, text nodes, vertical-align, margin collapsing, sticky, fixed and caching. */
 public class FlowTest extends Harness {
     public static void main(String[] args){
         PropertyRegistry.init();
@@ -30,7 +30,7 @@ public class FlowTest extends Harness {
         report();
     }
 
-    /** Text nodes keep their place among the elements, which is what interleaving means. */
+    /** Text nodes keep their place among elements. */
     static void interleaving(){
         section("text between elements");
         DOMTreeElement box = div("w-[200px]");
@@ -80,7 +80,7 @@ public class FlowTest extends Harness {
         check("and keeps the lines in order", laid.lines().get(1).content() + "@" + laid.lines().get(1).y(), "bb@9");
     }
 
-    /** An inline element is broken across the lines it reaches, one box for each of them. */
+    /** Inline elements fragment across lines. */
     static void fragmentation(){
         section("inline fragments");
         DOMTreeElement box = div("w-[36px]");
@@ -178,7 +178,7 @@ public class FlowTest extends Harness {
         return box;
     }
 
-    /** Where a line is allowed to break: at spaces, inside a wall of cjk, and inside a word when asked. */
+    /** Line breaks: at spaces, within cjk, and inside words when allowed. */
     static void breaking(){
         section("break opportunities");
         // the stub makes every character six wide, so 24 pixels is four of them to a line
@@ -212,7 +212,7 @@ public class FlowTest extends Harness {
         check("a word that fits a line of its own is left alone", laid.lines().get(1).content(), "bbbb");
     }
 
-    /** A line that reads right to left puts its runs in that order, not just its characters. */
+    /** Rtl lines reorder runs, not just characters. */
     static void rightToLeft(){
         section("right to left");
         // two hebrew words with a styled one between them: read right to left, the first word is rightmost
@@ -238,13 +238,13 @@ public class FlowTest extends Harness {
         check("nothing moves in a left to right line", laid.lines().get(0).x() + "," + laid.children().get(0).x(), "0,12");
     }
 
-    /** Where a line of text with the given content ended up. */
+    /** X of the text line with this content. */
     static int xOf(CTMLLayout.Box box, String content){
         for (CTMLLayout.TextLine line : box.lines()) if (line.content().equals(content)) return line.x();
         return -1;
     }
 
-    /** line-clamp keeps the first few lines and puts the dots on the end of the last one. */
+    /** line-clamp keeps the first lines with an ellipsis on the last. */
     static void clamping(){
         section("line-clamp");
         DOMTreeElement box = text(div("w-[30px] line-clamp-2"), "aa bb cc dd ee");
@@ -295,7 +295,7 @@ public class FlowTest extends Harness {
         check("margins do not collapse across text", laid.children().get(0).y(), 17);
     }
 
-    /** A margin goes out through an edge that has nothing on it, which is what parent/child collapsing is. */
+    /** Parent/child margin collapsing through empty edges. */
     static void collapsingThroughEdges(){
         section("collapsing through a parent's edge");
         DOMTreeElement outer = div("w-[100px]");
@@ -431,7 +431,7 @@ public class FlowTest extends Harness {
         check("but setting a scroll back to what it was does not", DOMTreeNode.revision(), settled);
     }
 
-    /** A dragged box comes back to the spot it was put, not to the same pixel count. */
+    /** Dragged boxes keep their relative position across resizes. */
     static void dragResize(){
         section("dragging across a resize");
         DOMTreeElement parent = div("w-1/2 h-[50px]");
@@ -461,7 +461,7 @@ public class FlowTest extends Harness {
         check("and back again when the window comes back", dragged.getDragX(), 90);
     }
 
-    /** A sticky box inside another one answers both of them. */
+    /** Nested sticky boxes respect both containers. */
     static void stickyNesting(){
         section("sticky inside sticky");
         DOMTreeElement scroller = div("w-[100px] h-[50px] overflow-y-auto");
@@ -486,7 +486,7 @@ public class FlowTest extends Harness {
         check("a header in a wrapper sticks too", laid.children().get(0).children().get(0).y(), 0);
     }
 
-    /** A box whose subtree has not changed is the same box, so one style change is one subtree's work. */
+    /** Unchanged subtrees reuse their boxes. */
     static void reuse(){
         section("reusing what was laid out before");
         DOMTreeElement page = root("w-full h-full");

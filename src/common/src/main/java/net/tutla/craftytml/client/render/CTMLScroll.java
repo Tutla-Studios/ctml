@@ -7,21 +7,17 @@ import net.tutla.craftytml.client.dom.DOMTreeElement;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Everything overflow: what a box cuts off, what the user is allowed to scroll, where its bars sit
- * and how the wheel and those bars move the content.
- * Kept away from the screen and the renderer so the geometry can be worked out without a running game.
- */
+/** Overflow logic: clipping, user scrolling, scrollbar geometry, and wheel/bar handling. No game dependency. */
 public final class CTMLScroll {
-    /** How thick a bar is when nothing says otherwise. */
+    /** Default scrollbar thickness. */
     public static final int DEFAULT_THICKNESS = 4;
-    /** However little there is to scroll, the thumb stays big enough to grab. */
+    /** Minimum thumb length. */
     public static final int MIN_THUMB = 8;
-    /** Gui pixels the content moves for one notch of the wheel, and for one press of an arrow key. */
+    /** Pixels per wheel notch or arrow key. */
     public static final int WHEEL_STEP = 12;
-    /** How much of the scrollport a page up or down keeps, so the eye has something to carry over. */
+    /** Overlap kept on page up/down. */
     public static final int PAGE_OVERLAP = 12;
-    /** Roughly how long a smooth scroll takes to cover most of its distance, in seconds. */
+    /** Smooth scroll time constant, in seconds. */
     public static final float SLIDE_TAU = 0.07f;
 
     public static final int DEFAULT_TRACK_COLOR = 0x33000000;
@@ -39,10 +35,7 @@ public final class CTMLScroll {
         return beside(style.get(ElementStyle.OVERFLOW_Y, Overflow.VISIBLE), style.get(ElementStyle.OVERFLOW_X, Overflow.VISIBLE));
     }
 
-    /**
-     * What an axis ends up meaning next to the other one, the way css computes it: nothing can spill out
-     * of a box that scrolls the other way, so visible turns into auto and clip into hidden.
-     */
+    /** Css overflow computation: if the other axis scrolls, visible becomes auto and clip becomes hidden. */
     private static Overflow beside(Overflow own, Overflow other){
         if (other != Overflow.SCROLL && other != Overflow.AUTO) return own;
         return switch (own) {
@@ -52,22 +45,22 @@ public final class CTMLScroll {
         };
     }
 
-    /** Whether the axis cuts off what reaches past it. */
+    /** Whether the axis clips. */
     public static boolean clips(Overflow axis){
         return axis != Overflow.VISIBLE;
     }
 
-    /** Whether the axis keeps a scroll offset at all. Clip is the one that cuts off and stays put. */
+    /** Whether the axis has a scroll offset (not clip). */
     public static boolean scrolls(Overflow axis){
         return axis == Overflow.HIDDEN || axis == Overflow.SCROLL || axis == Overflow.AUTO;
     }
 
-    /** Whether the user may move it, by a bar or by the wheel. Hidden scrolls, but only from code. */
+    /** Whether the user can scroll it (scroll or auto; hidden is script-only). */
     public static boolean userScrolls(Overflow axis){
         return axis == Overflow.SCROLL || axis == Overflow.AUTO;
     }
 
-    /** Whether a wheel this box cannot use is handed on to the box around it. */
+    /** Whether unused wheel scroll passes to the parent. */
     public static ElementStyle.Overscroll overscrollX(ElementStyle style){
         return style.get(ElementStyle.OVERSCROLL_BEHAVIOR_X, ElementStyle.Overscroll.AUTO);
     }
@@ -77,10 +70,8 @@ public final class CTMLScroll {
     }
 
     /**
-     * Whether a scroll slides rather than landing at once. scroll-smooth means what css means by it:
-     * the scrolls that are asked for slide and the wheel and the keys land where they are put, since
-     * that is all css promises and anything else makes the wheel feel like it is lagging. scroll-glide
-     * is ctml's own, for a ui that is looked at rather than read: it slides those two as well.
+     * Whether this scroll slides. scroll-smooth slides only requested scrolls (asked); scroll-glide also slides wheel
+     * and keys.
      */
     public static boolean slides(ElementStyle style, boolean asked){
         return switch (style.get(ElementStyle.SCROLL_BEHAVIOR, ElementStyle.ScrollBehavior.AUTO)) {
@@ -90,7 +81,7 @@ public final class CTMLScroll {
         };
     }
 
-    /** Whether what is on show is held still when something above it changes size. */
+    /** Whether scroll anchoring is on. */
     public static boolean anchors(ElementStyle style){
         return style.get(ElementStyle.OVERFLOW_ANCHOR, ElementStyle.OverflowAnchor.AUTO)
                 == ElementStyle.OverflowAnchor.AUTO;
@@ -107,24 +98,20 @@ public final class CTMLScroll {
     }
 
     /**
-     * How much room is kept for the bars inside the box. Auto, the default, keeps none and lets them
-     * float over the content; stable keeps the far edge clear whenever the axis could scroll at all,
-     * whether a bar is there yet or not, and both-edges keeps the same room on the near edge as well.
+     * Scrollbar room: AUTO reserves none (bars overlay), STABLE reserves the far edge whenever the axis can scroll,
+     * BOTH_EDGES both edges.
      */
     public static ElementStyle.ScrollbarGutter gutter(ElementStyle style){
         if (barsHidden(style)) return ElementStyle.ScrollbarGutter.AUTO;
         return style.get(ElementStyle.SCROLLBAR_GUTTER, ElementStyle.ScrollbarGutter.AUTO);
     }
 
-    /**
-     * How wide the room kept on an axis is: nothing, or a bar's worth however things turn out.
-     * Only an axis that could show a bar keeps any, so an axis that is merely hidden keeps none.
-     */
+    /** Gutter width for an axis: 0, or the bar thickness if the axis can show a bar. */
     public static int gutterFor(ElementStyle style, Overflow axis){
         return gutter(style) != ElementStyle.ScrollbarGutter.AUTO && userScrolls(axis) ? thickness(style) : 0;
     }
 
-    /** Whether the same room is kept on the near edge too, so the content stays where it was. */
+    /** Whether the near edge also gets a gutter. */
     public static boolean bothEdges(ElementStyle style){
         return gutter(style) == ElementStyle.ScrollbarGutter.BOTH_EDGES;
     }
@@ -141,7 +128,7 @@ public final class CTMLScroll {
         return Math.max(0, style.get(ElementStyle.SCROLLBAR_RADIUS, 0));
     }
 
-    /** scroll always offers a bar, auto only once there is something to scroll, and hidden bars never do. */
+    /** scroll always shows a bar, auto when there is overflow, and never with hidden bars. */
     public static boolean showsBar(ElementStyle style, Overflow axis, boolean overflowing){
         if (barsHidden(style)) return false;
         return axis == Overflow.SCROLL || (axis == Overflow.AUTO && overflowing);
@@ -157,13 +144,13 @@ public final class CTMLScroll {
 
     // ---- where the bars sit ----
 
-    /** A track and the thumb inside it, both already in screen pixels. */
+    /** A scrollbar's track and thumb in screen pixels. */
     public record Bar(boolean vertical, int x, int y, int width, int height,
                       int thumbX, int thumbY, int thumbWidth, int thumbHeight) {
         public int right(){ return x + width; }
         public int bottom(){ return y + height; }
 
-        /** How far the thumb can travel, which is what a drag gets measured against. */
+        /** Thumb travel distance. */
         public int travel(){ return vertical ? height - thumbHeight : width - thumbWidth; }
 
         public boolean holds(double mouseX, double mouseY){
@@ -176,7 +163,7 @@ public final class CTMLScroll {
         }
     }
 
-    /** The vertical bar of a box, or null when it has none. It runs down the right of the scrollport. */
+    /** The vertical bar, on the right of the scrollport, or null. */
     public static Bar verticalBar(CTMLLayout.Box box){
         if (!showsVerticalBar(box)) return null;
         CTMLLayout.Port port = box.port();
@@ -193,7 +180,7 @@ public final class CTMLScroll {
         return new Bar(true, x, port.y(), thick, height, x, thumbY, thick, thumb);
     }
 
-    /** The horizontal bar of a box, or null when it has none. It runs along the bottom of the scrollport. */
+    /** The horizontal bar, along the bottom of the scrollport, or null. */
     public static Bar horizontalBar(CTMLLayout.Box box){
         if (!showsHorizontalBar(box)) return null;
         CTMLLayout.Port port = box.port();
@@ -208,7 +195,7 @@ public final class CTMLScroll {
         return new Bar(false, port.x(), y, width, thick, thumbX, y, thumb, thick);
     }
 
-    /** The thumb takes up as much of the track as the port takes up of the content. */
+    /** Thumb length, proportional to port over content. */
     private static int thumbSize(int track, int port, int content){
         if (content <= 0 || port >= content) return track;
         int size = Math.round(track * (port / (float) content));
@@ -222,7 +209,7 @@ public final class CTMLScroll {
 
     // ---- moving the content ----
 
-    /** A bar the user has hold of, which maps however far the cursor went onto however far the content can go. */
+    /** A grabbed scrollbar, mapping cursor movement to scroll. */
     public static final class Grip {
         private final DOMTreeElement element;
         private final boolean vertical;
@@ -244,10 +231,7 @@ public final class CTMLScroll {
             return element;
         }
 
-        /**
-         * Scrolls to wherever the cursor has got to, measured from where the thumb was grabbed rather than
-         * one frame to the next, so a movement that arrives late or lands off the track cannot drift.
-         */
+        /** Scrolls to match the cursor, relative to the grab point, so late or off-track moves don't drift. */
         public void follow(double mouseX, double mouseY){
             double moved = (vertical ? mouseY : mouseX) - grabAt;
             int scroll = travel <= 0
@@ -258,10 +242,7 @@ public final class CTMLScroll {
         }
     }
 
-    /**
-     * Takes hold of whatever scrollbar the press landed on, or null. A press on the track rather than the
-     * thumb pulls the thumb under the cursor first, so the drag that follows carries on from there.
-     */
+    /** Grabs the scrollbar under a press, or null. A track press first jumps the thumb under the cursor. */
     public static Grip grab(CTMLLayout.Box root, double mouseX, double mouseY){
         return root == null ? null : searchBars(root, mouseX, mouseY);
     }
@@ -306,10 +287,7 @@ public final class CTMLScroll {
         return new Grip(box.element(), bar.vertical(), scroll, pos, travel, maxScroll);
     }
 
-    /**
-     * Hands a turn of the wheel to the innermost box under the cursor that can take it, falling out to the
-     * box around it once that one has nothing left to give, which is what a browser does.
-     */
+    /** Scrolls the innermost box under the cursor that can, passing leftover to its ancestors. */
     public static boolean wheel(CTMLLayout.Box root, double mouseX, double mouseY, double deltaX, double deltaY){
         if (root == null) return false;
         int dx = Math.round((float) deltaX * WHEEL_STEP);
@@ -345,10 +323,7 @@ public final class CTMLScroll {
         return true;
     }
 
-    /**
-     * Whether a box keeps a wheel it cannot use rather than handing it outwards, which is css's
-     * overscroll-behavior. Only an axis the user may scroll at all can hold onto one.
-     */
+    /** Whether a box keeps unused wheel scroll (overscroll-behavior). Only on user-scrollable axes. */
     private static boolean contains(CTMLLayout.Box box, int dx, int dy){
         ElementStyle style = box.style();
         boolean heldX = dx != 0 && box.userScrollsX() && overscrollX(style) != ElementStyle.Overscroll.AUTO;
@@ -356,7 +331,7 @@ public final class CTMLScroll {
         return heldX || heldY;
     }
 
-    /** Moves a box's content by however much, clamped to what there is, smoothly where it asked for that. */
+    /** Scrolls a box's content by a clamped amount, smoothly if configured. */
     private static void nudge(CTMLLayout.Box box, int dx, int dy){
         CTMLLayout.Port port = box.port();
         scrollTo(box,
@@ -364,18 +339,12 @@ public final class CTMLScroll {
                 Math.clamp(target(box, true) + dy, 0, port.maxScrollY()), false);
     }
 
-    /**
-     * Where the content is heading, which for a box part way through a smooth scroll is further on
-     * than where it is now: a second notch has to add to the first rather than start again from it.
-     */
+    /** Where the content is heading, so repeated notches during a slide add up. */
     private static int target(CTMLLayout.Box box, boolean vertical){
         return vertical ? box.element().getScrollTargetY() : box.element().getScrollTargetX();
     }
 
-    /**
-     * Puts a box's content at an offset, sliding there if the box asked to slide. asked is true for a
-     * scroll the ui or a script went looking for, which is the only kind css slides.
-     */
+    /** Scrolls a box to an offset, sliding if configured. asked marks script or ui requested scrolls. */
     public static void scrollTo(CTMLLayout.Box box, int scrollX, int scrollY, boolean asked){
         if (slides(box.style(), asked)) box.element().slideScrollTo(scrollX, scrollY);
         else box.element().setScrollOffset(scrollX, scrollY);
@@ -383,7 +352,7 @@ public final class CTMLScroll {
 
     // ---- the keyboard ----
 
-    /** What a key asks a scroll container to do. The screen turns its key codes into these. */
+    /** Scroll keys, mapped from key codes by the screen. */
     public enum Nudge {
         LINE_UP, LINE_DOWN, LINE_LEFT, LINE_RIGHT, PAGE_UP, PAGE_DOWN, TO_START, TO_END;
 
@@ -393,10 +362,8 @@ public final class CTMLScroll {
     }
 
     /**
-     * Hands a key to a scroll container, falling out to the one around it once that one has nothing
-     * left to give, the same way the wheel does. focus is whatever the user last scrolled or pressed
-     * on; with nothing focused the outermost scroll container takes it, which is the closest thing
-     * to a browser scrolling the page when nothing else has the keyboard.
+     * Scrolls from a key, passing leftover outward like the wheel. Starts at focus, or the outermost scroll container
+     * if nothing is focused.
      */
     public static boolean key(CTMLLayout.Box root, DOMTreeElement focus, Nudge nudge){
         if (root == null || nudge == null) return false;
@@ -415,7 +382,7 @@ public final class CTMLScroll {
         return false;
     }
 
-    /** One key against one box, or false when that box has nothing left to give along the way asked. */
+    /** Applies a key to one box. False if it can't scroll further that way. */
     private static boolean press(CTMLLayout.Box box, Nudge nudge){
         CTMLLayout.Port port = box.port();
         boolean vertical = nudge.isVertical();
@@ -441,7 +408,7 @@ public final class CTMLScroll {
         return true;
     }
 
-    /** The outermost box that can be scrolled at all, which stands in for the page itself. */
+    /** The outermost scrollable box (stands in for the page). */
     private static CTMLLayout.Box outermost(CTMLLayout.Box box){
         if (!shown(box)) return null;
         if (box.userScrollsX() || box.userScrollsY()) return box;
@@ -452,7 +419,7 @@ public final class CTMLScroll {
         return null;
     }
 
-    /** The boxes from the root down to the one holding an element, outermost first, or empty. */
+    /** Boxes from the root to the element's box, outermost first, or empty. */
     public static List<CTMLLayout.Box> path(CTMLLayout.Box root, DOMTreeElement element){
         List<CTMLLayout.Box> path = new ArrayList<>();
         return walkTo(root, element, path) ? path : List.of();
@@ -468,10 +435,7 @@ public final class CTMLScroll {
 
     // ---- sliding, holding still and bringing into view ----
 
-    /**
-     * Moves every box that is part way through a smooth scroll on by however long the last frame took.
-     * True when something moved, which is the screen's cue to lay out again.
-     */
+    /** Advances smooth scrolls by the frame time. Returns true if something moved, so the screen relays out. */
     public static boolean animate(CTMLLayout.Box box, float seconds){
         if (box == null || seconds <= 0) return false;
         boolean moved = box.element().advanceScroll(seconds, SLIDE_TAU);
@@ -480,15 +444,10 @@ public final class CTMLScroll {
     }
 
     /**
-     * Holds what is on show still when something above it changes size, which is css's scroll anchoring.
-     * Each scroll container picks the deepest box showing through its scrollport and remembers where in
-     * the scrollport that box sat; next time round, anything that moved it is taken off the scroll offset
-     * instead of moving under the user's eye. True when an offset was corrected, so whatever called can
-     * lay out again and draw the held position rather than next frame's.
+     * Scroll anchoring: each container remembers the deepest visible box and its position, and compensates the scroll
+     * offset if it moves. Returns true if an offset was corrected, so the caller can relay out.
      *
-     * <p>The deepest one is what css picks too, and it is what makes a resize inside the anchor hold
-     * still as well: holding the child itself only ever held the top of the child. It is also the answer
-     * for a container whose content is all one box, which has no child of its own worth holding.
+     * <p>Using the deepest box also keeps resizes inside the anchor stable, and handles containers with a single child.
      */
     public static boolean anchor(CTMLLayout.Box box){
         boolean moved = false;
@@ -536,7 +495,7 @@ public final class CTMLScroll {
         return true;
     }
 
-    /** How far past the near edge of the scrollport a box is drawn, before the scroll moved it. */
+    /** Box offset from the scrollport's near edge, before scrolling. */
     private static int showsAtY(CTMLLayout.Box box, CTMLLayout.Port port){
         return box.flowY() - port.y();
     }
@@ -545,16 +504,13 @@ public final class CTMLScroll {
         return box.flowX() - port.x();
     }
 
-    /** The box somewhere under this one that holds an element, or null where none does. */
+    /** The box under this one holding the element, or null. */
     private static CTMLLayout.Box boxFor(CTMLLayout.Box box, DOMTreeElement element){
         List<CTMLLayout.Box> path = path(box, element);
         return path.size() < 2 ? null : path.getLast();
     }
 
-    /**
-     * The deepest box showing through the scrollport, found by taking the first child that reaches into
-     * it and then the first of its own, as far down as that goes.
-     */
+    /** The deepest visible box: the first child reaching into the port, recursively. */
     private static CTMLLayout.Box anchorBox(CTMLLayout.Box box, CTMLLayout.Port port){
         CTMLLayout.Box picked = anchorChild(box, port);
         while (picked != null) {
@@ -565,7 +521,7 @@ public final class CTMLScroll {
         return null;
     }
 
-    /** The first child reaching into the scrollport, which is the one worth holding on to. */
+    /** The first child reaching into the scrollport. */
     private static CTMLLayout.Box anchorChild(CTMLLayout.Box box, CTMLLayout.Port port){
         for (CTMLLayout.Box child : box.children()) {
             if (child.isFixed() || child.offsetX() != 0 || child.offsetY() != 0) continue; // out of the flow
@@ -575,14 +531,10 @@ public final class CTMLScroll {
     }
 
     /**
-     * Scrolls every container above an element just far enough to bring it into view, which is css's
-     * scrollIntoView. The containers are taken innermost first, and each one is told where the element
-     * has got to by the scrolls already worked out rather than where it sits now, so a box inside two
-     * of them is brought all the way in one pass instead of the rest of the way a frame later.
+     * Scrolls every ancestor container just enough to show the element (scrollIntoView), innermost first, accounting
+     * for scrolls already computed so nested cases finish in one pass.
      *
-     * <p>What an outer container has to show is the part of the element its inner one can show, so the
-     * element is cut down to each scrollport on the way out: an element taller than the box it is in
-     * leaves that box to be brought into view rather than the whole of the element.
+     * <p>Each outer container only needs to show the part visible through the inner one.
      */
     public static boolean intoView(CTMLLayout.Box root, DOMTreeElement element){
         List<CTMLLayout.Box> path = path(root, element);
@@ -632,11 +584,7 @@ public final class CTMLScroll {
         return moved;
     }
 
-    /**
-     * Brings into view whatever any script asked for, anywhere in the tree. A script sets the id it
-     * wants on the container and the value is taken off it here, so it happens once rather than
-     * every frame for as long as the property is set.
-     */
+    /** Handles scrollinto requests anywhere in the tree, consuming each so it runs once. */
     public static boolean intoViewPending(CTMLLayout.Box root){
         return root != null && pending(root, root);
     }
@@ -654,10 +602,7 @@ public final class CTMLScroll {
         return moved;
     }
 
-    /**
-     * How far the content has to move along one axis to bring a span inside the port: nothing when it
-     * already is, and only as far as the nearer edge otherwise, so nothing scrolls further than it must.
-     */
+    /** Minimal scroll along one axis to bring a span into the port; 0 if already visible. */
     private static int reveal(int start, int end, int portStart, int portEnd){
         if (start >= portStart && end <= portEnd) return 0;
         if (end - start > portEnd - portStart) return start - portStart; // too big to fit: line up the near edge
@@ -677,17 +622,14 @@ public final class CTMLScroll {
 
     // ---- shared with hit testing ----
 
-    /** Whether the box is drawn at all, since nothing invisible answers the cursor. */
+    /** Whether the box is drawn (invisible boxes ignore the cursor). */
     static boolean shown(CTMLLayout.Box box){
         ElementStyle style = box.style();
         return style.get(ElementStyle.VISIBILITY) != ElementStyle.Visibility.HIDDEN
                 && style.get(ElementStyle.OPACITY, 1.0f) > 0.0f;
     }
 
-    /**
-     * Whether the cursor sits where this box has cut everything off, on either axis it clips.
-     * The room kept for the bars counts as inside, so a bar in its gutter stays grabbable.
-     */
+    /** Whether the cursor is in a region this box clips away. Gutters count as inside, so bars stay grabbable. */
     static boolean clipsAway(CTMLLayout.Box box, double mouseX, double mouseY){
         CTMLLayout.Port port = box.port();
         if (box.clipsX() && (mouseX < port.x() || mouseX >= port.right() + port.gutterRight())) return true;

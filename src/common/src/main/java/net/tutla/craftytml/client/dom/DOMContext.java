@@ -10,20 +10,17 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * What a screen's scripts and callbacks talk to: the variables the host put there, the callbacks it
- * registered by name, and the tree itself, which can be looked through by id.
+ * What a screen's scripts and callbacks use: host variables, callbacks registered by name, and the tree with lookup by
+ * id.
  *
- * <p>Every element in the tree is named: one that a script gave an id keeps it, and one that was
- * given none has an id made up for it when the context is built, so {@link #getElementById} can
- * reach anything whether or not whoever wrote the script thought to name it.
+ * <p>Every element has an id; unnamed ones get a generated id when the context is built, so {@link #getElementById} can
+ * reach anything.
  *
- * <p>Every string the tree shows is read through {@link #resolve}, so ${name} anywhere in it is
- * the variable of that name as it stands this frame. Putting a variable here is what makes the
- * screen say something new: nothing else has to be told.
+ * <p>Every displayed string goes through {@link #resolve}, so ${name} shows the variable's current value. Changing a
+ * variable via putVariable is all it takes to update the screen.
  *
- * <p>It can also remember what the user did to the tree, by {@link #rememberState} and
- * {@link #restoreState}. Nothing calls those on its own: a screen opening or closing keeps nothing
- * unless the host asks it to.
+ * <p>{@link #rememberState} and {@link #restoreState} save and restore drag and scroll positions; nothing calls them
+ * automatically.
  */
 public class DOMContext {
     private final HashMap<String, Object> variables = new HashMap<>();
@@ -52,9 +49,8 @@ public class DOMContext {
     }
 
     /**
-     * Puts a variable there and tells the screen, so every string that names it is read again and
-     * whatever it was showing changes with it. This is the door: the map behind it is this context's
-     * own, since a value changed behind the screen's back is one nothing would redraw for.
+     * Sets a variable and refreshes every string that uses it. Always go through this; changing the map directly won't
+     * redraw.
      */
     public void putVariable(String name, Object value){
         if (name == null) return;
@@ -63,7 +59,7 @@ public class DOMContext {
         refresh();
     }
 
-    /** Takes a variable away, which leaves every string that named it reading as empty. */
+    /** Removes a variable; strings using it then show it as empty. */
     public void removeVariable(String name){
         if (name == null || !variables.containsKey(name)) return;
         variables.remove(name);
@@ -79,11 +75,8 @@ public class DOMContext {
     }
 
     /**
-     * Reads a string the way the screen shows it: ${name} is the variable of that name, and one
-     * nothing has put there yet reads as nothing at all rather than leaving the braces on show.
-     * $${ is how a string says ${ and means it.
-     *
-     * <p>A string with no ${ in it is handed straight back, which is almost every string there is.
+     * Fills ${name} with the variable's value, or nothing if unset. $${ escapes a literal ${. Strings without ${ are
+     * returned as-is.
      */
     public String resolve(String raw){
         if (raw == null) return null;
@@ -112,15 +105,14 @@ public class DOMContext {
         return out.append(raw, from, raw.length()).toString();
     }
 
-    /** Whether a string has anything in it for {@link #resolve} to do. */
+    /** Whether the string contains a ${ for {@link #resolve}. */
     public static boolean hasVariables(String raw){
         return raw != null && raw.contains("${");
     }
 
     /**
-     * Says that every string naming a variable is out of date: the ones that are text are laid out
-     * again, and the ones that are class lists are read onto their elements afresh. Only the elements
-     * carrying a ${ are touched, so a variable nothing mentions costs a walk and no layout.
+     * Re-resolves every element using a variable: text is relaid out and class lists re-parsed. Elements without ${ are
+     * skipped.
      */
     public void refresh(){
         if (headNode == null) return;
@@ -134,8 +126,8 @@ public class DOMContext {
     }
 
     /**
-     * Calls the callback the element names, if it names one and the host registered it under that name.
-     * Says whether anything was actually called, so whatever is handling the press knows to swallow it.
+     * Calls the element's callback if it names one that is registered. Returns whether one was called, so the caller
+     * can consume the event.
      */
     public boolean fire(CallbackType type, DOMTreeElement element, int keycode){
         if (element == null) return false;
@@ -148,7 +140,7 @@ public class DOMContext {
         return true;
     }
 
-    /** The element with this id anywhere under the head node, or null where nothing has it. */
+    /** The element with this id under the head node, or null. */
     public DOMTreeElement getElementById(String id){
         if (id == null || headNode == null) return null;
         return search(headNode, id);
@@ -163,14 +155,10 @@ public class DOMContext {
         return null;
     }
 
-    /**
-     * What the user did to the elements of one tree: how far a box was dragged and how far a scroll
-     * container was scrolled. Kept in memory for as long as the game runs and written nowhere, so a
-     * restart starts the screens over.
-     */
+    /** Saved drag and scroll state per tree key. In memory only, lost on restart. */
     private static final Map<String, Map<String, State>> KEPT = new HashMap<>();
 
-    /** What is worth remembering about one element: where it was put, and where its content was left. */
+    /** One element's saved drag share and scroll offset. */
     private record State(float dragX, float dragY, int scrollX, int scrollY,
                          float scrollShareX, float scrollShareY) {
 
@@ -180,7 +168,7 @@ public class DOMContext {
                     element.getScrollShareX(), element.getScrollShareY());
         }
 
-        /** Nothing was moved, so there is nothing to keep: a share below zero is one nothing set. */
+        /** Whether nothing was moved (shares below zero mean unset). */
         boolean isEmpty(){
             return dragX < 0 && dragY < 0 && scrollX == 0 && scrollY == 0
                     && scrollShareX < 0 && scrollShareY < 0;
@@ -196,11 +184,9 @@ public class DOMContext {
     }
 
     /**
-     * Remembers where this tree's elements were left, under whatever key the host wants them back by.
-     * Hands back how many were worth remembering, and forgets the key entirely when none were.
+     * Saves the tree's drag and scroll state under a key. Returns how many elements were saved; saves nothing for zero.
      *
-     * <p>Elements are recognised by their ids, so one the script named is found again whatever happens
-     * to the tree, while a made up id lasts only as long as the tree that was handed it does.
+     * <p>Elements are matched by id, so only script-given ids survive a rebuilt tree.
      */
     public int rememberState(String key){
         if (key == null || headNode == null) return 0;
@@ -219,7 +205,7 @@ public class DOMContext {
         return saved.size();
     }
 
-    /** Puts back whatever was remembered under this key, and says how many elements it reached. */
+    /** Restores state saved under the key. Returns how many elements it applied to. */
     public int restoreState(String key){
         if (key == null || headNode == null) return 0;
         Map<String, State> saved = KEPT.get(key);
@@ -236,12 +222,12 @@ public class DOMContext {
         return reached[0];
     }
 
-    /** Drops what was remembered under a key, so the next restore of it does nothing. */
+    /** Deletes the state saved under a key. */
     public static void forgetState(String key){
         KEPT.remove(key);
     }
 
-    /** Hands an id to everything under the head node that has not got one of its own. */
+    /** Assigns ids to every unnamed element under the head node. */
     private void nameEverything(){
         if (headNode == null) return;
         headNode.walk(node -> {

@@ -7,7 +7,7 @@ import net.tutla.craftytml.client.ctml.style.Length;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A heading, level 2. Bold and bigger than the text around it, with room above and below.
+ * Heading, level 2. Bold, larger text with margin above and below.
  *
  * @ctml.group text
  * @ctml.properties none

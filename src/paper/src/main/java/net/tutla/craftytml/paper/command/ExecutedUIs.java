@@ -18,30 +18,26 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * The variables and callback commands of the uis {@code /ctml execute} shows, kept by ui name. What is put
- * here reaches every window open under that name straight away, and every one executed under it later.
+ * Variables and callback commands for {@code /ctml execute} uis, by name. Changes apply to all open windows with that
+ * name and to later executions.
  *
- * <p>Only the names and strings are kept. A tree lives in its window alone, so it is gone once the window
- * closes, and a name with nothing left on it is dropped as well.
+ * <p>Only strings are stored; trees live in their windows. Empty names are dropped.
  */
 public final class ExecutedUIs {
-    /** What one ui name has had put on it. */
+    /** What one ui name has had set on it. */
     private record Profile(Map<String, String> variables, Map<String, String> callbacks) {
         boolean isEmpty(){ return variables.isEmpty() && callbacks.isEmpty(); }
     }
 
     private final Map<String, Profile> profiles = new HashMap<>();
 
-    /** The context for one executed window: the name's variables and callbacks, then the ones given with it. */
+    /** Context for an executed window: the name's variables and callbacks, then the given ones. */
     public DOMContext context(String name, DOMTreeElement tree, Player player, Map<String, String> callbacks){
         UUID owner = player.getUniqueId();
         return context(name, tree, () -> Bukkit.getPlayer(owner), callbacks);
     }
 
-    /**
-     * The same, for something with no one player behind it: a hologram, whose presser is whoever clicked it
-     * last, found when a callback runs rather than when the context is made.
-     */
+    /** Same, for a hologram: the presser is resolved when a callback runs. */
     public DOMContext context(String name, DOMTreeElement tree, Supplier<Player> presser, Map<String, String> callbacks){
         DOMContext ctx = new DOMContext(tree);
         Profile profile = profiles.get(name);
@@ -53,16 +49,13 @@ public final class ExecutedUIs {
         return ctx;
     }
 
-    /**
-     * The trees of the hologram standing under a name, if there is one, since names and hologram ids are the
-     * same thing: its one tree when shared, or every player's own when per player.
-     */
+    /** Trees of the hologram with this id (names and ids are shared): one if shared, one per player otherwise. */
     private static List<CTMLHologram.View> hologramViews(String name){
         CTMLHologram hologram = CraftytmlPaper.holograms().get(name);
         return hologram == null ? List.of() : hologram.views();
     }
 
-    /** Puts a variable on a name, and says how many open windows it reached. */
+    /** Sets a variable on a name. Returns how many open windows it reached. */
     public int putVariable(String name, String variable, String value){
         profile(name).variables().put(variable, value);
         List<CTMLWindow> open = CraftytmlPaper.windows().named(name);
@@ -72,7 +65,7 @@ public final class ExecutedUIs {
         return open.size() + views.size();
     }
 
-    /** Takes a variable off a name, and says whether the name had it. */
+    /** Removes a variable. Returns whether it existed. */
     public boolean removeVariable(String name, String variable){
         Profile profile = profiles.get(name);
         boolean had = profile != null && profile.variables().remove(variable) != null;
@@ -82,7 +75,7 @@ public final class ExecutedUIs {
         return had;
     }
 
-    /** Puts a callback command on a name, and says how many open windows it reached. */
+    /** Sets a callback command on a name. Returns how many open windows it reached. */
     public int putCallback(String name, String callback, String command){
         profile(name).callbacks().put(callback, command);
         List<CTMLWindow> open = CraftytmlPaper.windows().named(name);
@@ -95,7 +88,7 @@ public final class ExecutedUIs {
         return open.size() + views.size();
     }
 
-    /** Takes a callback off a name, and says whether the name had it. */
+    /** Removes a callback. Returns whether it existed. */
     public boolean removeCallback(String name, String callback){
         Profile profile = profiles.get(name);
         boolean had = profile != null && profile.callbacks().remove(callback) != null;
@@ -106,19 +99,19 @@ public final class ExecutedUIs {
         return had;
     }
 
-    /** The variables put on a name, in the order they were put, or null where the name has none. */
+    /** A name's variables in insertion order, or null. */
     public Map<String, String> variables(String name){
         Profile profile = profiles.get(name);
         return profile == null || profile.variables().isEmpty() ? null : Map.copyOf(profile.variables());
     }
 
-    /** The callback commands put on a name, or null where the name has none. */
+    /** A name's callback commands, or null. */
     public Map<String, String> callbacks(String name){
         Profile profile = profiles.get(name);
         return profile == null || profile.callbacks().isEmpty() ? null : Map.copyOf(profile.callbacks());
     }
 
-    /** The ui names anything has been put on, for tab completion. */
+    /** Names with anything set, for tab completion. */
     public Iterable<String> names(){
         return profiles.keySet();
     }
@@ -133,8 +126,8 @@ public final class ExecutedUIs {
     }
 
     /**
-     * A callback that runs a command from the console when it is pressed, {@code {player}} in it standing
-     * for whoever pressed it. A hover reaches the same callback, and is not a press, so it runs nothing.
+     * A callback that runs a console command on press, with {@code {player}} replaced by the presser. Hovers run
+     * nothing.
      */
     private static Consumer<CTMLCallback> command(Supplier<Player> presser, String command){
         String line = command.startsWith("/") ? command.substring(1) : command;

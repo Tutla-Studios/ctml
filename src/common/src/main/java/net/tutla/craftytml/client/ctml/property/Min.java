@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The lowest a number or a range can go. A range starts at zero, and a number has no lowest unless this says so.
+ * Minimum for a number or range. Ranges default to 0; numbers have no minimum.
  *
  * @ctml.on input
  * @ctml.example <input type="range" min=0 max=10>
@@ -15,7 +15,7 @@ public class Min extends ElementProperty {
         super("min", ElementPropertyType.INTEGER, CTMLTokenType.MIN);
     }
 
-    /** The lowest value written, or the fallback where none was. */
+    /** The minimum, or fallback if unset. */
     public int getLimit(int fallback){
         return getValue() instanceof Integer limit ? limit : fallback;
     }

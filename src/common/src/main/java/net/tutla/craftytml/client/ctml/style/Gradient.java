@@ -4,20 +4,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A gradient, built up the way tailwind builds one: a shape class ("bg-linear-to-r", "bg-radial",
- * "bg-conic-[30deg]") plus the stops that follow it ("from-red-500", "via-amber-400/60", "to-blue-500"),
- * each of which may carry a position of its own ("from-10%").
- * Each class lands on the same style key, so the value gets replaced rather than added to.
- * Nothing is drawable until there are at least two stops with colours.
+ * A tailwind-style gradient: a shape class ("bg-linear-to-r", "bg-radial", "bg-conic-[30deg]") plus stops
+ * ("from-red-500", "via-amber-400/60", "to-blue-500"), each optionally positioned ("from-10%"). Needs at least two
+ * coloured stops to draw.
  */
 public record Gradient(Kind kind, float angle, Stop from, Stop via, Stop to) {
-    /** A straight ramp, one running out from the middle, or one running round it. */
+    /** Linear, radial (outward from the centre) or conic (around it). */
     public enum Kind { LINEAR, RADIAL, CONIC }
 
     /**
-     * One stop: its colour, and how far along the gradient it sits as a fraction.
-     * A colour of null is a position named before any colour was, and a position below zero
-     * is one left to be spaced out with the others.
+     * A stop's colour and position (0 to 1). Null colour means only a position was set; a negative position means
+     * auto-spaced.
      */
     public record Stop(Integer color, float at) {
         public static final Stop UNSET = new Stop(null, -1);
@@ -27,10 +24,7 @@ public record Gradient(Kind kind, float angle, Stop from, Stop via, Stop to) {
         public Stop withPosition(float at){ return new Stop(color, at); }
     }
 
-    /**
-     * The eight directions tailwind names, as the css angle each one points: zero is up and it goes
-     * round clockwise, so the gradient ends in the direction the class names.
-     */
+    /** Tailwind's eight directions as css angles: 0 is up, clockwise. */
     public enum Direction {
         TO_T(0), TO_TR(45), TO_R(90), TO_BR(135), TO_B(180), TO_BL(225), TO_L(270), TO_TL(315);
 
@@ -43,7 +37,7 @@ public record Gradient(Kind kind, float angle, Stop from, Stop via, Stop to) {
         }
     }
 
-    /** What a bare direction class makes, before any stop has been named. */
+    /** A gradient from a direction class, without stops. */
     public static Gradient of(Direction direction){
         return linear(direction.angle);
     }
@@ -52,12 +46,12 @@ public record Gradient(Kind kind, float angle, Stop from, Stop via, Stop to) {
         return new Gradient(Kind.LINEAR, angle, Stop.UNSET, Stop.UNSET, Stop.UNSET);
     }
 
-    /** A radial gradient runs out from the middle, so it has no angle to speak of. */
+    /** A radial gradient (no angle). */
     public static Gradient radial(){
         return new Gradient(Kind.RADIAL, 0, Stop.UNSET, Stop.UNSET, Stop.UNSET);
     }
 
-    /** A conic one runs round the middle, starting at whatever angle it is given. */
+    /** A conic gradient starting at the angle. */
     public static Gradient conic(float angle){
         return new Gradient(Kind.CONIC, angle, Stop.UNSET, Stop.UNSET, Stop.UNSET);
     }
@@ -74,9 +68,8 @@ public record Gradient(Kind kind, float angle, Stop from, Stop via, Stop to) {
     public Gradient withTo(int color){ return withTo(to.withColor(color)); }
 
     /**
-     * The stops that have a colour, in order, each with the position it ends up at. The ones that were
-     * not given a position are spread evenly over the whole gradient, and a position that would come
-     * before the one in front of it is pulled forward to meet it, which is what css does.
+     * Coloured stops with final positions. Unpositioned stops are spaced evenly, and positions are clamped to be
+     * non-decreasing, as in css.
      */
     public List<Stop> stops(){
         List<Stop> named = new ArrayList<>(3);
@@ -98,7 +91,7 @@ public record Gradient(Kind kind, float angle, Stop from, Stop via, Stop to) {
         return placed;
     }
 
-    /** The colours alone, for whatever only wants to know what it is made of. */
+    /** The stop colours only. */
     public List<Integer> colors(){
         List<Integer> colors = new ArrayList<>(3);
         for (Stop stop : stops()) colors.add(stop.color());
@@ -109,10 +102,7 @@ public record Gradient(Kind kind, float angle, Stop from, Stop via, Stop to) {
         return stops().size() >= 2;
     }
 
-    /**
-     * The colour somewhere along the gradient, 0 at the start and 1 at the end.
-     * Before the first stop and after the last one the gradient holds that stop's colour, like css.
-     */
+    /** Colour at t (0 to 1). Clamps to the end stops outside them. */
     public int colorAt(float t){
         List<Stop> stops = stops();
         if (stops.isEmpty()) return 0;
@@ -134,9 +124,8 @@ public record Gradient(Kind kind, float angle, Stop from, Stop via, Stop to) {
     }
 
     /**
-     * How far along the gradient a point inside a box of this size sits, 0 at the start and 1 at the end.
-     * A linear gradient measures the point against its axis, a radial one against the distance from the
-     * middle out to the nearest corner, and a conic one against the way round from its start angle.
+     * Position (0 to 1) of a point in a box. Linear projects onto the axis, radial uses distance to the farthest
+     * corner, conic uses the angle from the start.
      */
     public float positionOf(float x, float y, int width, int height){
         float halfWidth = width / 2.0f;
@@ -164,18 +153,18 @@ public record Gradient(Kind kind, float angle, Stop from, Stop via, Stop to) {
         };
     }
 
-    /** How long the gradient's axis is across a box of this size, which is what the stops are spread over. */
+    /** Gradient axis length across a box of this size. */
     public float axisLength(int width, int height){
         double radians = Math.toRadians(angle);
         return (float) (Math.abs(width * Math.sin(radians)) + Math.abs(height * Math.cos(radians)));
     }
 
-    /** How far a radial gradient reaches: out to the corners, which is css's farthest-corner. */
+    /** Radial reach: distance to the farthest corner. */
     public float radius(int width, int height){
         return (float) Math.sqrt(width * width + height * height) / 2.0f;
     }
 
-    /** Channel by channel, alpha included, so a stop can fade out. */
+    /** Per-channel interpolation, alpha included. */
     private static int lerp(int a, int b, float t){
         int alpha = channel(a, 24, b, t);
         int red = channel(a, 16, b, t);

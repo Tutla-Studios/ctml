@@ -7,7 +7,7 @@ import net.tutla.craftytml.client.ctml.style.Length;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A quoted block, set in from the text around it behind a line down its left.
+ * An indented quote block with a line down the left.
  *
  * @ctml.group text
  * @ctml.properties none

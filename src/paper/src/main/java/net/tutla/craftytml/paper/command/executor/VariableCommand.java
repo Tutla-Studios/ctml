@@ -5,7 +5,7 @@ import net.tutla.craftytml.paper.command.ExecutedUIs;
 import java.util.List;
 import java.util.Map;
 
-/** {@code /ctml variable list|put|remove [name] [variable] [value]}: the variables of executed uis and holograms. */
+/** {@code /ctml variable list|put|remove [name] [variable] [value]}: variables of executed uis and holograms. */
 public final class VariableCommand extends StoreCommand {
     public VariableCommand(ExecutedUIs executed){
         super("variable", "/ctml variable list|put|remove [name] [variable] [value]",
@@ -34,7 +34,7 @@ public final class VariableCommand extends StoreCommand {
         return List.copyOf(existing(name));
     }
 
-    /** Its value as it stands, to change rather than retype. */
+    /** Suggests the current value for editing. */
     @Override
     List<String> values(String name, String key, int word){
         Map<String, String> had = executed.variables(name);

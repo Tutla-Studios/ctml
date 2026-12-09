@@ -7,7 +7,7 @@ import net.tutla.craftytml.client.ctml.style.Length;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A line across the block, drawn as the top border of a box with no height.
+ * A horizontal line, drawn as the top border of a zero-height box.
  *
  * @ctml.group layout
  * @ctml.properties none

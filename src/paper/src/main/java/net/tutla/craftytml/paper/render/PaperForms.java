@@ -28,14 +28,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A window's form as one of minecraft's own dialogs, which is how a server gets text out of a player: it
- * has no keyboard to listen to. Every control in the window becomes an input in the dialog, in the order
- * they are written in: a text field or a textarea, a toggle for a checkbox, a slider for a range, and a
- * list of choices for a select or a group of radio buttons. Done writes every value back into the tree
- * and fires the input callback of each control it changed, the same as typing into it on a client does.
+ * Shows a window's form as a Paper dialog, since servers can't read keystrokes. Each control becomes a dialog input in
+ * markup order: text for fields and textareas, a toggle for checkboxes, a slider for ranges, and a choice list for
+ * selects and radio groups. Done writes values back and fires INPUT on each changed control.
  *
- * <p>Dialogs are Paper's, so nothing may so much as load this class until {@code CTMLWindow} has found
- * them there: checking that from in here would already be too late on Spigot.
+ * <p>Paper only: don't load this class until {@code CTMLWindow} has confirmed dialogs exist.
  */
 final class PaperForms {
     private static final int DEFAULT_MAX_LENGTH = 256;
@@ -43,21 +40,21 @@ final class PaperForms {
 
     private PaperForms(){}
 
-    /** One input in the dialog: what it is called there, and how the answer gets back into the tree. */
+    /** One dialog input and how its answer is written back. */
     private interface Field {
         DialogInput input();
-        /** Puts the answer into the tree, and says which elements changed. */
+        /** Writes the answer into the tree. Returns the changed elements. */
         List<DOMTreeElement> apply(DOMResponse response);
     }
 
-    /** The dialog's answers, read by the key each input was given. */
+    /** Dialog answers by input key. */
     private record DOMResponse(DialogResponseView view) {
         String text(String key){ return view.getText(key); }
         Boolean bool(String key){ return view.getBoolean(key); }
         Float number(String key){ return view.getFloat(key); }
     }
 
-    /** Opens the form of a window's tree in front of a player. Says false where there is nothing to fill in. */
+    /** Opens the window's form. False if there is nothing to fill in. */
     static boolean open(Plugin plugin, Player player, DOMContext ctx){
         DOMTreeElement root = ctx.getHeadNode();
         if (root == null) return false;
@@ -181,7 +178,7 @@ final class PaperForms {
         };
     }
 
-    /** A group of radio buttons under one name, as one list of choices. */
+    /** A radio group as one choice list. */
     private static Field radioGroup(DOMContext ctx, String key, Component label, List<DOMTreeElement> group){
         return new Field() {
             public DialogInput input(){
@@ -211,7 +208,7 @@ final class PaperForms {
         }
     }
 
-    /** What an input is called in the dialog: its name, its placeholder, or what kind of control it is. */
+    /** Dialog label: the name, placeholder, or control type. */
     private static String label(DOMTreeElement element, FormControl control){
         String name = element.getString("name");
         if (name != null && !name.isBlank()) return name;

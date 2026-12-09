@@ -5,11 +5,7 @@ import net.tutla.craftytml.client.render.CTMLRenderer;
 import net.tutla.craftytml.client.tusan.register.PropertyRegistry;
 
 
-/**
- * The parts of painting that can be checked without a window: what order the boxes come out in once
- * z-index has had its say, the room letter-spacing takes, where the text sits in a taller box, and
- * what each side of a border carries.
- */
+/** Headless paint checks: z-index order, letter-spacing, text position in tall boxes, and border sides. */
 public class PaintTest extends Harness {
     public static void main(String[] args){
         PropertyRegistry.init();
@@ -21,7 +17,7 @@ public class PaintTest extends Harness {
         report();
     }
 
-    /** A box's children, named by the class they were given, in the order they are painted. */
+    /** Children by class name, in paint order. */
     static String painted(CTMLLayout.Box box){
         StringBuilder out = new StringBuilder();
         for (CTMLLayout.Box layer : CTMLRenderer.order(box)) {
@@ -32,7 +28,7 @@ public class PaintTest extends Harness {
         return out.toString();
     }
 
-    /** Whatever text is in a box, or its tag, so a check reads as the markup does. */
+    /** A box's text, or its tag. */
     static String name(CTMLLayout.Box box){
         return box.lines().isEmpty() ? box.element().getTag() : box.lines().getFirst().content();
     }

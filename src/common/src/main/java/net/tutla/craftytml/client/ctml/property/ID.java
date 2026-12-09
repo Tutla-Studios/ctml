@@ -5,8 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The name a script can find the element again by, which is what getElementById looks up. An element
- * given none gets one handed out in order the first time the context needs it.
+ * The element's id, used by getElementById. Elements without one get a generated id when needed.
  *
  * @ctml.on any element
  * @ctml.example id="cookie-counter"

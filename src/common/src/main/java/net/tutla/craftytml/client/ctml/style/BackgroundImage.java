@@ -4,29 +4,26 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A background image: which image, how big it is drawn, where it sits in the box and whether it
- * repeats. Where the tiles land is worked out here, away from anything that draws, so it can be
- * checked on its own.
+ * A background image: source, size, position and repeat. Tile placement is computed here, independent of drawing.
  *
- * <p>source is an identifier a texture is found under ("craftytml:textures/gui/panel.png").
- * A width or a height spelled out wins over fit, which is what css does with background-size:
- * naming one is naming the size, and fit is only for the keywords.
+ * <p>source is a texture identifier ("craftytml:textures/gui/panel.png"). An explicit width or height overrides fit, as
+ * with css background-size.
  */
 public record BackgroundImage(String source, Fit fit, Length width, Length height,
                               Length x, Length y, Repeat repeat) {
 
-    /** How big the image comes out: as it is, as small as covers the box, or as big as fits inside it. */
+    /** AUTO is natural size; COVER is the smallest that covers the box; CONTAIN the largest that fits. */
     public enum Fit { AUTO, COVER, CONTAIN }
 
     public enum Repeat { REPEAT, REPEAT_X, REPEAT_Y, NO_REPEAT }
 
-    /** A tile cannot be smaller than this, so a size of nothing cannot ask for endless tiles. */
+    /** Minimum tile size, so a zero size can't request endless tiles. */
     private static final int LEAST = 1;
 
-    /** And however small it is, no more tiles are drawn than this. */
+    /** Maximum tiles drawn. */
     public static final int MOST_TILES = 4096;
 
-    /** Nothing said about any of it, which is where every background-* class starts from. */
+    /** No background image; the starting value for every background class. */
     public static final BackgroundImage NONE =
             new BackgroundImage(null, Fit.AUTO, null, null, null, null, Repeat.REPEAT);
 
@@ -54,22 +51,18 @@ public record BackgroundImage(String source, Fit fit, Length width, Length heigh
         return new BackgroundImage(source, fit, width, height, x, y, repeat);
     }
 
-    /** Whether there is an image to draw at all; every other class can be set without one. */
+    /** Whether a source is set. */
     public boolean isDrawable(){
         return source != null && !source.isBlank();
     }
 
-    /** One copy of the image on the screen, with the whole of the image drawn into it. */
+    /** One tile's screen rectangle; the full image is drawn into it. */
     public record Tile(int x, int y, int width, int height) {
         public int right(){ return x + width; }
         public int bottom(){ return y + height; }
     }
 
-    /**
-     * How big one copy of the image comes out in the box, as { width, height }.
-     * A size given for one axis alone keeps the image's own shape on the other, which is what
-     * background-size: 100px auto does.
-     */
+    /** Size of one tile as { width, height }. Setting only one axis keeps the aspect ratio. */
     public int[] size(int areaWidth, int areaHeight, int imageWidth, int imageHeight,
                       int viewWidth, int viewHeight){
         if (imageWidth <= 0 || imageHeight <= 0) return new int[]{ 0, 0 };
@@ -98,10 +91,8 @@ public record BackgroundImage(String source, Fit fit, Length width, Length heigh
     }
 
     /**
-     * Where the tiles of the image go over a box. A tile may hang over the edge; whoever draws it
-     * cuts it to the box, since that is the only thing that knows the box's rounded corners.
-     * The tiles come out in reading order, and a size small enough to ask for more than MOST_TILES
-     * of them is drawn once rather than endlessly.
+     * Tile rectangles over a box, in reading order. Tiles may overhang; the caller clips them. Draws once instead if it
+     * would exceed MOST_TILES.
      */
     public List<Tile> tiles(int areaX, int areaY, int areaWidth, int areaHeight,
                             int imageWidth, int imageHeight, int viewWidth, int viewHeight){
@@ -144,15 +135,14 @@ public record BackgroundImage(String source, Fit fit, Length width, Length heigh
         return tiles;
     }
 
-    /** How many tiles an axis takes, which is what keeps a tiny image from asking for thousands. */
+    /** Tiles needed along one axis. */
     private static int count(int area, int tile){
         return area / Math.max(LEAST, tile) + 2;
     }
 
     /**
-     * How far the first copy of the image sits from the box's own edge. A percentage lines that much
-     * of the image up with that much of the box, which is how css places a background: 50% centres it
-     * whatever size either of them is. Anything else is a straight distance from the edge.
+     * Offset of the first tile from the box edge. Percentages align that point of the image with that point of the box
+     * (50% centres); other lengths are a plain offset.
      */
     public static int offset(Length length, int area, int image, int viewWidth, int viewHeight){
         if (length == null) return 0;

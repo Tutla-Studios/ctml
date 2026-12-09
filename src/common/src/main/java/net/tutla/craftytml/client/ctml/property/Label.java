@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The words an option shows, ahead of its text property and the words between its tags.
+ * The option's shown text; takes priority over its text property and inner text.
  *
  * @ctml.on option
  * @ctml.example <option value="a" label="Apple"></option>

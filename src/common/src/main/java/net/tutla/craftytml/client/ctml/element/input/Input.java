@@ -20,39 +20,25 @@ import java.time.YearMonth;
 import java.util.Locale;
 
 /**
- * Something to fill in, which is whatever the type property says it is: a line of text (text,
- * password, email, search, url or tel), a number, a checkbox, a radio button, a range slider, a button (button, submit
- * or reset, none of which does more than a button does), a date, a colour or nothing at all (hidden).
+ * A form input whose behaviour is set by type: text, password, email, search, url, tel, number, checkbox, radio, range,
+ * button, submit, reset, date, color or hidden. Unknown types act as text.
  *
- * <p>A date holds yyyy-mm-dd and shows it in a box; a press opens a calendar under it to pick a day from,
- * with arrows for the month and the year and buttons for today and for clearing it. The keyboard walks the
- * calendar too: arrows for days and weeks, page up and down for months, enter to pick. A colour holds
- * #rrggbb and shows a swatch; a press opens a picker with four ways to choose: a hue wheel with a
- * saturation and brightness square inside it, a saturation and brightness box with a hue bar, red, green,
- * blue, hue, saturation and brightness sliders, and a grid of swatches. Hex can be typed in while it is open.
- * With the alpha property a colour also carries an opacity, written #rrggbbaa, with its own bar in the picker. Both fire an INPUT for each change, a drag in the picker included. min, max and step do not apply to either. A type it does not know is read as text.
+ * <p>date holds yyyy-mm-dd and opens a calendar (arrows: days/weeks, page up/down: months, enter: pick). color holds
+ * #rrggbb, or #rrggbbaa with the alpha property, and opens a picker that also takes typed hex. Both fire INPUT on every
+ * change, drags included. min, max and step don't apply to them.
  *
- * <p>What it holds is kept in its own properties, rewritten as the user changes it: value for the text,
- * the number or the position of the slider, and checked for a checkbox or a radio button. A function
- * the callback property names is called with a {@link net.tutla.craftytml.client.dom.CTMLCallback} of
- * type INPUT each time the user changes one, and reads the new state off the element it is handed.
- * A press on a button input calls it the same way.
+ * <p>State is written back to properties: value for text, numbers and ranges; checked for checkboxes and radios. The
+ * callback gets a {@link net.tutla.craftytml.client.dom.CTMLCallback} of type INPUT on every change, and on button
+ * presses.
  *
- * <p>The text types are one line and scroll sideways to keep the caret in sight. They take typing,
- * pasting, backspace, delete, the arrow keys, home and end, and selecting, copying, cutting and undoing:
- * shift with the arrows, home and end, or a drag, or ctrl and A, selects; two quick presses select a word and
- * three the whole line; ctrl with C, X and V copies, cuts and pastes (a password gives nothing away); ctrl with
- * Z undoes, and ctrl with Y or shift Z redoes. Typing and pasting replace what is selected.
- * A number takes only digits, a minus sign and a point, and the up and down keys step it. Ticking a
- * radio button unticks the others with the same name.
+ * <p>Text types are single-line and scroll to the caret. They support selection (shift+arrows/home/end, drag, ctrl+A,
+ * double/triple click), ctrl+C/X/V (password won't copy) and ctrl+Z/Y/shift+Z. number accepts only digits, minus and a
+ * point; up/down step it. Checking a radio unchecks others with the same name.
  *
- * <p>isValid says whether what it holds is acceptable: filled in where required, long enough, short
- * enough, matching its pattern, and a number, email or url that reads as one. Nothing is refused on
- * account of it, there being no forms. The attributes that only a form, a file picker or a keyboard on
- * screen would read are accepted and kept but do nothing.
+ * <p>isValid checks required, length, pattern and number/email/url format; nothing enforces it. Form, file and virtual
+ * keyboard attributes are kept but ignored.
  *
- * <p>They all start out as a small dark box and are dressed with classes like any other element. All
- * of them are in the tab order unless disabled, except hidden, which takes up no room at all.
+ * <p>All are tabbable unless disabled; hidden takes no room.
  *
  * @ctml.group input
  * @ctml.properties type, value, placeholder, checked, name, min, max, step, alpha, maxlength, minlength, size, pattern, required, autofocus, disabled, readonly, callback, tabindex
@@ -100,7 +86,7 @@ public class Input extends FormControl {
             .set(ElementStyle.HEIGHT, Length.px(MARK_SIZE))
             .build();
 
-    /** A box that shows the date and keeps room on the right for the calendar mark. */
+    /** Date box with room on the right for the calendar icon. */
     private static final ElementStyle DATE_DEFAULTS = field()
             .set(ElementStyle.WIDTH, Length.px(92))
             .set(ElementStyle.PADDING_RIGHT, Length.px(14))
@@ -109,7 +95,7 @@ public class Input extends FormControl {
             .set(ElementStyle.TEXT_ALIGN, ElementStyle.TextAlign.LEFT)
             .build();
 
-    /** Just a swatch of the colour, with nothing inside to pad. */
+    /** Just a colour swatch, no padding. */
     private static final ElementStyle COLOR_DEFAULTS = DEFAULTS.toBuilder()
             .set(ElementStyle.DISPLAY, ElementStyle.Display.INLINE_BLOCK)
             .set(ElementStyle.WIDTH, Length.px(28))
@@ -126,7 +112,7 @@ public class Input extends FormControl {
         super("input", false, CTMLTokenType.INPUT, CTMLTokenType.INPUT_CLOSING);
     }
 
-    /** What the type property names, or text for one it does not name or does not know. */
+    /** The type, or TEXT if missing or unknown. */
     public Kind kind(){
         String written = propertyList.propertyFromName("type") instanceof Type type ? type.getKind() : "text";
         try {
@@ -164,7 +150,7 @@ public class Input extends FormControl {
         };
     }
 
-    /** A text field, as wide as its size says where it has one: a character is about six pixels across. */
+    /** Text field width from size, at about six pixels per character. */
     private ElementStyle sized(){
         int chars = propertyList.propertyFromName("size") instanceof Size size ? size.getChars() : 0;
         if (chars <= 0) return TEXT_DEFAULTS;
@@ -179,7 +165,7 @@ public class Input extends FormControl {
         };
     }
 
-    /** A button input is pressed rather than filled in, so a press on it is an input. */
+    /** Button inputs fire INPUT when pressed. */
     @Override
     public boolean firesInput(){
         return isPressed() && !isDisabled();
@@ -203,9 +189,7 @@ public class Input extends FormControl {
     }
 
     /**
-     * What the box has to say: the text, or the dimmed words where there is none, or stars for a
-     * password. A box with nothing in it would be no taller than its padding, so an empty one says a
-     * space, which keeps the height of a line.
+     * The shown text: value, placeholder, or stars for a password. Empty shows a space so the line keeps its height.
      */
     @Override
     public String shownText(){
@@ -219,7 +203,7 @@ public class Input extends FormControl {
         return kind == Kind.PASSWORD ? "*".repeat(held.codePointCount(0, held.length())) : held;
     }
 
-    /** Whether it is something to press, which is a button and the two that would send or clear a form. */
+    /** Whether it's a button, submit or reset. */
     public boolean isPressed(){
         Kind kind = kind();
         return kind == Kind.BUTTON || kind == Kind.SUBMIT || kind == Kind.RESET;
@@ -268,7 +252,7 @@ public class Input extends FormControl {
     private YearMonth viewing;
     private LocalDate cursor;
 
-    /** The date it holds, or null where it holds none or one that is not written yyyy-mm-dd. */
+    /** The date held, or null if empty or not yyyy-mm-dd. */
     public LocalDate date(){
         try {
             return LocalDate.parse(value().strip());
@@ -277,12 +261,12 @@ public class Input extends FormControl {
         }
     }
 
-    /** Puts a date in, or empties it for null, and says whether that was a change. */
+    /** Sets the date, or clears it for null. Returns whether it changed. */
     public boolean setDate(LocalDate date){
         return setValue(date == null ? "" : date.toString());
     }
 
-    /** The month the calendar is showing while it is open. */
+    /** The month the open calendar shows. */
     public YearMonth viewing(){
         return viewing == null ? YearMonth.now() : viewing;
     }
@@ -291,12 +275,12 @@ public class Input extends FormControl {
         viewing = month;
     }
 
-    /** The day the keyboard is on while the calendar is open. */
+    /** The day the keyboard cursor is on in the open calendar. */
     public LocalDate cursor(){
         return cursor == null ? LocalDate.now() : cursor;
     }
 
-    /** Moves the keyboard to a day, and the calendar to the month it is in. */
+    /** Moves the keyboard cursor to a day, and the calendar to its month. */
     public void moveCursor(LocalDate day){
         cursor = day;
         viewing = YearMonth.from(day);
@@ -310,33 +294,33 @@ public class Input extends FormControl {
     private int mode; // which way of picking the open picker is showing
     private String typedHex; // what has been typed into the picker's hex field, or null while nothing has
 
-    /** The colour it holds as 0xRRGGBB; black where it holds none, which is what a colour input starts as. */
+    /** The colour as 0xRRGGBB; black if empty. */
     public int rgb(){
         int read = ColorMath.parse(value());
         return read < 0 ? 0 : read;
     }
 
-    /** Whether it carries an opacity, which is what the alpha property turns on. */
+    /** Whether the alpha property is set. */
     public boolean hasAlpha(){
         return propertyList.propertyFromName("alpha") instanceof Alpha alpha && alpha.isOn();
     }
 
-    /** How opaque it is, from nothing to one; always one where it has no alpha. */
+    /** Opacity 0 to 1; always 1 without alpha. */
     public float alpha(){
         return hasAlpha() && !value().isEmpty() ? ColorMath.parseAlpha(value()) / 255.0f : 1.0f;
     }
 
-    /** The colour with its opacity as 0xAARRGGBB, the way the screen draws it. */
+    /** The colour as 0xAARRGGBB. */
     public int argb(){
         return (Math.round(alpha() * 255) << 24) | rgb();
     }
 
-    /** The text a colour is written as: with the opacity on the end where it carries one. */
+    /** Hex text for a colour, with alpha appended if it has alpha. */
     private String written(int rgb){
         return hasAlpha() ? ColorMath.hex(rgb, Math.round(alpha() * 255)) : ColorMath.hex(rgb);
     }
 
-    /** Puts a colour in, keeping the opacity it has, and says whether that was a change. */
+    /** Sets the colour, keeping alpha. Returns whether it changed. */
     public boolean setRgb(int rgb){
         boolean moved = setValue(written(rgb));
         syncHsv();
@@ -344,14 +328,14 @@ public class Input extends FormControl {
         return moved;
     }
 
-    /** Sets how opaque it is, from nothing to one. Says whether that was a change; it is not one without alpha. */
+    /** Sets opacity 0 to 1. Returns whether it changed; never does without alpha. */
     public boolean setAlpha(float alpha){
         if (!hasAlpha()) return false;
         typedHex = null;
         return setValue(ColorMath.hex(rgb(), Math.round(Math.clamp(alpha, 0.0f, 1.0f) * 255)));
     }
 
-    /** Works the hue, saturation and brightness back out of the colour, keeping the hue of a grey, which has none. */
+    /** Recomputes HSV from the colour, keeping the hue for greys. */
     private void syncHsv(){
         float[] hsv = ColorMath.rgbToHsv(rgb());
         if (hsv[1] > 0.0f && hsv[2] > 0.0f) hue = hsv[0];
@@ -363,7 +347,7 @@ public class Input extends FormControl {
     public float saturation(){ return saturation; }
     public float brightness(){ return brightness; }
 
-    /** Picks by hue, saturation and brightness, each a share from nothing to one, and says whether the colour changed. */
+    /** Sets the colour from HSV (each 0 to 1). Returns whether it changed. */
     public boolean setHsv(float hue, float saturation, float brightness){
         this.hue = Math.clamp(hue, 0.0f, 1.0f);
         this.saturation = Math.clamp(saturation, 0.0f, 1.0f);
@@ -378,12 +362,12 @@ public class Input extends FormControl {
         this.mode = Math.floorMod(mode, 4);
     }
 
-    /** What has been typed into the hex field since it was last applied, or null. */
+    /** Hex typed in the picker since last applied, or null. */
     public String typedHex(){
         return typedHex;
     }
 
-    /** Types a hex digit into the picker's field. Says whether it took it. */
+    /** Types a hex digit into the picker. Returns whether it was accepted. */
     public boolean typeHex(int codePoint){
         if (!Character.isLetterOrDigit(codePoint) && codePoint != '#') return false;
         if (codePoint == '#') return true;
@@ -399,7 +383,7 @@ public class Input extends FormControl {
         typedHex = typedHex.length() <= 1 ? null : typedHex.substring(0, typedHex.length() - 1);
     }
 
-    /** Takes what was typed as the colour, if it reads as one. Says whether the colour changed. */
+    /** Applies the typed hex if valid. Returns whether the colour changed. */
     public boolean applyHex(){
         int read = ColorMath.parse(typedHex);
         // four digits or eight say the opacity too, and are only believed by a colour that carries one
@@ -415,7 +399,7 @@ public class Input extends FormControl {
 
     // ---- the popups ----
 
-    /** Opens the calendar or the colour picker, starting from what it holds. */
+    /** Opens the calendar or colour picker at the current value. */
     public void openPicker(){
         if (!isEditable()) return;
         LocalDate day = date();
@@ -432,7 +416,7 @@ public class Input extends FormControl {
         return propertyList.propertyFromName("checked") instanceof Checked checked && checked.isOn();
     }
 
-    /** Ticks or unticks it, and says whether that was a change. */
+    /** Checks or unchecks; returns whether it changed. */
     public boolean setChecked(boolean on){
         if (on == isChecked()) return false;
         updateProperty("checked", on, null);
@@ -453,12 +437,12 @@ public class Input extends FormControl {
         return propertyList.propertyFromName("step") instanceof Step step ? step.getAmount() : 1;
     }
 
-    /** Whether a number was given a lowest or a highest of its own, since it has neither otherwise. */
+    /** Whether min or max was set for this number. */
     private boolean bounded(String name){
         return propertyList.propertyFromName(name) != null && propertyList.propertyFromName(name).hasValue();
     }
 
-    /** The value of a range as a whole number inside its limits, which is half way where it holds none. */
+    /** A range's value as an int within its limits; the midpoint if empty. */
     public int position(){
         int low = lowest();
         int high = Math.max(low, highest());
@@ -469,14 +453,14 @@ public class Input extends FormControl {
         }
     }
 
-    /** How far along its track a range is, from nothing to all of it. */
+    /** A range's position, 0 to 1. */
     public float share(){
         int low = lowest();
         int high = Math.max(low, highest());
         return high == low ? 0.0f : (position() - low) / (float) (high - low);
     }
 
-    /** Puts a range on a share of its track, landing on the nearest step. Says whether it moved. */
+    /** Sets a range to a share of its track, snapped to step. Returns whether it moved. */
     public boolean slideTo(float share){
         int low = lowest();
         int high = Math.max(low, highest());
@@ -486,7 +470,7 @@ public class Input extends FormControl {
         return setValue(String.valueOf(Math.clamp(snapped, low, high)));
     }
 
-    /** Moves a range or a number by whole steps, up for positive, and says whether it moved. */
+    /** Moves a range or number by whole steps. Returns whether it moved. */
     public boolean nudge(int steps){
         if (!isEditable()) return false;
         Kind kind = kind();

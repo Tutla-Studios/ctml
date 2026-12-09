@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Read and kept like any other property, so a script can set and read it back, but nothing in ctml acts on it: there is no on screen keyboard to pick a layout for.
+ * Stored so scripts can read it back, but ignored: there is no on-screen keyboard.
  *
  * @ctml.on input, textarea
  * @ctml.example <input type="text" inputmode="numeric">

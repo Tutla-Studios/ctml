@@ -11,13 +11,13 @@ import net.tutla.craftytml.client.render.UIRenderer;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The full demo, with its callbacks and its counter on it, the same on every platform. */
+/** The full demo screen, with its callbacks and counter. */
 public class DemoScreen {
     public static final String DEMO_SCREEN_NAME = "demo_screen.ctml";
 
     /**
-     * Shows the demo, and says false where the file is not in the ui folder, so whoever asked for it can
-     * leave the user where they are rather than showing an empty screen.
+     * Shows the demo. Returns false if its file is missing from the ui folder, so the caller can stay put instead of
+     * showing an empty screen.
      */
     public static boolean open(UIRenderer renderer){
         DOMTreeElement tree = UIRegistry.getUIFromName(DEMO_SCREEN_NAME);

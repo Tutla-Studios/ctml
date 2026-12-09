@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Bold, for what matters in the text.
+ * Bold text, for importance.
  *
  * @ctml.group text
  * @ctml.properties none

@@ -16,15 +16,13 @@ import net.tutla.craftytml.client.ctml.style.Length;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * What the things a user fills in have in common: a value that lives in the value property, so reading
- * the property back always gives what is on screen, a caret for the ones that take text, and the two
- * switches that take the user out of it, disabled and readonly.
+ * Base for user-filled controls. The value lives in the value property, so it always matches the screen. Handles the
+ * caret, selection, undo, and disabled/readonly.
  *
- * <p>This class only changes state. The keyboard and the mouse are heard by {@code CTMLControls}, which
- * calls into it and fires the callback when something here reports that it changed.
+ * <p>Only holds state: {@code CTMLControls} handles input and fires the callback when a change is reported.
  */
 public abstract class FormControl extends CTMLElement {
-    /** The look every control starts from before a class list touches it: a dark box with a thin frame. */
+    /** Default control look: a dark box with a thin border. */
     protected static final int FIELD_BACKGROUND = 0xFF111827;
     protected static final int FIELD_BORDER = 0xFF6B7280;
 
@@ -33,7 +31,7 @@ public abstract class FormControl extends CTMLElement {
     private boolean reveal;
     private boolean open; // a list or a picker drawn under it, for the controls that have one
 
-    /** What the text looked like at one moment, which is what undo and redo put back. */
+    /** Value and caret at one point, for undo and redo. */
     private record Snapshot(String value, int caret) {}
 
     private static final int HISTORY = 100;
@@ -48,7 +46,7 @@ public abstract class FormControl extends CTMLElement {
         super(tag, CTMLElementProperties.newElementProperties(), hasChildren, open, close);
     }
 
-    /** The box every field is built on, which the controls then size to what they are. */
+    /** The default field style, sized by each control. */
     protected static ElementStyle.Builder field(){
         return DEFAULTS.toBuilder()
                 .set(ElementStyle.DISPLAY, ElementStyle.Display.INLINE_BLOCK)
@@ -63,7 +61,7 @@ public abstract class FormControl extends CTMLElement {
 
     // ---- the list or picker under it ----
 
-    /** Whether the popup that belongs to it, a list of choices or a picker, is open. */
+    /** Whether its popup (option list or picker) is open. */
     public boolean isOpen(){
         return open;
     }
@@ -86,17 +84,17 @@ public abstract class FormControl extends CTMLElement {
         return propertyList.propertyFromName("readonly") instanceof ReadOnly readonly && readonly.isOn();
     }
 
-    /** Whether the user can change it at all, which a disabled or a read only control cannot be. */
+    /** False if disabled or readonly. */
     public boolean isEditable(){
         return !isDisabled() && !isReadOnly();
     }
 
-    /** What it holds, as it stands: the value property, or nothing where none was written. */
+    /** The current value, or "". */
     public String value(){
         return propertyList.propertyFromName("value") instanceof Value value ? value.getText() : "";
     }
 
-    /** Puts a new value in the property and says whether it was a change. */
+    /** Sets the value; returns whether it changed. */
     public boolean setValue(String text){
         String next = text == null ? "" : text;
         if (next.equals(value())) return false;
@@ -106,20 +104,17 @@ public abstract class FormControl extends CTMLElement {
         return true;
     }
 
-    /** Where the words in front of the caret end; the value's length where nothing has moved it. */
+    /** Caret index; the value's length if never moved. */
     public int caret(){
         return Math.clamp(caret, 0, value().length());
     }
 
-    /** Puts the caret there and drops any selection. */
+    /** Moves the caret and clears the selection. */
     public void setCaret(int index){
         moveTo(index, false);
     }
 
-    /**
-     * Puts the caret there. Where extend is set the selection stretches from where the caret was, or from
-     * the end it already had, to the new place; otherwise any selection is dropped.
-     */
+    /** Moves the caret. With extend, the selection grows from its anchor; otherwise it is cleared. */
     public void moveTo(int index, boolean extend){
         int next = Math.clamp(index, 0, value().length());
         int was = anchor;
@@ -140,7 +135,7 @@ public abstract class FormControl extends CTMLElement {
         return anchor >= 0 && anchor != caret();
     }
 
-    /** Where the selection starts, or the caret where nothing is selected. */
+    /** Selection start, or the caret if nothing is selected. */
     public int selectionStart(){
         return hasSelection() ? Math.min(anchor, caret()) : caret();
     }
@@ -153,7 +148,7 @@ public abstract class FormControl extends CTMLElement {
         return hasSelection() ? value().substring(selectionStart(), selectionEnd()) : "";
     }
 
-    /** Selects from one index to another, with the caret at the second. */
+    /** Selects from one index to another, caret at the second. */
     public void select(int from, int to){
         int length = value().length();
         anchor = Math.clamp(from, 0, length);
@@ -166,14 +161,14 @@ public abstract class FormControl extends CTMLElement {
         select(0, value().length());
     }
 
-    /** Counts a press: one, then two and three where it follows the last closely, which is what selects a word and a line. */
+    /** Registers a press and returns the click count (1 to 3) for word and line selection. */
     public int click(long now){
         clicks = now - lastClick < 500 ? Math.min(clicks + 1, 3) : 1;
         lastClick = now;
         return clicks;
     }
 
-    /** Selects the word at an index, or the run of spaces if that is what it is on. */
+    /** Selects the word, or run of spaces, at an index. */
     public void selectWordAt(int index){
         String held = value();
         int at = Math.clamp(index, 0, held.length());
@@ -186,7 +181,7 @@ public abstract class FormControl extends CTMLElement {
         select(from, to);
     }
 
-    /** Selects the whole line at an index, which for a single line is everything. */
+    /** Selects the line at an index. */
     public void selectLineAt(int index){
         String held = value();
         int at = Math.clamp(index, 0, held.length());
@@ -195,7 +190,7 @@ public abstract class FormControl extends CTMLElement {
         select(from, to < 0 ? held.length() : to);
     }
 
-    /** Whether the caret moved since it was last asked, which is when a field scrolls to keep it in sight. */
+    /** Returns and clears whether the caret moved, so the field can scroll to it. */
     public boolean takeReveal(){
         boolean was = reveal;
         reveal = false;
@@ -209,9 +204,8 @@ public abstract class FormControl extends CTMLElement {
     }
 
     /**
-     * Whether what it holds is acceptable: filled in where required, long enough, short enough and
-     * matching the pattern. Nothing refuses to submit, there being no forms, and nothing stops the user
-     * typing; this is for a host that wants to ask. A control out of use is always valid.
+     * Whether the value passes required, minlength, maxlength and pattern. Nothing enforces it; it's for hosts to
+     * check. Disabled controls are always valid.
      */
     public boolean isValid(){
         if (isDisabled()) return true;
@@ -233,29 +227,29 @@ public abstract class FormControl extends CTMLElement {
 
     // ---- what it shows ----
 
-    /** Whether it takes text at all. */
+    /** Whether it takes text. */
     public boolean isTextField(){
         return false;
     }
 
-    /** Whether a new line is a thing it takes. */
+    /** Whether it takes newlines. */
     public boolean isMultiline(){
         return false;
     }
 
-    /** Whether the dimmed words are what it is showing right now, because it holds nothing. */
+    /** Whether the placeholder is showing (value empty). */
     public boolean showsPlaceholder(){
         return false;
     }
 
-    /** The placeholder as written, or an empty string. */
+    /** The placeholder, or "". */
     protected String placeholder(){
         return propertyList.propertyFromName("placeholder") instanceof Placeholder text && text.hasValue()
                 ? resolve(text.getStringValue())
                 : "";
     }
 
-    /** Where it sits in the tab order: after the markup, unless it has been taken out of use. */
+    /** Tabbable in markup order unless disabled. */
     @Override
     public int defaultTabIndex(){
         return isDisabled() ? TabIndex.UNSET : 0;
@@ -263,12 +257,12 @@ public abstract class FormControl extends CTMLElement {
 
     // ---- editing ----
 
-    /** Whether a typed character is one this control takes. */
+    /** Whether a typed character is accepted. */
     protected boolean accepts(int codePoint){
         return codePoint >= 32 && codePoint != 127;
     }
 
-    /** Writes a new value and caret as one edit that undo can take back. */
+    /** Applies a new value and caret as one undoable edit. */
     private void edit(String next, int at, boolean typing){
         Snapshot before = new Snapshot(value(), caret());
         // a run of typed characters, each going in where the last one ended, is a single step back
@@ -284,7 +278,7 @@ public abstract class FormControl extends CTMLElement {
         reveal = true;
     }
 
-    /** Takes out what is selected, as an edit of its own. Says whether there was anything. */
+    /** Deletes the selection as one edit. Returns whether anything was selected. */
     public boolean deleteSelection(){
         if (!isTextField() || !isEditable() || !hasSelection()) return false;
         String held = value();
@@ -293,7 +287,9 @@ public abstract class FormControl extends CTMLElement {
         return true;
     }
 
-    /** Types at the caret over whatever is selected, dropping what the control does not take. Says whether anything changed. */
+    /**
+     * Inserts text at the caret over the selection, dropping unaccepted characters. Returns whether anything changed.
+     */
     public boolean insert(String text){
         if (!isTextField() || !isEditable() || text == null || text.isEmpty()) return false;
 
@@ -317,7 +313,7 @@ public abstract class FormControl extends CTMLElement {
         return true;
     }
 
-    /** Takes out the selection, or the character in front of the caret. */
+    /** Deletes the selection or the character before the caret. */
     public boolean backspace(){
         if (hasSelection()) return deleteSelection();
         int at = caret();
@@ -328,7 +324,7 @@ public abstract class FormControl extends CTMLElement {
         return true;
     }
 
-    /** Takes out the selection, or the character after the caret. */
+    /** Deletes the selection or the character after the caret. */
     public boolean delete(){
         if (hasSelection()) return deleteSelection();
         String held = value();
@@ -338,7 +334,7 @@ public abstract class FormControl extends CTMLElement {
         return true;
     }
 
-    /** Takes out the selection, or the word in front of the caret or after it. Says whether anything went. */
+    /** Deletes the selection or the word before/after the caret. Returns whether anything changed. */
     public boolean deleteWord(int direction){
         if (hasSelection()) return deleteSelection();
         if (!isTextField() || !isEditable()) return false;
@@ -351,7 +347,7 @@ public abstract class FormControl extends CTMLElement {
         return true;
     }
 
-    /** Puts back the last edit, and says whether there was one. */
+    /** Undoes the last edit; returns whether there was one. */
     public boolean undo(){
         if (!isEditable() || undone.isEmpty()) return false;
         redone.push(new Snapshot(value(), caret()));
@@ -375,10 +371,7 @@ public abstract class FormControl extends CTMLElement {
 
     // ---- moving ----
 
-    /**
-     * Moves the caret one character along, or back, or a word. Without extend a selection is dropped,
-     * and a plain step with one open lands on the edge it was heading for, the way an editor does.
-     */
+    /** Moves the caret by a character or word. Without extend, a selection collapses to the edge in that direction. */
     public void step(int direction, boolean word, boolean extend){
         if (!extend && !word && hasSelection()) {
             moveTo(direction < 0 ? selectionStart() : selectionEnd(), false);
@@ -393,7 +386,7 @@ public abstract class FormControl extends CTMLElement {
         moveTo(target, extend);
     }
 
-    /** Where a step of a word from the caret lands: past the spaces, then to the end of the word. */
+    /** Where a word step lands: past spaces, then to the end of the word. */
     private int wordEdge(int direction){
         String held = value();
         int at = caret();
@@ -407,7 +400,7 @@ public abstract class FormControl extends CTMLElement {
         return at;
     }
 
-    /** Where the line the caret is on starts and ends, as indexes into the value. */
+    /** Start and end of the caret's line, as value indexes. */
     public int lineStart(){
         return value().lastIndexOf('\n', caret() - 1) + 1;
     }
@@ -417,7 +410,7 @@ public abstract class FormControl extends CTMLElement {
         return end < 0 ? value().length() : end;
     }
 
-    /** Moves the caret a line up or down, keeping its column where the line it lands on is long enough. */
+    /** Moves the caret a line up or down, keeping its column where possible. */
     public void line(int direction, boolean extend){
         if (!isMultiline()) return;
         String held = value();

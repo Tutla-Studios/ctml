@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * How many characters wide a textarea starts out. A width class on the element wins over it.
+ * Initial textarea width in characters. A width class overrides it.
  *
  * @ctml.on textarea
  * @ctml.example <textarea cols=30></textarea>

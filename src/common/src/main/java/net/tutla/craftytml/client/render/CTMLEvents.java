@@ -8,32 +8,23 @@ import net.tutla.craftytml.client.dom.DOMTreeElement;
 import java.util.List;
 
 /**
- * What a press, a hover or a drag reaches: the innermost element under the cursor that names a
- * callback, or the nearest one above it that does. That is how a click on the text inside a button
- * still presses the button, the way an event bubbling up the tree does in a browser.
+ * Routes presses, hovers and drags to the innermost element under the cursor with a callback, or its nearest ancestor
+ * that has one (like event bubbling).
  *
- * <p>The name on the element is looked up in the screen's {@link DOMContext}, which is where the host
- * put its callbacks, and whatever it finds is handed a {@link CTMLCallback} saying what happened and
- * to what. An element that names a callback nobody registered is left alone: nothing happens, and
- * nothing is swallowed either, so the press carries on to whatever else wants it.
+ * <p>The callback name is looked up in the screen's {@link DOMContext} and called with a {@link CTMLCallback}. An
+ * unregistered name does nothing and doesn't consume the event.
  *
- * <p>One name is one function, and the element has the one name, so that function hears about
- * everything that happens to the element: both clicks, the input, the cursor arriving over it and
- * every movement of a drag. Which of them it acts on is its own business, and {@link
- * CTMLCallback#isPress()} is the usual answer.
+ * <p>The one callback gets every event on the element; use {@link CTMLCallback#isPress()} to filter.
  */
 public final class CTMLEvents {
     private CTMLEvents(){}
 
-    /** The element a press at this spot would reach, or null where nothing there wants one. */
+    /** The element a press here would reach, or null. */
     public static DOMTreeElement at(CTMLLayout.Box root, DOMContext ctx, double x, double y){
         return at(CTMLFocus.path(root, x, y), ctx);
     }
 
-    /**
-     * The same, for a caller that has the chain of boxes under the cursor already: a screen works that
-     * out once a frame, both for this and for the states the style variants ask about.
-     */
+    /** Same, from a precomputed chain of boxes under the cursor. */
     public static DOMTreeElement at(List<CTMLLayout.Box> under, DOMContext ctx){
         if (ctx == null) return null;
         for (int i = under.size() - 1; i >= 0; i--) {
@@ -44,9 +35,8 @@ public final class CTMLEvents {
     }
 
     /**
-     * Fires the mouse button's callback at whatever is under the cursor, and says whether anything
-     * took it. A button takes a left press as an input rather than as a click, since pressing it is
-     * the whole of what it is for.
+     * Fires the mouse button's callback under the cursor. Returns whether it was handled. A left click on a button
+     * fires INPUT instead.
      */
     public static boolean click(CTMLLayout.Box root, DOMContext ctx, int button, double x, double y){
         DOMTreeElement target = at(root, ctx, x, y);
@@ -61,7 +51,7 @@ public final class CTMLEvents {
         return type != null && ctx.fire(type, target, CTMLCallback.NO_KEY);
     }
 
-    /** Fires the focused element's input callback, for the keys that count as operating it. */
+    /** Fires INPUT on the focused element. */
     public static boolean input(DOMContext ctx, DOMTreeElement focus, int keycode){
         return ctx != null && focus != null && focus.firesInput()
                 && ctx.fire(CallbackType.INPUT, focus, keycode);
@@ -75,7 +65,7 @@ public final class CTMLEvents {
         return ctx != null && ctx.fire(CallbackType.DRAG, element, CTMLCallback.NO_KEY);
     }
 
-    /** Sdl numbers the mouse buttons from one, so left is 1 and not 0 the way glfw had it. */
+    /** Mouse button numbers. SDL counts from 1, so left is 1. */
     public static final class MouseButton {
         public static final int LEFT = 1;
         public static final int MIDDLE = 2;

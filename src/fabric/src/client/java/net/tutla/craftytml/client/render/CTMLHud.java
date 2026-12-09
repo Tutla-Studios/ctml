@@ -8,37 +8,32 @@ import net.tutla.craftytml.client.dom.DOMTreeElement;
 import net.tutla.craftytml.client.dom.DOMTreeNode;
 
 /**
- * The same tree a {@link CTMLScreen} would open, drawn over the game instead of in front of it.
- * Nothing about the tree says which it is: the same ctml root, the same elements, the same styles
- * and the same interpreter behind all of it. Whichever of the two the host builds is the answer.
+ * Draws the same tree a {@link CTMLScreen} would, but over the game as a hud. Elements, styles and scripts are
+ * identical; the host chooses which to build.
  *
- * <p>So this is that screen with everything the user could do to it taken out. A hud gets no press,
- * no wheel, no key and no cursor, which means:
+ * <p>A hud gets no mouse or keyboard input, so:
  * <ul>
- *   <li>callbacks never fire, so a callback property on a hud element says nothing;
- *   <li>hover:, focus:, focus-visible:, focus-within: and active: never hold, there being nothing
- *       to tell the tree about the mouse or the keyboard;
- *   <li>a draggable box is never dragged, and a scrollbar is drawn but cannot be taken hold of.
+ * <li>callbacks never fire;
+ * <li>hover:, focus:, focus-visible:, focus-within: and active: never hold;
+ * <li>nothing drags, and scrollbars can't be grabbed.
  * </ul>
- * Everything a script drives still works: the variables a ${name} reads, a class list written by
- * hand, and scroll-x, scroll-y and scroll-into, which a hud animates the way a screen does.
+ * Script-driven features still work: ${variables}, class changes, and scroll-x, scroll-y and scroll-into (animated).
  *
- * <p>A {@link DOMContext} is still what the tree is shown through, since that is where the variables
- * live. It just never has {@link DOMContext#fire} called on it from here.
+ * <p>A {@link DOMContext} is still needed for variables; {@link DOMContext#fire} is just never called.
  */
 public class CTMLHud implements HudElement {
     private final DOMTreeElement domTreeHeadElement;
     private final DOMContext domCtx;
 
-    /** The last frame's boxes, which is all there is to draw: nothing is ever tested against them. */
+    /** Last frame's boxes. */
     private CTMLLayout.Box layout;
 
-    /** What the tree and the window looked like when that was worked out, so it is only done again when it has to be. */
+    /** Revision and window size of that layout, to skip unchanged frames. */
     private long revision = -1;
     private int laidOutWidth = -1;
     private int laidOutHeight = -1;
 
-    /** When the last frame was drawn, so a smooth scroll moves by time rather than by frames. */
+    /** Last frame time, for time-based smooth scrolling. */
     private long drawnAt;
 
     public CTMLHud(DOMTreeElement domTreeHeadElement, DOMContext domCtx){
@@ -55,12 +50,9 @@ public class CTMLHud implements HudElement {
     }
 
     /**
-     * Layout only runs again once something has actually moved: a style, a property, the tree or a
-     * scroll bumps the dom's revision, and a resize changes the window. Every other frame just draws
-     * the boxes that are already worked out, which is the screen's own arrangement.
+     * Relays out only when the dom revision or window size changes; otherwise redraws the cached boxes.
      *
-     * <p>The window is read off the graphics rather than held, a hud being handed no size of its own:
-     * it is the whole of the gui, in the same gui pixels the layout measures in.
+     * <p>The window size is the full gui, read from the graphics.
      */
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker){

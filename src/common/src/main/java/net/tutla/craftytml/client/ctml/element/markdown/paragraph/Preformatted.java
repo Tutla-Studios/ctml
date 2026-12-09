@@ -7,7 +7,7 @@ import net.tutla.craftytml.client.ctml.style.Length;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A block that keeps the spacing and the line breaks it was written with.
+ * A block that keeps its whitespace and line breaks.
  *
  * @ctml.group text
  * @ctml.properties none

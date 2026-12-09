@@ -11,7 +11,7 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 
-/** {@code /ctml open <name> [player]}: a registered ui, in a window in front of a player. */
+/** {@code /ctml open <name> [player]}: opens a registered ui in a window. */
 public final class OpenCommand extends Subcommand {
     public OpenCommand(){
         super("open", "/ctml open <name> [player]", "Shows a registered ui to a player.",

@@ -3,10 +3,7 @@ package net.tutla.craftytml.client.ctml.style;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * The tailwind v3 default palette, as opaque ARGB ints.
- * Keys look the way they do in a class list, so "red-500" or "white".
- */
+/** Tailwind v3 default palette as opaque ARGB, keyed like "red-500" or "white". */
 public final class TailwindColors {
     private static final Map<String, Integer> COLORS = new HashMap<>();
 
@@ -50,7 +47,7 @@ public final class TailwindColors {
         }
     }
 
-    /** The palette name ("red-500") or an arbitrary value ("[#ff00aa]"), with an optional "/50" alpha on either. */
+    /** Parses a palette name ("red-500") or arbitrary value ("[#ff00aa]"), each with optional "/50" alpha. */
     public static Integer parse(String value){
         String name = value;
         Integer alpha = null;
@@ -70,7 +67,7 @@ public final class TailwindColors {
         return (color & 0x00FFFFFF) | (alpha << 24);
     }
 
-    /** "red-500", or just "red" for the family's middle shade. */
+    /** Looks up "red-500", or "red" for the 500 shade. */
     private static Integer lookup(String name){
         Integer exact = COLORS.get(name);
         return exact != null ? exact : COLORS.get(name + "-500");

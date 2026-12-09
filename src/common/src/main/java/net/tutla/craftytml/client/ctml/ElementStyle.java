@@ -13,10 +13,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Every style an element can carry, named after the css property it comes from.
- * Each one is declared once as a typed Key and the values live in a flat array indexed by that key,
- * so adding a style is a single line and nothing has to be repeated per property.
- * A null slot means "not set", which leaves the fallback up to the renderer.
+ * Every style an element can have, named after its css property. Each is a typed Key indexing a flat array, so a new
+ * style is one line. Null means unset; the renderer picks the fallback.
  */
 public final class ElementStyle {
     private static final List<Key<?>> KEYS = new ArrayList<>();
@@ -71,33 +69,27 @@ public final class ElementStyle {
 
     // background
     public static final Key<Integer> BACKGROUND_COLOR = key("background-color", Integer.class);
-    /** The image behind the box, with how big it is drawn, where it sits and whether it tiles. */
+    /** Background image with its size, position and repeat. */
     public static final Key<BackgroundImage> BACKGROUND_IMAGE = key("background-image", BackgroundImage.class);
-    /**
-     * The ramp drawn behind the box, which css writes as a background-image and this keeps apart from
-     * the image so a box can carry both.
-     */
+    /** Background gradient, kept separate from the image so a box can have both. */
     public static final Key<Gradient> BACKGROUND_GRADIENT = key("background-gradient", Gradient.class);
-    /** How far the background reaches, and TEXT for a background clipped to the glyphs of the text. */
+    /** How far the background reaches; TEXT clips it to the glyphs. */
     public static final Key<BackgroundClip> BACKGROUND_CLIP = key("background-clip", BackgroundClip.class);
 
     // text
     public static final Key<Integer> COLOR = key("color", Integer.class);
-    /** The same ramp, clipped to the glyphs of the text rather than drawn behind them. */
+    /** Gradient clipped to the text glyphs. */
     public static final Key<Gradient> TEXT_GRADIENT = key("text-gradient", Gradient.class);
     public static final Key<Integer> FONT_SIZE = key("font-size", Integer.class);
-    /** Whether the text is bold, which is css's font-weight down to the two weights minecraft has. */
+    /** Bold text (font-weight; minecraft has only two weights). */
     public static final Key<Boolean> BOLD = key("bold", Boolean.class);
-    /** Whether the text leans, which is css's font-style. */
+    /** Italic text (font-style). */
     public static final Key<Boolean> ITALIC = key("italic", Boolean.class);
-    /** A line under the text, which css writes as text-decoration. */
+    /** Underlined text. */
     public static final Key<Boolean> UNDERLINE = key("underline", Boolean.class);
-    /** A line through the text, the other half of css's text-decoration. */
+    /** Struck-through text. */
     public static final Key<Boolean> STRIKETHROUGH = key("strikethrough", Boolean.class);
-    /**
-     * Whether the text is drawn with minecraft's own drop shadow behind it. On or off: there is no
-     * offset, blur or colour to set.
-     */
+    /** Minecraft's drop shadow on text; on or off only. */
     public static final Key<Boolean> TEXT_SHADOW = key("text-shadow", Boolean.class);
     public static final Key<TextAlign> TEXT_ALIGN = key("text-align", TextAlign.class);
     public static final Key<Integer> LINE_HEIGHT = key("line-height", Integer.class);
@@ -106,7 +98,7 @@ public final class ElementStyle {
     public static final Key<VerticalAlign> VERTICAL_ALIGN = key("vertical-align", VerticalAlign.class);
     public static final Key<TextOverflow> TEXT_OVERFLOW = key("text-overflow", TextOverflow.class);
     public static final Key<WordBreak> WORD_BREAK = key("word-break", WordBreak.class);
-    /** How many lines text is allowed, the rest cut off with dots. Unset or 0 means as many as it takes. */
+    /** Max lines of text, the rest cut with an ellipsis. Unset or 0 means unlimited. */
     public static final Key<Integer> LINE_CLAMP = key("line-clamp", Integer.class);
 
     // grid
@@ -117,17 +109,17 @@ public final class ElementStyle {
     public static final Key<GridFlow> GRID_AUTO_FLOW = key("grid-auto-flow", GridFlow.class);
     public static final Key<Integer> GRID_COLUMN_START = key("grid-column-start", Integer.class);
     public static final Key<Integer> GRID_COLUMN_END = key("grid-column-end", Integer.class);
-    /** How many columns the item takes up, which css spells as a span in grid-column. */
+    /** Columns the grid item spans. */
     public static final Key<Integer> GRID_COLUMN_SPAN = key("grid-column-span", Integer.class);
     public static final Key<Integer> GRID_ROW_START = key("grid-row-start", Integer.class);
     public static final Key<Integer> GRID_ROW_END = key("grid-row-end", Integer.class);
-    /** And how many rows, the same way. */
+    /** Rows the grid item spans. */
     public static final Key<Integer> GRID_ROW_SPAN = key("grid-row-span", Integer.class);
     public static final Key<AlignItems> JUSTIFY_ITEMS = key("justify-items", AlignItems.class);
     public static final Key<TableLayout> TABLE_LAYOUT = key("table-layout", TableLayout.class);
     public static final Key<BorderCollapse> BORDER_COLLAPSE = key("border-collapse", BorderCollapse.class);
     public static final Key<CaptionSide> CAPTION_SIDE = key("caption-side", CaptionSide.class);
-    /** How many columns a block's content is spread across, and how wide each of them wants to be. */
+    /** Number of columns the content is split into, and their preferred width. */
     public static final Key<Integer> COLUMN_COUNT = key("column-count", Integer.class);
     public static final Key<Length> COLUMN_WIDTH = key("column-width", Length.class);
     public static final Key<AlignItems> JUSTIFY_SELF = key("justify-self", AlignItems.class);
@@ -143,7 +135,7 @@ public final class ElementStyle {
     public static final Key<Integer> FLEX_SHRINK = key("flex-shrink", Integer.class);
     public static final Key<Length> FLEX_BASIS = key("flex-basis", Length.class);
     public static final Key<AlignContent> ALIGN_CONTENT = key("align-content", AlignContent.class);
-    /** Unset means auto: whatever align-items on the container says. */
+    /** Unset means use the container's align-items. */
     public static final Key<AlignItems> ALIGN_SELF = key("align-self", AlignItems.class);
     public static final Key<Integer> ORDER = key("order", Integer.class);
 
@@ -152,72 +144,68 @@ public final class ElementStyle {
     public static final Key<Overflow> OVERFLOW_Y = key("overflow-y", Overflow.class);
 
     // scrollbars: a ctml invention, loosely after css scrollbar-width / scrollbar-color / scrollbar-gutter
-    /** Whether the bars are drawn at all. The box still scrolls when they are not. */
+    /** Hides the scrollbars; the box still scrolls. */
     public static final Key<Boolean> SCROLLBAR_HIDDEN = key("scrollbar-hidden", Boolean.class);
-    /** How wide a bar is drawn, in gui pixels. Css only offers thin and auto. */
+    /** Scrollbar thickness in gui pixels. */
     public static final Key<Integer> SCROLLBAR_WIDTH = key("scrollbar-width", Integer.class);
-    /** The colour of the part that moves. */
+    /** Scrollbar thumb colour. */
     public static final Key<Integer> SCROLLBAR_THUMB_COLOR = key("scrollbar-thumb-color", Integer.class);
-    /** And of the groove behind it. Css sets the two together in scrollbar-color. */
+    /** Scrollbar track colour. */
     public static final Key<Integer> SCROLLBAR_TRACK_COLOR = key("scrollbar-track-color", Integer.class);
-    /** How round the ends of the thumb and the track are drawn. */
+    /** Corner radius of the thumb and track. */
     public static final Key<Integer> SCROLLBAR_RADIUS = key("scrollbar-radius", Integer.class);
-    /** Whether room is kept for the bars inside the box, on the far edge or on both of them. */
+    /** Whether room is reserved for scrollbars, on the far edge or both. */
     public static final Key<ScrollbarGutter> SCROLLBAR_GUTTER = key("scrollbar-gutter", ScrollbarGutter.class);
 
     // scrolling
-    /** Whether a wheel this box cannot use is handed on to the box around it. */
+    /** Whether an unused wheel scroll passes to the enclosing box. */
     public static final Key<Overscroll> OVERSCROLL_BEHAVIOR_X = key("overscroll-behavior-x", Overscroll.class);
     public static final Key<Overscroll> OVERSCROLL_BEHAVIOR_Y = key("overscroll-behavior-y", Overscroll.class);
-    /** Whether a scroll lands at once or slides there. */
+    /** Whether scrolls jump or slide. */
     public static final Key<ScrollBehavior> SCROLL_BEHAVIOR = key("scroll-behavior", ScrollBehavior.class);
-    /** Whether the content on show is held still when something above it changes size. */
+    /** Keeps visible content still when something above it resizes. */
     public static final Key<OverflowAnchor> OVERFLOW_ANCHOR = key("overflow-anchor", OverflowAnchor.class);
 
     // replaced content: a picture in a box that is not the shape the picture is
-    /** How a picture is fitted into the box it was given. */
+    /** How an image fits its box. */
     public static final Key<ObjectFit> OBJECT_FIT = key("object-fit", ObjectFit.class);
-    /** And where in that box it sits, as a share of the room left over, like background-position. */
+    /** Where an image sits in its box, as a share of the leftover room. */
     public static final Key<Length> OBJECT_POSITION_X = key("object-position-x", Length.class);
     public static final Key<Length> OBJECT_POSITION_Y = key("object-position-y", Length.class);
 
     // ring: the frame drawn around whatever has the keyboard
-    /** How thick the ring around whatever has the keyboard is drawn, after tailwind's ring-*. */
+    /** Focus ring thickness (tailwind ring-*). */
     public static final Key<Integer> RING_WIDTH = key("ring-width", Integer.class);
-    /** And what colour. Nothing is drawn where the width is zero. */
+    /** Focus ring colour. No ring is drawn at width zero. */
     public static final Key<Integer> RING_COLOR = key("ring-color", Integer.class);
-    /** How far outside the box the ring sits, so it can be held clear of the border. */
+    /** Gap between the box and its focus ring. */
     public static final Key<Integer> RING_OFFSET = key("ring-offset", Integer.class);
 
     // shadow: the soft darkness laid behind a box
     /**
-     * How far the shadow behind a box spreads past its edges, in pixels, after tailwind's shadow-sm to
-     * shadow-2xl. It sits a little lower than the box and fades out toward its rim; nothing is drawn where it is zero.
+     * How far the box shadow spreads past the edges, in pixels (tailwind shadow-sm to shadow-2xl). Offset slightly down
+     * and fading out; zero draws none.
      */
     public static final Key<Integer> BOX_SHADOW = key("box-shadow", Integer.class);
-    /** And what colour, at its darkest. A shadow with none set is black at a third of full strength. */
+    /** Shadow colour at its darkest. Defaults to black at a third opacity. */
     public static final Key<Integer> SHADOW_COLOR = key("shadow-color", Integer.class);
 
     // text field: how the caret and the hint of an input or a textarea look
-    /** The colour of the caret in a text field. It is the text colour where none is set. */
+    /** Text field caret colour. Defaults to the text colour. */
     public static final Key<Integer> CARET_COLOR = key("caret-color", Integer.class);
-    /** The colour of the placeholder in a text field. It is the text colour, dimmed, where none is set. */
+    /** Placeholder colour. Defaults to the dimmed text colour. */
     public static final Key<Integer> PLACEHOLDER_COLOR = key("placeholder-color", Integer.class);
-    /** The colour selected text is highlighted in. It is a translucent blue where none is set. */
+    /** Selected text highlight. Defaults to translucent blue. */
     public static final Key<Integer> SELECTION_COLOR = key("selection-color", Integer.class);
 
     // lists
-    /** What a list item puts in front of itself, and whether that goes in the text or outside it. */
+    /** List item marker and whether it sits inside or outside the text. */
     public static final Key<ListStyle> LIST_STYLE_TYPE = key("list-style-type", ListStyle.class);
     public static final Key<ListStylePosition> LIST_STYLE_POSITION = key("list-style-position", ListStylePosition.class);
 
     // misc
     public static final Key<Visibility> VISIBILITY = key("visibility", Visibility.class);
-    /**
-     * Whether what is under here is drawn light or dark, which is what the dark: variant asks about.
-     * Css hands this to the widgets the browser draws itself; ctml draws none, so it is only ever the
-     * switch behind the variant, and the nearest element above that sets it is the one that answers.
-     */
+    /** Light or dark, as read by the dark: variant. The nearest ancestor that sets it decides. */
     public static final Key<ColorScheme> COLOR_SCHEME = key("color-scheme", ColorScheme.class);
     public static final Key<Float> OPACITY = key("opacity", Float.class);
 
@@ -232,7 +220,7 @@ public final class ElementStyle {
     public static final Key<?>[] GAP = { ROW_GAP, COLUMN_GAP };
     public static final Key<?>[] OVERSCROLL_BEHAVIOR = { OVERSCROLL_BEHAVIOR_X, OVERSCROLL_BEHAVIOR_Y };
 
-    /** The ones that pass down the tree on their own, like css does it. */
+    /** Keys that inherit down the tree, as in css. */
     public static final Key<?>[] INHERITED = {
             COLOR, TEXT_GRADIENT, FONT_SIZE, BOLD, ITALIC, UNDERLINE, STRIKETHROUGH, TEXT_SHADOW,
             TEXT_ALIGN, LINE_HEIGHT, LETTER_SPACING, WHITE_SPACE, VISIBILITY,
@@ -246,7 +234,7 @@ public final class ElementStyle {
             COLOR_SCHEME
     };
 
-    /** Nothing set at all; what an element starts out with before any style lands on it. */
+    /** A style with nothing set. */
     public static final ElementStyle UNSET = new ElementStyle(new Object[KEYS.size()]);
 
     public enum Display {
@@ -254,24 +242,21 @@ public final class ElementStyle {
         TABLE, TABLE_ROW_GROUP, TABLE_HEADER_GROUP, TABLE_FOOTER_GROUP, TABLE_ROW, TABLE_CELL, TABLE_CAPTION,
         NONE
     }
-    /** Whether a table's columns are sized from what is in them or just shared out evenly. */
+    /** Whether table columns are sized from content or split evenly. */
     public enum TableLayout { AUTO, FIXED }
-    /** Whether the borders between two cells sit on top of one another or each keep their own room. */
+    /** Whether adjacent cell borders overlap or each keep their own room. */
     public enum BorderCollapse { SEPARATE, COLLAPSE }
-    /**
-     * How a side of the frame is drawn. DOUBLE is two lines with a gap, each a third of the width, and
-     * NONE takes the side's width down to nothing, which is what css does with a style of none or hidden.
-     */
+    /** How a border side is drawn. DOUBLE is two lines with a gap, each a third of the width; NONE zeroes the width. */
     public enum BorderStyle { SOLID, DASHED, DOTTED, DOUBLE, NONE }
     public enum CaptionSide { TOP, BOTTOM }
-    /** Which side of its block a box is pulled to, with the content running past it on the other. */
+    /** Which side a box floats to. */
     public enum Floating { NONE, LEFT, RIGHT }
-    /** Which floats a box has to clear before it is allowed to start. */
+    /** Which floats a box must start below. */
     public enum Clear { NONE, LEFT, RIGHT, BOTH }
-    /** Which way a grid fills itself in when an item does not say where it goes. */
+    /** Direction a grid auto-places items. */
     public enum GridFlow { ROW, COLUMN }
 
-    /** A grid template: the tracks of one axis, in order. */
+    /** The tracks of one grid axis, in order. */
     public record Tracks(java.util.List<net.tutla.craftytml.client.ctml.style.Track> items) {
         public static final Tracks NONE = new Tracks(java.util.List.of());
         public int size(){ return items.size(); }
@@ -283,63 +268,52 @@ public final class ElementStyle {
     public enum WhiteSpace { NORMAL, NOWRAP, PRE }
     public enum TextOverflow { CLIP, ELLIPSIS }
     /**
-     * Where a line is allowed to break. NORMAL only breaks at spaces and between the characters of the
-     * scripts that are written without them; BREAK_WORD lets a word too long for its line be split,
-     * BREAK_ALL breaks wherever it runs out of room, and KEEP_ALL only ever breaks at a space.
+     * Where lines may break. NORMAL: at spaces and between CJK characters. BREAK_WORD: also inside words too long for
+     * the line. BREAK_ALL: anywhere. KEEP_ALL: only at spaces.
      */
     public enum WordBreak { NORMAL, BREAK_WORD, BREAK_ALL, KEEP_ALL }
     public enum FlexDirection { ROW, ROW_REVERSE, COLUMN, COLUMN_REVERSE }
     public enum FlexWrap { NOWRAP, WRAP, WRAP_REVERSE }
     public enum JustifyContent { START, CENTER, END, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY }
     public enum AlignItems { START, CENTER, END, STRETCH, BASELINE }
-    /** How the flex lines themselves are spread across the cross axis, once there is more than one. */
+    /** How multiple flex lines are spread on the cross axis. */
     public enum AlignContent { START, CENTER, END, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY, STRETCH }
-    /** Where an inline item sits against the line it is on. */
+    /** Where an inline item sits on its line. */
     public enum VerticalAlign { BASELINE, TOP, MIDDLE, BOTTOM, TEXT_TOP, TEXT_BOTTOM, SUB, SUPER }
     /**
-     * VISIBLE spills out, CLIP cuts it off and stays put, HIDDEN cuts it off but can still be scrolled
-     * from code, SCROLL always offers a bar and AUTO only offers one once there is something to scroll.
+     * VISIBLE spills; CLIP cuts off; HIDDEN cuts off but scrolls from code; SCROLL always shows a bar; AUTO shows one
+     * when needed.
      */
     public enum Overflow { VISIBLE, HIDDEN, CLIP, SCROLL, AUTO }
     /**
-     * AUTO only keeps room for a bar while one is there, STABLE keeps it whenever the axis could scroll
-     * so nothing jumps sideways when the bar turns up, and BOTH_EDGES keeps the same room on the near
-     * edge as well so the content stays centred.
+     * AUTO reserves no room; STABLE reserves the far edge whenever the axis can scroll; BOTH_EDGES reserves both edges.
      */
     public enum ScrollbarGutter { AUTO, STABLE, BOTH_EDGES }
-    /** AUTO hands a wheel it cannot use outwards; CONTAIN and NONE keep it, so the page behind stays put. */
+    /** AUTO passes unused wheel scroll outward; CONTAIN and NONE keep it. */
     public enum Overscroll { AUTO, CONTAIN, NONE }
-    /**
-     * AUTO lands at once. SMOOTH slides the scrolls a script or the ui itself asks for, which is all
-     * css promises; GLIDE slides those and the wheel and the keys as well, which a ui that is looked at
-     * rather than read is easier to follow with.
-     */
+    /** AUTO jumps. SMOOTH slides script and ui requested scrolls. GLIDE also slides wheel and key scrolls. */
     public enum ScrollBehavior { AUTO, SMOOTH, GLIDE }
-    /** AUTO holds the content on show still when something above it resizes; NONE lets it slide. */
+    /** AUTO keeps visible content still when something above resizes; NONE doesn't. */
     public enum OverflowAnchor { AUTO, NONE }
-    /** Where a background stops. TEXT is css's background-clip: text, which clips it to the glyphs. */
+    /** Where a background stops. TEXT clips it to the glyphs. */
     public enum BackgroundClip { BORDER_BOX, PADDING_BOX, CONTENT_BOX, TEXT }
     public enum Visibility { VISIBLE, HIDDEN }
-    /** Which way round the colours under an element are meant to be read. */
+    /** Whether colours under an element are light or dark. */
     public enum ColorScheme { LIGHT, DARK }
 
     /**
-     * What a picture does with a box that is not its shape: FILL stretches to it, CONTAIN fits inside it
-     * whole, COVER fills it and loses the overhang, NONE keeps the picture's own size, and SCALE_DOWN is
-     * the smaller of NONE and CONTAIN, so a small picture is left alone and a big one brought in.
+     * FILL stretches; CONTAIN fits whole; COVER fills and crops; NONE keeps the natural size; SCALE_DOWN is the smaller
+     * of NONE and CONTAIN.
      */
     public enum ObjectFit { FILL, CONTAIN, COVER, NONE, SCALE_DOWN }
 
-    /**
-     * What a list item is marked with. The first three are a shape drawn with the text, the rest count
-     * the item's place in the list: 1. 2. 3., a. b. c., A. B. C., i. ii. iii. or I. II. III.
-     */
+    /** List markers: the first three are shapes; the rest are counters (1. a. A. i. I.). */
     public enum ListStyle {
         NONE, DISC, CIRCLE, SQUARE,
         DECIMAL, DECIMAL_LEADING_ZERO, LOWER_ALPHA, UPPER_ALPHA, LOWER_ROMAN, UPPER_ROMAN
     }
 
-    /** Whether the marker sits outside the item's content or takes its room out of it. */
+    /** Whether the marker sits outside the content or inside it. */
     public enum ListStylePosition { OUTSIDE, INSIDE }
 
     private final Object[] values;
@@ -413,12 +387,12 @@ public final class ElementStyle {
     public int horizontalBorder(){ return sum(BORDER_LEFT_WIDTH, BORDER_RIGHT_WIDTH); }
     public int verticalBorder(){ return sum(BORDER_TOP_WIDTH, BORDER_BOTTOM_WIDTH); }
 
-    /** Pixels for a length key, measured against the basis layout hands in. */
+    /** A length key in pixels, against the given basis. */
     public int resolve(Key<Length> key, int basis, int viewWidth, int viewHeight, int fallback){
         return Length.resolve(get(key), basis, viewWidth, viewHeight, fallback);
     }
 
-    /** Falls back to whatever the other style holds for anything this one leaves unset, like cascading does. */
+    /** This style, falling back to the other for anything unset. */
     public ElementStyle inherit(ElementStyle parent){
         if (parent == null) return this;
         Object[] merged = values.clone();
@@ -426,7 +400,7 @@ public final class ElementStyle {
         return new ElementStyle(merged);
     }
 
-    /** What this element ends up with under a parent: only the inherited keys come down. */
+    /** This style plus the parent's inherited keys. */
     public ElementStyle inheritFrom(ElementStyle parent){
         if (parent == null) return this;
         Object[] merged = values.clone();
@@ -476,7 +450,7 @@ public final class ElementStyle {
 
         private Builder(Object[] values){ this.values = values; }
 
-        /** What the builder holds so far, for the classes that build a value up over several of them. */
+        /** The builder's current values. */
         @SuppressWarnings("unchecked")
         public <T> T get(Key<T> key){
             return (T) values[key.index];
@@ -487,7 +461,7 @@ public final class ElementStyle {
             return value == null ? fallback : value;
         }
 
-        /** Everything the other style sets, over whatever the builder holds; its unset slots are left alone. */
+        /** Copies every set value from the other style; its unset slots are skipped. */
         public Builder setAll(ElementStyle style){
             for (int i = 0; i < values.length; i++) if (style.values[i] != null) values[i] = style.values[i];
             return this;
@@ -498,7 +472,7 @@ public final class ElementStyle {
             return this;
         }
 
-        /** For the shorthands: one value onto every side the shorthand covers. */
+        /** Sets one value on every key of a shorthand. */
         public <T> Builder set(Key<?>[] shorthand, T value){
             for (Key<?> key : shorthand) values[key.index] = key.type.cast(value);
             return this;

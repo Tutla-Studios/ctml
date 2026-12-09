@@ -8,11 +8,11 @@ import net.tutla.craftytml.client.render.FontMetrics;
 import net.tutla.craftytml.client.tusan.CTMLTusan;
 import net.tutla.craftytml.client.tusan.register.ElementRegistry;
 
-/** Shared bits for the headless layout tests: fixed sized text, tiny tree builders, a check. */
+/** Shared helpers for headless layout tests. */
 public class Harness {
     public static int failures = 0;
 
-    /** 6 pixels a character, 9 pixel lines, baseline 7 down, so every number below is worked out by hand. */
+    /** Fixed metrics: 6px per character, 9px lines, baseline at 7. */
     public record Stub() implements CTMLLayout.TextMetrics {
         public int width(String text){ return text.length() * 6; }
         public int width(String text, ElementStyle style){ return text.codePointCount(0, text.length()) * 6; }
@@ -33,7 +33,7 @@ public class Harness {
         return element;
     }
 
-    /** Any registered element, by the tag it is written as: the same ones the parser builds. */
+    /** Builds a registered element by tag. */
     public static DOMTreeElement tag(String name, String classes){
         CTMLTusan.init(); // fills the element and property registries, once however often it is called
 
@@ -55,7 +55,7 @@ public class Harness {
         return node;
     }
 
-    /** A cell with text in it, and however many rows and columns of the table it takes up. */
+    /** A table cell with text and spans. */
     public static DOMTreeElement cell(String name, String text, int colspan, int rowspan){
         DOMTreeElement node = tag(name, null);
         if (text != null) node.property("text", text, null);
@@ -83,7 +83,7 @@ public class Harness {
         return new CTMLLayout(new Stub(), width, height).layout(root, 0, 0, width, height);
     }
 
-    /** Lays a tree out as the only thing on a 854x480 screen and hands back the box for it. */
+    /** Lays out the element alone on an 854x480 screen. */
     public static CTMLLayout.Box only(DOMTreeElement element){
         DOMTreeElement page = root("w-full h-full");
         page.append(element);
@@ -105,7 +105,7 @@ public class Harness {
         if (failures > 0) System.exit(1);
     }
 
-    /** The x,y,w,h of a box as one string, for a check that reads like the layout it describes. */
+    /** A box's "x,y,w,h". */
     public static String rect(CTMLLayout.Box box){
         return box.x() + "," + box.y() + " " + box.width() + "x" + box.height();
     }

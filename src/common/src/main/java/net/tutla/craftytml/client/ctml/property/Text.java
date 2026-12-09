@@ -5,8 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The words the element shows. It is read through the dom context, so ${name} anywhere in it is the
- * variable of that name as it stands this frame.
+ * The element's text. ${name} is replaced with that variable's current value.
  *
  * @ctml.on any element
  * @ctml.example text="fps ${fps}"

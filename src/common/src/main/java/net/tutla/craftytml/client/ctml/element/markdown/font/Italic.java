@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Italic, with nothing said about why.
+ * Italic text.
  *
  * @ctml.group text
  * @ctml.properties none

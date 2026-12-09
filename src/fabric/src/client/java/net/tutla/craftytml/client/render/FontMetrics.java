@@ -7,9 +7,8 @@ import net.minecraft.util.FormattedCharSequence;
 import net.tutla.craftytml.client.ctml.ElementStyle;
 
 /**
- * What layout asks about text and pictures, answered by minecraft's own font and the resource packs. It is
- * also where a laid out line turns back into the styled text the gui draws, so a line is drawn in exactly
- * the style it was measured in.
+ * Layout metrics from minecraft's font and resource packs. Also converts laid-out lines back to styled text so they
+ * draw as measured.
  */
 public record FontMetrics(Font font) implements CTMLLayout.TextMetrics {
     @Override public int width(String text){ return font.width(text); }

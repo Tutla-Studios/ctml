@@ -20,14 +20,14 @@ import java.util.function.Function;
 import java.util.logging.Level;
 
 /**
- * The holograms standing on a server, by id, all driven from one task that runs every tick. A
- * {@link HologramRenderer} puts trees in here, and so can a plugin straight away, with {@link #spawn}.
+ * All holograms on the server by id, ticked by one task. Filled by {@link HologramRenderer} or directly via {@link
+ * #spawn}.
  *
- * <p>The location is the hologram's middle, and its front faces the way the location looks. Putting a
- * hologram down under an id that is already standing replaces it. None of them survive a restart.
+ * <p>The location is the centre, facing its direction. Spawning under an existing id replaces it. Not saved across
+ * restarts.
  */
 public final class CTMLHolograms {
-    /** How far away a hologram can be clicked from, the same as reaching for a block. */
+    /** Click reach in blocks, same as block reach. */
     static final double REACH = 6.0;
 
     private final Plugin plugin;
@@ -41,7 +41,7 @@ public final class CTMLHolograms {
         this.entityKey = new NamespacedKey(plugin, "hologram_entity");
     }
 
-    /** Starts ticking, after clearing out anything a crash or a reload left standing. */
+    /** Starts ticking after removing leftovers from a crash or reload. */
     public void start(){
         int removed = 0;
         for (World world : Bukkit.getWorlds()) {
@@ -56,7 +56,7 @@ public final class CTMLHolograms {
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
 
-    /** Takes every hologram down and stops ticking. */
+    /** Removes all holograms and stops ticking. */
     public void shutdown(){
         if (task != null) {
             task.cancel();
@@ -70,15 +70,14 @@ public final class CTMLHolograms {
         return spawn(id, at, tree, ctx, CTMLHologram.Settings.DEFAULT);
     }
 
-    /** The same, at a size of its own. */
+    /** Same, with a custom size. */
     public CTMLHologram spawn(String id, Location at, DOMTreeElement tree, DOMContext ctx, CTMLWindow.Frame frame){
         return spawn(id, at, tree, ctx, CTMLHologram.Settings.DEFAULT.withFrame(frame));
     }
 
     /**
-     * Puts one tree into the world under an id for everyone, in place of any hologram already standing under
-     * it, turned and sized by the settings. One tree can only be in one place, so this is always shared: a
-     * hologram per player is {@link #spawn(String, Location, Function, CTMLHologram.Settings)}.
+     * Places a shared tree under an id, replacing any existing one. For per-player, use {@link #spawn(String, Location,
+     * Function, CTMLHologram.Settings)}.
      */
     public CTMLHologram spawn(String id, Location at, DOMTreeElement tree, DOMContext ctx, CTMLHologram.Settings settings){
         if (settings.perPlayer()) {
@@ -88,9 +87,8 @@ public final class CTMLHolograms {
     }
 
     /**
-     * Puts up a hologram that gives every player near it a tree of their own, built by the factory when they
-     * come near and seen by them alone, so what each does with it stays theirs. The factory may hand back
-     * null for a player who should see nothing.
+     * Places a per-player hologram: the factory builds each nearby player a private tree, or returns null to show them
+     * nothing.
      */
     public CTMLHologram spawn(String id, Location at, Function<Player, CTMLHologram.Content> factory,
                               CTMLHologram.Settings settings){
@@ -110,7 +108,7 @@ public final class CTMLHolograms {
         return hologram;
     }
 
-    /** Moves a standing hologram, and says false where there is none under the id. */
+    /** Moves a hologram. False if the id doesn't exist. */
     public boolean move(String id, Location to){
         CTMLHologram hologram = holograms.get(id);
         if (hologram == null) return false;
@@ -118,7 +116,7 @@ public final class CTMLHolograms {
         return true;
     }
 
-    /** Moves a standing hologram and turns it to a new roll, and says false where there is none under the id. */
+    /** Moves a hologram and sets its roll. False if the id doesn't exist. */
     public boolean move(String id, Location to, double roll){
         CTMLHologram hologram = holograms.get(id);
         if (hologram == null) return false;
@@ -126,7 +124,7 @@ public final class CTMLHolograms {
         return true;
     }
 
-    /** Takes a hologram down, and says false where there was none under the id. */
+    /** Removes a hologram. False if the id doesn't exist. */
     public boolean remove(String id){
         CTMLHologram hologram = holograms.remove(id);
         if (hologram == null) return false;
@@ -134,17 +132,17 @@ public final class CTMLHolograms {
         return true;
     }
 
-    /** The hologram under an id, or null. */
+    /** The hologram with this id, or null. */
     public CTMLHologram get(String id){
         return holograms.get(id);
     }
 
-    /** Every hologram standing, in the order they were put down. */
+    /** All holograms, in creation order. */
     public List<CTMLHologram> all(){
         return List.copyOf(holograms.values());
     }
 
-    /** The nearest hologram a player is looking at from within reach, or null. */
+    /** The nearest hologram the player looks at within reach, or null. */
     CTMLHologram lookedAt(Player player){
         CTMLHologram nearest = null;
         double best = REACH;
@@ -158,7 +156,7 @@ public final class CTMLHolograms {
         return nearest;
     }
 
-    /** The hologram whose hitbox an entity is, or null. */
+    /** The hologram this hitbox entity belongs to, or null. */
     CTMLHologram owning(Entity entity){
         for (CTMLHologram hologram : holograms.values()) if (hologram.owns(entity)) return hologram;
         return null;

@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The image an element shows, as the identifier a texture is held under: "craftytml:textures/gui/a.png".
+ * Texture identifier of the image, e.g. "craftytml:textures/gui/a.png".
  *
  * @ctml.on img
  * @ctml.example src="minecraft:textures/item/diamond.png"

@@ -6,7 +6,7 @@ import net.tutla.craftytml.client.ctml.ElementStyle;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The rows at the top of a table, whatever order they were written in.
+ * Header rows, always placed first regardless of source order.
  *
  * @ctml.group table
  * @ctml.properties none

@@ -7,7 +7,7 @@ import net.tutla.craftytml.client.render.CTMLFocus;
 import net.tutla.craftytml.client.render.CTMLLayout;
 import net.tutla.craftytml.client.render.CTMLStates;
 
-/** The conditions in front of a class: hover:, focus:, active:, dark:, the breakpoints and the places. */
+/** Variants: hover:, focus:, active:, dark:, breakpoints and positional. */
 public class VariantTest extends Harness {
     public static void main(String[] args){
         read();
@@ -22,7 +22,7 @@ public class VariantTest extends Harness {
         report();
     }
 
-    /** What the parser makes of a class list with variants in it. */
+    /** Parsing class lists with variants. */
     static void read(){
         section("read apart");
         TailwindParser.Sheet sheet = TailwindParser.read("p-4 hover:p-8 hover:bg-sky-500 md:hover:p-2");
@@ -41,7 +41,7 @@ public class VariantTest extends Harness {
                 TailwindParser.read("bg-[url(mod:a.png)]").base().isSet(ElementStyle.BACKGROUND_IMAGE), true);
     }
 
-    /** The cursor coming onto a box and going away again. */
+    /** Hover on and off. */
     static void hover(){
         section("hover");
         DOMTreeElement box = div("w-[40px] h-[20px] bg-sky-500 hover:bg-red-500");
@@ -56,7 +56,7 @@ public class VariantTest extends Harness {
         check("leaving puts it back", box.getStyle().get(ElementStyle.BACKGROUND_COLOR), plain);
     }
 
-    /** A class set by hand still beats a variant, and the last layer written beats the ones before it. */
+    /** Hand-set styles beat variants; later layers beat earlier. */
     static void layers(){
         section("the layers in order");
         DOMTreeElement box = div("w-[40px] hover:w-[80px] hover:w-[60px]");
@@ -69,7 +69,7 @@ public class VariantTest extends Harness {
         check("what a script set beats both", held.getStyle().get(ElementStyle.WIDTH).toString(), "10px");
     }
 
-    /** focus: is the element with the keyboard, focus-within: everything above it. */
+    /** focus: on the element, focus-within: on ancestors. */
     static void keyboard(){
         section("the keyboard");
         DOMTreeElement outer = div("focus-within:bg-red-500 focus:bg-sky-500");
@@ -89,7 +89,7 @@ public class VariantTest extends Harness {
         check("and letting go clears both", inner.getElement().isFocused() || outer.getElement().isFocusWithin(), false);
     }
 
-    /** active: reaches the whole chain the press landed in, the way css has it. */
+    /** active: on the whole pressed chain. */
     static void pressing(){
         section("a press");
         DOMTreeElement outer = div("w-[80px] h-[40px] active:bg-red-500");
@@ -108,7 +108,7 @@ public class VariantTest extends Harness {
         check("for both of them", outer.getElement().isActive(), false);
     }
 
-    /** The breakpoints, which read the viewport whatever is laying out last measured. */
+    /** Breakpoints read the last measured viewport. */
     static void breakpoints(){
         section("breakpoints");
         DOMTreeElement box = div("hidden md:block");
@@ -130,7 +130,7 @@ public class VariantTest extends Harness {
                 capped.getStyle().get(ElementStyle.DISPLAY), ElementStyle.Display.BLOCK);
     }
 
-    /** dark:, which is the nearest colour scheme up the tree, or the host's where nothing says. */
+    /** dark: from the nearest colour scheme, or the host's. */
     static void dark(){
         section("dark");
         DOMTreeElement page = div("scheme-dark");
@@ -151,7 +151,7 @@ public class VariantTest extends Harness {
         Media.dark(false);
     }
 
-    /** first:, last:, only:, odd: and even:, which count the elements beside one. */
+    /** first:, last:, only:, odd: and even:. */
     static void places(){
         section("where it comes in the list");
         DOMTreeElement list = div(null);
@@ -176,7 +176,7 @@ public class VariantTest extends Harness {
         check("and nothing with no parent at all is", Variant.FIRST.holds(div("first:flex").getElement()), false);
     }
 
-    /** The whole way through: a hovered box is laid out at the size its hover class gives it. */
+    /** A hovered box lays out at its hover size. */
     static void laidOut(){
         section("laid out");
         DOMTreeElement box = div("w-[40px] h-[20px] hover:w-[80px]");

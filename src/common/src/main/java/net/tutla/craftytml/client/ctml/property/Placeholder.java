@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * The dimmed words shown in a text field while it holds nothing.
+ * Dimmed hint shown while the field is empty.
  *
  * @ctml.on input, textarea
  * @ctml.example <input type="text" placeholder="your name">

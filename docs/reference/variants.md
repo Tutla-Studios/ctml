@@ -2,7 +2,7 @@
 title: "Variants"
 summary: "Every variant a class can be written behind, and what has to hold for the class to land."
 created: "2026-11-01"
-updated: "2026-11-01"
+updated: "2026-12-09"
 isdoc: true
 ---
 
@@ -23,12 +23,12 @@ said before it.
 
 | Variant | Holds when |
 | --- | --- |
-| `hover:` | The cursor is over the element or over something inside it, the way css's :hover reaches both. |
-| `focus:` | The element has the keyboard. focus-visible is the same thing here: a ctml focus is always shown. |
-| `focus-visible:` | The same as focus, there being no ctml focus that is not drawn. |
-| `focus-within:` | The element has the keyboard or something inside it does. |
-| `active:` | A mouse button is being held on the element or on something inside it. |
-| `dark:` | The nearest thing up the tree that says so is drawing dark, or the host says the ui is. |
+| `hover:` | Cursor over the element or a descendant. |
+| `focus:` | Element has keyboard focus. |
+| `focus-visible:` | Same as focus; ctml focus is always visible. |
+| `focus-within:` | Element or a descendant has focus. |
+| `active:` | Mouse held on the element or a descendant. |
+| `dark:` | Element is drawn dark (nearest colour scheme, else the host's). |
 | `sm:` | The at least 320 gui pixels |
 | `md:` | The at least 480 gui pixels |
 | `lg:` | The at least 640 gui pixels |
@@ -39,11 +39,11 @@ said before it.
 | `max-lg:` | The under 640 gui pixels |
 | `max-xl:` | The under 854 gui pixels |
 | `max-2xl:` | The under 1024 gui pixels |
-| `first:` | The element is the first of the ones beside it. |
-| `last:` | The element is the last of them. |
-| `only:` | The element is the only one there, with nothing beside it. |
-| `odd:` | The element is an odd one counting from one, so the first, the third and so on. |
-| `even:` | And an even one, so the second, the fourth and so on. |
+| `first:` | First sibling. |
+| `last:` | Last sibling. |
+| `only:` | Only child. |
+| `odd:` | Odd position, counting from one. |
+| `even:` | Even position, counting from one. |
 
 The breakpoints are gui pixels, not css pixels, since that is what ctml measures in. A minecraft
 window at the usual gui scale lands around `md` and `lg` rather than off the end of css's own

@@ -11,33 +11,28 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The one place an image name turns into a texture and a size. Both the things that draw a picture go
- * through it: the background of a box and the <img> element, so they agree about what a name means,
- * what happens to one nothing holds, and how often the packs are asked.
+ * Resolves image names to textures and sizes for both backgrounds and <img>, so they agree.
  *
- * <p>A background has to know the image's own size before it can cover a box with it or tile it, and
- * nothing on the gui side will say: a texture is handed to the gpu by name and never measured. So the
- * size is read straight off the front of the png, where the first chunk carries it, and kept, since a
- * texture does not change size while the game is up.
+ * <p>The gui never measures textures, so sizes are read from the png header and cached.
  */
 public final class CTMLTextures {
-    /** A png opens with these eight bytes, and nothing else does. */
+    /** PNG file signature. */
     private static final byte[] SIGNATURE = { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' };
 
-    /** The signature, the first chunk's length and its name, then the width and the height. */
+    /** Bytes up to and including the IHDR width and height. */
     private static final int HEADER = 24;
 
-    /** A texture that was asked for and found, with the size the png says it is. */
+    /** A found texture and its png size. */
     public record Texture(Identifier id, int width, int height) {
-        /** Whether the size is known, which it is not for an image no pack holds. */
+        /** Whether the size is known (not for missing images). */
         public boolean isMeasured(){ return width > 0 && height > 0; }
     }
 
     private static final Map<String, Texture> KNOWN = new HashMap<>();
 
-    /** How a size is found, so a test or another host can answer without a running game. */
+    /** Size lookup, swappable for tests or other hosts. */
     public interface Sizes {
-        /** The { width, height } of an image, or null where nothing holds it. */
+        /** { width, height }, or null if missing. */
         int[] sizeOf(Identifier id);
     }
 
@@ -45,16 +40,15 @@ public final class CTMLTextures {
 
     private CTMLTextures(){}
 
-    /** Swaps out where sizes come from, and forgets the ones found the old way. */
+    /** Replaces the size lookup and clears the cache. */
     public static void sizedBy(Sizes lookup){
         sizes = lookup == null ? CTMLTextures::fromPacks : lookup;
         forget();
     }
 
     /**
-     * The texture an image name stands for, or null where the name is not one an identifier can be
-     * made of. A name no pack holds still comes back, with no size to it: drawing it shows minecraft's
-     * own missing texture, which says more about what went wrong than drawing nothing at all.
+     * The texture for an image name, or null if it isn't a valid identifier. Missing images still return, unsized, and
+     * draw as the missing texture.
      */
     public static Texture of(String source){
         if (source == null || source.isBlank()) return null;
@@ -70,12 +64,12 @@ public final class CTMLTextures {
         return texture;
     }
 
-    /** Forgets every size, for a resource reload, where an image may well have come out a new size. */
+    /** Clears cached sizes, for resource reloads. */
     public static void forget(){
         KNOWN.clear();
     }
 
-    /** The size off the png in whatever pack holds it, which is where it comes from in a running game. */
+    /** Reads the png size from the resource packs. */
     private static int[] fromPacks(Identifier id){
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.getResourceManager() == null) return null;
@@ -90,11 +84,7 @@ public final class CTMLTextures {
         }
     }
 
-    /**
-     * The size a png says it is, off the front of the file: its header chunk comes first by the spec,
-     * and carries the width and the height as the two big endian ints at its front.
-     * Null for anything that is not a png, since nothing else can be read this cheaply.
-     */
+    /** Width and height from a png header (the first chunk, big-endian), or null if not a png. */
     public static int[] size(byte[] header){
         if (header == null || header.length < HEADER) return null;
         for (int i = 0; i < SIGNATURE.length; i++) if (header[i] != SIGNATURE[i]) return null;

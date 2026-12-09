@@ -4,10 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * One row or column of a grid. A track is either a size (pixels, a percentage, a slice of the viewport),
- * a share of whatever room is left over (1fr, 2fr), or auto, where the content in it decides.
- */
+/** One grid track: a length, an fr share of leftover room, or auto (sized by content). */
 public record Track(Length length, float fraction) {
     public static final Track AUTO = new Track(null, 0);
 
@@ -17,7 +14,7 @@ public record Track(Length length, float fraction) {
     public boolean isFraction(){ return fraction > 0; }
     public boolean isAuto(){ return length == null && fraction <= 0; }
 
-    /** True when the track's size can be worked out without looking at what is in it. */
+    /** Whether the size is known without measuring content. */
     public boolean isDefinite(){ return Length.isDefinite(length); }
 
     @Override
@@ -26,13 +23,10 @@ public record Track(Length length, float fraction) {
         return length == null ? "auto" : length.toString();
     }
 
-    /** A whole template: the tracks of a grid, in order. */
+    /** A grid template's tracks, in order. */
     public record List_(List<Track> tracks) {}
 
-    /**
-     * Reads a template the way css writes one: "1fr 2fr", "100px auto", "repeat(3, 1fr)".
-     * Tailwind spells the spaces in an arbitrary value as underscores, so those count as spaces too.
-     */
+    /** Parses a css template ("1fr 2fr", "100px auto", "repeat(3, 1fr)"). Underscores count as spaces. */
     public static List<Track> parse(String text){
         if (text == null) return List.of();
         List<Track> tracks = new ArrayList<>();
@@ -56,7 +50,7 @@ public record Track(Length length, float fraction) {
         return tracks;
     }
 
-    /** One track: "1fr", "auto", "min-content", "100px", "50%". */
+    /** Parses one track: "1fr", "auto", "min-content", "100px", "50%". */
     public static Track track(String text){
         if (text == null) return null;
         String value = text.strip();
@@ -77,13 +71,13 @@ public record Track(Length length, float fraction) {
         return length == null ? null : of(length);
     }
 
-    /** As many of the same track as asked for, which is what grid-cols-3 means. */
+    /** count copies of a track. */
     public static List<Track> repeat(int count, Track track){
         if (count <= 0) return List.of();
         return Collections.nCopies(count, track);
     }
 
-    /** Splits on whitespace, but not inside the brackets of a repeat(). */
+    /** Splits on whitespace outside repeat() brackets. */
     private static List<String> split(String value){
         List<String> parts = new ArrayList<>();
         int depth = 0;

@@ -26,9 +26,8 @@ import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
 /**
- * What a player does while a window is open: the clicks and the hotbar turned into the mouse, the rest of
- * what they would do to the world held back, and the window closed by whatever takes them away from it.
- * Only Bukkit events, so it works the same on Spigot.
+ * Handles players with an open window: clicks and hotbar become mouse input, world interaction is blocked, and leaving
+ * closes it. Bukkit events only, so it works on Spigot.
  */
 public final class CTMLWindowListener implements Listener {
     private static final int LEFT = CTMLEvents.MouseButton.LEFT;
@@ -64,7 +63,7 @@ public final class CTMLWindowListener implements Listener {
         window.click(event.getPlayer(), right ? RIGHT : LEFT, windows.now());
     }
 
-    /** A right click on an entity, the window's own hitbox included. */
+    /** Right click on an entity, including the window hitbox. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onInteractEntity(PlayerInteractEntityEvent event){
         CTMLWindow window = windows.window(event.getPlayer());
@@ -81,11 +80,7 @@ public final class CTMLWindowListener implements Listener {
         window.click(event.getPlayer(), RIGHT, windows.now());
     }
 
-    /**
-     * A left click, wherever it lands: the client swings its arm for every one, at the air as much as at
-     * the hitbox. A right click that swings as well has already been counted, and the swing after it falls
-     * inside the debounce.
-     */
+    /** Left click anywhere (every arm swing). Swings from right clicks fall inside the debounce. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onSwing(PlayerAnimationEvent event){
         if (event.getAnimationType() != PlayerAnimationType.ARM_SWING) return;
@@ -98,14 +93,14 @@ public final class CTMLWindowListener implements Listener {
         if (hologram != null) hologram.click(event.getPlayer(), LEFT, holograms.now());
     }
 
-    /** A mob that happens to be in the way of a click is not hit by it. */
+    /** Stops clicks from hitting mobs in the way. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onAttack(EntityDamageByEntityEvent event){
         if (event.getDamager() instanceof Player player
                 && (windows.isOpen(player) || holograms.lookedAt(player) != null)) event.setCancelled(true);
     }
 
-    /** The hotbar is the scroll wheel, and stays on the slot it was on. */
+    /** Hotbar changes scroll and are cancelled. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onHotbar(PlayerItemHeldEvent event){
         int notches = event.getNewSlot() - event.getPreviousSlot();
@@ -150,9 +145,8 @@ public final class CTMLWindowListener implements Listener {
     // ---- holding still -------------------------------------------------------------------------------
 
     /**
-     * A walk speed of 0 stops walking; this catches the rest, knockback and pistons among it. The player
-     * is pinned to where the window opened across the ground but may still fall, and may only turn as
-     * far as the window reaches and a margin past it.
+     * Pins the player horizontally (walk speed 0 misses knockback and pistons). Falling is allowed; turning is limited
+     * to the window plus a margin.
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event){

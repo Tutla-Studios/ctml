@@ -9,8 +9,7 @@ import net.tutla.craftytml.paper.CraftytmlPaper;
 import org.bukkit.entity.Player;
 
 /**
- * The server's {@link UIRenderer}, for one player: a tree is opened as a window in front of them, in place
- * of any they had open, and a link is sent to their chat to click.
+ * Server {@link UIRenderer} for one player: opens trees as a window, replacing any open one; links go to their chat.
  */
 public record WindowRenderer(Player player) implements UIRenderer {
     @Override
@@ -19,8 +18,8 @@ public record WindowRenderer(Player player) implements UIRenderer {
     }
 
     /**
-     * Shows a tree somewhere other than straight ahead: so many blocks right of and above where the player
-     * is looking, turned to face them. {@code new CTMLWindow.Position(-1.5, 0)} puts it off to their left.
+     * Shows a tree offset right and up from the player's view, facing them. {@code new CTMLWindow.Position(-1.5, 0)}
+     * puts it to the left.
      */
     public void show(String name, DOMTreeElement tree, DOMContext ctx, CTMLWindow.Position position){
         CraftytmlPaper.windows().open(player, name, tree, ctx, CTMLWindow.Frame.DEFAULT, position);

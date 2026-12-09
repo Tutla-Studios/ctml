@@ -5,7 +5,7 @@ import net.tutla.craftytml.client.ctml.ElementPropertyType;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * Which group a radio button belongs to: ticking one unticks every other radio button with the same name in the same screen.
+ * Radio group name: checking one radio unchecks the others with the same name on the screen.
  *
  * @ctml.on input
  * @ctml.example <input type="radio" name="colour" value="red">

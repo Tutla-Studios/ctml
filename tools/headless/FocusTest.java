@@ -4,7 +4,7 @@ import net.tutla.craftytml.client.render.CTMLLayout;
 import net.tutla.craftytml.client.render.CTMLScroll;
 import net.tutla.craftytml.client.tusan.register.PropertyRegistry;
 
-/** What the keyboard can be put on, where tab goes next, and what a press focuses. */
+/** Focusability, tab order, and press focus. */
 public class FocusTest extends Harness {
     public static void main(String[] args){
         PropertyRegistry.init();
@@ -21,7 +21,7 @@ public class FocusTest extends Harness {
         return element;
     }
 
-    /** The tab order as the text of each box, which is what the markup reads as. */
+    /** Tab order as each box's text. */
     static String walk(CTMLLayout.Box root, int steps){
         StringBuilder out = new StringBuilder();
         DOMTreeElement at = null;

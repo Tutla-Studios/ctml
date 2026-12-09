@@ -5,8 +5,7 @@ import net.tutla.craftytml.client.ctml.CTMLElementProperties;
 import net.tutla.craftytml.client.tusan.CTMLTokenType;
 
 /**
- * A plain box, and nothing on top of the common defaults, so it is the one every other element
- * varies from. Reach for it whenever nothing more particular is wanted.
+ * A plain box; the default every other element varies from.
  *
  * @ctml.group layout
  * @ctml.properties none

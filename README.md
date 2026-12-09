@@ -176,9 +176,9 @@ ctx.putCallBack("sayHi", callback -> {
 1. Create the UI
 ```java
 // create a tree from ui folder or markup and register it
-CTMLAPI.createUI(uiPath);               // a file of your own, from anywhere
-CTMLAPI.createUI("myui.ctml", markup);  // or markup you wrote in java, under a name you pick
-DOMTreeElement tree = UIRegistry.getUIFromName("myui.ctml");
+CTMLAPI.createUI(uiPath);               // any .ctml file
+CTMLAPI.createUI("my window name", markup);  // or markup you wrote in java, the first parameter (name) can be anything
+DOMTreeElement tree = UIRegistry.getUIFromName("my window name"); // in the case of a ctml file, itll be the file name. Pass this to whatever you want to run it with.
 ```
 2. Create Context
 ```java
@@ -195,7 +195,10 @@ ctx.putCallBack("sayHi", callback -> {
         callback.getCtx().getElementById("greeting").property("text", "hi!", null);
 });
 ```
+
+
 4. Render it
+**These first 3 steps are universal to all loaders (fabric and paper).** From there render using the renderer of your choice.
 
 As a Screen (Fabric, Client-Side)
 ```java
@@ -236,11 +239,11 @@ The layout engine is pure arithmetic over a dom tree, so all of it can be checke
 
 The project is an Architectury build in three modules under `src/`:
 
-| Module | What it is |
-| --- | --- |
-| `common` | Everything that is the same everywhere: the ctml language, the dom, layout, `CTMLAPI`, `UIRegistry`, `UIRenderer` and the demos |
-| `fabric` | The client mod: screens, huds and painting with minecraft's gui |
-| `paper` | The server plugin: windows, holograms, dialogs and the `/ctml` command |
+| Module | What it is                                                                              |
+| --- |-----------------------------------------------------------------------------------------|
+| `common` | The ctml language, the dom, layout, `CTMLAPI`, `UIRegistry`, `UIRenderer` and the demos |
+| `fabric` | The client mod: screens, huds and painting with minecraft's gui                         |
+| `paper` | The server plugin: windows, holograms, dialogs and the `/ctml` command                  |
 
 - `./gradlew build` builds one universal jar, `build/libs/craftytml-<version>.jar`, which loads as a Fabric mod and as a Paper, Spigot or Bukkit plugin.
 - `./gradlew :fabric:runClient` starts a dev client with `run/ctml/ui` as its ui folder.

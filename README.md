@@ -19,7 +19,6 @@ It work on both client and server. Elements are written like html, styled with t
 1. Download the latest version from [Modrinth](https://modrinth.com/mod/ctml), and [Tums](https://modrinth.com/mod/tums)
 2. Drag and drop the downloaded `.jar` file into your `mods` folder
 3. Start Minecraft
-
 4. Put your `.ctml` files in `[YOUR MINECRAFT FOLDER]/ctml/ui/`
 
 To check it works, join a world and run `/ctml help`. See [the commands](#commands-on-fabric).
@@ -57,7 +56,12 @@ Holograms are UIs that float in your world. On Spigot/Paper they are made of Dis
 | `/ctml list [registered\|running]` | Names the registered uis, the windows open right now and who has them open, or both                                                                                                                                                                                                                                                                                                                                                                               |
 | `/ctml help [command]` | Lists every command, or explains one                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-A player uses a window or a hologram by looking at it and clicking. Sneaking closes a window.
+
+#### Size
+
+Windows and holograms are 320 by 180 pixels, 100 to a block. `--size=480x270` fits more in, and `--scale=2` draws the same layout twice as large.
+
+#### Attached to a player
 
 `--attach=` and `attach` hang a hologram above a player's name tag. It follows them everywhere, is hidden while they are dead, invisible or a spectator, and is removed when they leave:
 
@@ -171,13 +175,34 @@ A string anywhere in the markup can name a variable with `${name}`, and it is re
 | | |
 | --- | --- |
 | **Elements** | `ctml`, `div`, `span`, `img`, `button`, the inputs (`input`, `textarea`, `select`, `option`), the table tags (`table`, `thead`, `tbody`, `tfoot`, `caption`, `tr`, `th`, `td`) and the markdown set (`h1`–`h6`, `p`, `ul`, `ol`, `li`, `blockquote`, `pre`, `code`, `hr`, `br`, `b`, `strong`, `i`, `em`, `s`, `del`, `u`, `ins`) |
-| **Properties** | `class`, `text`, `id`, `callback`, `draggable`, `tabindex`, `src`, `colspan`, `rowspan`, `start`, `reversed`, `value`, `scrollx`, `scrolly`, `scrollinto` |
-| **Layout** | block flow, inline text, flexbox, grid, floats, multi-column, tables, sticky and fixed, z-index |
-| **Paint** | colours and `/50` alphas, borders and radii, gradients, background images, opacity, text sizes, weights, alignment, text shadow and box shadows |
-| **Overflow** | scrollports, scrollbars you can style, the wheel, the keys, smooth scrolling, scroll anchoring |
-| **Variants** | `hover:`, `focus:`, `focus-within:`, `active:`, `dark:`, `first:`, `last:`, `odd:`, `even:`, `only:` and the `sm:` to `2xl:` breakpoints |
+| **Properties** | `class`, `text`, `id`, `callback`, `draggable`, `tabindex`, `src`, `colspan`, `rowspan`, `start`, `reversed`, `scrollx`, `scrolly`, `scrollinto`, and those of the [inputs](#inputs) |
+| **Layout** | block flow, inline text, flexbox, grid, floats, multi-column, tables, relative, absolute, fixed and sticky positions, z-index, min and max sizes |
+| **Colours** | the whole Tailwind palette, `/50` alphas and your own like `bg-[#ff00aa]` |
+| **Paint** | borders (solid, dashed, dotted, double) and radii, linear, radial and conic gradients, background images, box shadows, focus rings, opacity |
+| **Text** | sizes, bold, italic, underline, strikethrough, alignment, line height, letter spacing, shadow, gradient text, `truncate`, `line-clamp-*`, wrapping, list markers |
+| **Overflow** | scrollable boxes, scrollbars you can style, the wheel, the keys, smooth scrolling, scroll anchoring |
+| **Variants** | `hover:`, `focus:`, `focus-visible:`, `focus-within:`, `active:`, `dark:`, `first:`, `last:`, `odd:`, `even:`, `only:`, and the breakpoints `sm:` to `2xl:` and `max-sm:` to `max-2xl:`. They stack, like `md:hover:underline` |
 
-*Not full list, refer the documentation for the full one*
+Every one is listed in the [reference](https://wiki.tutla.net/ctml/reference/). There are no animations, transitions or custom fonts yet.
+
+### Inputs
+
+```html
+<input type="text" placeholder="name" maxlength=16 callback="nameChanged">
+<input type="checkbox" checked callback="optionChanged">
+<input type="range" min=0 max=100 step=5 value=40 callback="volumeChanged">
+<input type="color" alpha value="#38bdf880" callback="colourChanged">
+<select callback="fruitChanged">
+  <option value="a" text="Apple"></option>
+  <option value="b" selected text="Bee"></option>
+</select>
+```
+
+- **Types:** `text`, `password`, `email`, `search`, `url`, `tel`, `number`, `checkbox`, `radio`, `range`, `date`, `color`, `button`, `submit`, `reset` and `hidden`, along with `textarea` and `select`. `submit` and `reset` are plain buttons.
+- **Text fields** have selection, copy and paste, undo and redo, and a caret, hint and highlight you can colour.
+- **`date`** opens a calendar, and **`color`** a picker with a wheel, a box, sliders, swatches and, with `alpha`, an opacity bar.
+- **Properties:** `value`, `placeholder`, `checked`, `selected`, `name`, `min`, `max`, `step`, `minlength`, `maxlength`, `pattern`, `required`, `disabled`, `readonly`, `autofocus`, `size`, `rows`, `cols`, `label` and `alpha`.
+- **Checking:** `isValid()` tells you if a value fits `required`, `pattern`, the lengths and the limits. Nothing is refused for you.
 
 ### Screens, Huds & Callbacks
 
@@ -188,7 +213,7 @@ These are all the various UI renderers you can render using CTML:
 - **`WindowRenderer`** shows it on a server, as a window in front of one player, who is held still until it closes. Works the same as a screen
 - **`HologramRenderer`** Creates a customizable hologram floating in the world. Everyone looking at it gets a cursor of their own and can click, drag and scroll it. A per-player hologram gives every player near it a ui of their own instead. Hand it an `Attachment` instead of a location and it goes along above a player. Holograms are gone after a restart. Fabric has its own `HologramRenderer`, whose holograms only that client sees and which are gone when the player leaves the world.
 
-*Note: A window or a hologram on a server is drawn out of display entities, so rounded corners, shadows, images and letter-spacing are left out there, and gradients are drawn in bands.*
+*Note: A window or a hologram on a server is drawn out of display entities, so rounded corners, shadows, focus rings, background images and letter-spacing are left out there, and gradients are drawn in bands. An `<img>` shows the item or block its texture belongs to. A hologram on Fabric draws everything a screen does.*
 
 Everything before showing a tree, building it with `CTMLAPI`, its context, its variables and callbacks, is the same code on a client and on a server. Only the renderer at the end is different.
 
@@ -203,6 +228,12 @@ ctx.putCallBack("sayHi", callback -> {
         callback.getCtx().getElementById("greeting").property("text", "hi!", null);
 });
 ```
+
+One callback hears everything that happens to its element: `LEFT_CLICK`, `RIGHT_CLICK`, `MIDDLE_CLICK`, `HOVER`, `DRAG` and `INPUT`, which is a pressed button or a changed input. `getCallbackType()` says which, and `isPress()` leaves out hovers, drags and the other two clicks.
+
+#### Keeping what the user did
+
+`ctx.rememberState("stats")` keeps how far each box was dragged and scrolled, and `ctx.restoreState("stats")` puts it back the next time you show the ui. It lasts until the game or server restarts.
 
 ### Demo
 
@@ -294,7 +325,20 @@ on player_join
 end
 ```
 
-It opens windows, screens, huds and holograms and answers their callbacks, see [Tums scripts](https://wiki.tutla.net/ctml/tutorial/tums).
+| Effect | Function                                                                                                                |
+| --- |-------------------------------------------------------------------------------------------------------------------------|
+| `ctml register "shop" from "shop.ctml" as window` | Names a ui and says what it is: a `window`, `screen`, `hud` or `hologram`                                               |
+| `ctml run "shop"` | Shows a registered ui                                                                                                   |
+| `ctml window\|screen\|hud\|hologram open\|create\|list` | Shows a file or markup written in the script, and lists what is open                                                    |
+| `ctml window\|screen\|hud close` | Closes one                                                                                                              |
+| `ctml hologram move\|attach\|remove\|demo` | Does what `/ctml hologram` does                                                                                         |
+| `ctml variable put\|get\|remove\|list` | Sets and reads the variables of a ui                                                                                    |
+| `ctml on "shop" "buy" ... end` | Runs its lines on each press. After the callback, `hover`, `drag`, `right_click` or `middle_click` answers that instead |
+| `ctml callback list\|remove` | Lists or forgets those blocks                                                                                           |
+
+Windows are for servers, screens and huds for clients, and holograms for both. In a `ctml on` block, `event_player`, `event_ui`, `event_id`, `event_value` and `event_type` say what happened. On a client, `send` takes no `to`.
+
+Everything is explained in [Tums scripts](https://wiki.tutla.net/ctml/tutorial/tums).
 
 ## For Tusan developers
 

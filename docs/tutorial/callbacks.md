@@ -2,7 +2,7 @@
 title: "Callbacks"
 summary: "Name a function in the markup, register it on the context, and hear what the user does to an element."
 created: "2026-11-01"
-updated: "2026-11-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -63,7 +63,8 @@ a server has no mouse or keyboard:
 Your context is made for one player, so a callback can use that player directly. On a hologram,
 which everyone shares, `CraftytmlPaper.holograms().get(id).presser()` is whoever clicked it.
 
-Without java, a callback can run a server command instead:
+Without java, a [Tums script](/ctml/tutorial/tums#callbacks) can answer a callback with `ctml on`, on a
+client too. Or a callback can run a server command:
 - `/ctml callback put <name> <callback> <command>`
 - or the json in front of `/ctml execute` and `/ctml hologram create`
 

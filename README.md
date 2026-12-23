@@ -248,9 +248,13 @@ on player_join
   ctml variable put "shop" "coins" to 5
   ctml run "shop" to event_player
 end
+
+ctml on "shop" "buy"
+  send "Bought!" to event_player
+end
 ```
 
-It opens windows, screens, huds and holograms, see [Tums scripts](https://wiki.tutla.net/ctml/tutorial/tums).
+It opens windows, screens, huds and holograms and answers their callbacks, see [Tums scripts](https://wiki.tutla.net/ctml/tutorial/tums).
 
 ## For Tusan developers
 

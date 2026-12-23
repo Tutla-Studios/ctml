@@ -26,14 +26,22 @@ import java.util.logging.Level;
  * <p>Checkboxes, radios and sliders change immediately. Text fields, textareas, selects, numbers, dates and colours
  * open a dialog form on Paper; Spigot and Bukkit have no dialogs.
  */
-final class CTMLClicks {
+public final class CTMLClicks {
     /** Slider thumb width, for track click math. */
     private static final int THUMB = 4;
 
     /** Whether Paper dialogs exist. Checked without loading PaperForms. */
     private static final boolean DIALOGS = present("io.papermc.paper.dialog.Dialog");
 
+    /** Whose click, hover or form is being answered, while its callback runs. */
+    private static Player acting;
+
     private CTMLClicks(){}
+
+    /** The player the callback running now is for, or null outside of one. A shared hologram has many it could be. */
+    public static Player player(){
+        return acting;
+    }
 
     private static boolean present(String name){
         try {
@@ -70,7 +78,7 @@ final class CTMLClicks {
         }
 
         boolean[] taken = { false };
-        fire(plugin, () -> taken[0] = CTMLEvents.click(layout, ctx, button, x, y));
+        fire(plugin, player, () -> taken[0] = CTMLEvents.click(layout, ctx, button, x, y));
         if (taken[0]) {
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, SoundCategory.MASTER, 0.5f, 1.2f);
             return null;
@@ -127,7 +135,7 @@ final class CTMLClicks {
                 }
             }
             if (changed) {
-                fire(plugin, () -> ctx.fire(CTMLCallback.CallbackType.INPUT, element, CTMLCallback.NO_KEY));
+                fire(plugin, player, () -> ctx.fire(CTMLCallback.CallbackType.INPUT, element, CTMLCallback.NO_KEY));
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, SoundCategory.MASTER, 0.5f, 1.2f);
             }
             return;
@@ -161,12 +169,16 @@ final class CTMLClicks {
         return true;
     }
 
-    /** Runs a callback, logging anything it throws. */
-    static void fire(Plugin plugin, Runnable callback){
+    /** Runs a callback for a player, logging anything it throws. */
+    static void fire(Plugin plugin, Player player, Runnable callback){
+        Player before = acting;
+        acting = player;
         try {
             callback.run();
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.SEVERE, "a ctml callback threw", e);
+        } finally {
+            acting = before;
         }
     }
 }

@@ -4,6 +4,7 @@ import net.tutla.craftytml.client.dom.DOMContext;
 import net.tutla.craftytml.client.render.CTMLDrag;
 import net.tutla.craftytml.client.render.CTMLEvents;
 import net.tutla.craftytml.client.render.CTMLScroll;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 /**
@@ -28,12 +29,12 @@ final class CTMLHold {
     }
 
     /** Moves the held item to a layout point; a box also fires its DRAG callback. */
-    void follow(Plugin plugin, DOMContext ctx, double x, double y){
+    void follow(Plugin plugin, Player player, DOMContext ctx, double x, double y){
         if (bar != null) {
             bar.follow(x, y);
             return;
         }
         box.follow(x, y);
-        CTMLClicks.fire(plugin, () -> CTMLEvents.drag(ctx, box.element()));
+        CTMLClicks.fire(plugin, player, () -> CTMLEvents.drag(ctx, box.element()));
     }
 }

@@ -17,6 +17,7 @@ import net.tutla.craftytml.client.ctml.element.input.Option;
 import net.tutla.craftytml.client.ctml.element.input.Select;
 import net.tutla.craftytml.client.ctml.element.input.TextArea;
 import net.tutla.craftytml.client.ctml.property.MaxLength;
+import net.tutla.craftytml.client.dom.CTMLCallback;
 import net.tutla.craftytml.client.dom.DOMContext;
 import net.tutla.craftytml.client.dom.DOMTreeElement;
 import org.bukkit.entity.Player;
@@ -120,7 +121,7 @@ final class PaperForms {
                         plugin.getServer().getScheduler().runTask(plugin, () -> {
                             DOMResponse response = new DOMResponse(view);
                             for (Field field : fields) {
-                                for (DOMTreeElement changed : field.apply(response)) changed(plugin, ctx, changed);
+                                for (DOMTreeElement changed : field.apply(response)) changed(plugin, player, ctx, changed);
                             }
                         }),
                         ClickCallback.Options.builder().uses(1).build()))
@@ -218,12 +219,7 @@ final class PaperForms {
         return element.getTag();
     }
 
-    private static void changed(Plugin plugin, DOMContext ctx, DOMTreeElement element){
-        try {
-            ctx.fire(net.tutla.craftytml.client.dom.CTMLCallback.CallbackType.INPUT, element,
-                    net.tutla.craftytml.client.dom.CTMLCallback.NO_KEY);
-        } catch (RuntimeException e) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE, "a ctml callback threw", e);
-        }
+    private static void changed(Plugin plugin, Player player, DOMContext ctx, DOMTreeElement element){
+        CTMLClicks.fire(plugin, player, () -> ctx.fire(CTMLCallback.CallbackType.INPUT, element, CTMLCallback.NO_KEY));
     }
 }

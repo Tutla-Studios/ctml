@@ -3,9 +3,12 @@ package net.tutla.craftytml.paper.command;
 import net.tutla.craftytml.client.dom.CTMLCallback;
 import net.tutla.craftytml.client.dom.DOMContext;
 import net.tutla.craftytml.client.dom.DOMTreeElement;
+import net.tutla.craftytml.client.tums.CtmlCallbacks;
 import net.tutla.craftytml.paper.CraftytmlPaper;
+import net.tutla.craftytml.paper.render.CTMLClicks;
 import net.tutla.craftytml.paper.render.CTMLHologram;
 import net.tutla.craftytml.paper.render.CTMLWindow;
+import net.tutla.tums.paper.PaperPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -39,7 +42,15 @@ public final class ExecutedUIs {
 
     /** Same, for a hologram: the presser is resolved when a callback runs. */
     public DOMContext context(String name, DOMTreeElement tree, Supplier<Player> presser, Map<String, String> callbacks){
-        DOMContext ctx = new DOMContext(tree);
+        return context(name, null, tree, presser, callbacks);
+    }
+
+    /** Same, opened from another ui, whose {@code ctml on} blocks in scripts it has too. */
+    public DOMContext context(String name, String from, DOMTreeElement tree, Supplier<Player> presser, Map<String, String> callbacks){
+        DOMContext ctx = CtmlCallbacks.context(tree, name, from, () -> {
+            Player player = CTMLClicks.player() != null ? CTMLClicks.player() : presser.get();
+            return player == null ? null : new PaperPlayer("event_player", player);
+        });
         Profile profile = profiles.get(name);
         if (profile != null) {
             profile.variables().forEach(ctx::putVariable);

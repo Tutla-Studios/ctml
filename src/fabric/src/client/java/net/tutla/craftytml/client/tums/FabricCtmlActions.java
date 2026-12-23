@@ -3,6 +3,7 @@ package net.tutla.craftytml.client.tums;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
@@ -16,6 +17,7 @@ import net.tutla.craftytml.client.render.CTMLHolograms;
 import net.tutla.craftytml.client.render.CTMLHud;
 import net.tutla.craftytml.client.render.CTMLScreen;
 import net.tutla.craftytml.client.render.HologramRenderer;
+import net.tutla.tums.fabric.FabricPlayer;
 import net.tutla.tums.platform.GameThread;
 
 import java.nio.file.Path;
@@ -67,7 +69,10 @@ public final class FabricCtmlActions extends CtmlActions {
         if (request.perPlayer()) throw new IllegalArgumentException("Only you see a hologram your client puts up, so it cannot be per_player");
         CTMLHologram.Place place = request.kind() == UIKind.HOLOGRAM ? place(request.place(), request.turn()) : null;
         DOMTreeElement tree = build(request, Map.of());
-        DOMContext ctx = new DOMContext(tree);
+        DOMContext ctx = CtmlCallbacks.context(tree, id, request.ui(), () -> {
+            LocalPlayer you = Minecraft.getInstance().player;
+            return you == null ? null : new FabricPlayer("event_player", you);
+        });
         variables(id).forEach(ctx::putVariable);
         switch (request.kind()) {
             case SCREEN -> {

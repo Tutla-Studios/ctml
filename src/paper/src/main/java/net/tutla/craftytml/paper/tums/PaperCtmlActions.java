@@ -61,7 +61,7 @@ public final class PaperCtmlActions extends CtmlActions {
         DOMTreeElement tree = build(request, Map.of("player", player));
         CTMLWindow.Position position = request.offset() == null ? CTMLWindow.Position.AHEAD
                 : new CTMLWindow.Position(request.offset().right(), request.offset().up());
-        CraftytmlPaper.windows().open(player, request.id(), tree, executed.context(request.id(), tree, player, Map.of()),
+        CraftytmlPaper.windows().open(player, request.id(), tree, executed.context(request.id(), request.ui(), tree, () -> player, Map.of()),
                 frame(request.size()), position);
     }
 
@@ -78,12 +78,12 @@ public final class PaperCtmlActions extends CtmlActions {
             holograms.spawn(id, at, viewer -> {
                 DOMTreeElement tree = build(request, Map.of("player", viewer));
                 UUID own = viewer.getUniqueId();
-                return new CTMLHologram.Content(tree, executed.context(id, tree, () -> Bukkit.getPlayer(own), Map.of()));
+                return new CTMLHologram.Content(tree, executed.context(id, request.ui(), tree, () -> Bukkit.getPlayer(own), Map.of()));
             }, settings);
             return;
         }
         DOMTreeElement tree = build(request, Map.of());
-        holograms.spawn(id, at, tree, executed.context(id, tree, () -> {
+        holograms.spawn(id, at, tree, executed.context(id, request.ui(), tree, () -> {
             CTMLHologram standing = holograms.get(id);
             return standing == null ? null : standing.presser();
         }, Map.of()), settings);

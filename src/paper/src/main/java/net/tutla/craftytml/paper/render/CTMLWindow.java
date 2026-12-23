@@ -196,7 +196,7 @@ public final class CTMLWindow {
             releaseAt = -1;
             states.release();
         }
-        if (hold != null && !Double.isNaN(pointerX)) hold.follow(windows.plugin(), ctx, pointerX, pointerY);
+        if (hold != null && !Double.isNaN(pointerX)) hold.follow(windows.plugin(), player, ctx, pointerX, pointerY);
 
         if (surface.refresh()) {
             under = under(); // the boxes moved, so what is under the cursor may have too
@@ -206,7 +206,7 @@ public final class CTMLWindow {
         DOMTreeElement over = CTMLEvents.at(under, ctx);
         if (over != hovered) {
             hovered = over;
-            CTMLClicks.fire(windows.plugin(), () -> CTMLEvents.hover(ctx, over));
+            CTMLClicks.fire(windows.plugin(), player, () -> CTMLEvents.hover(ctx, over));
             if (over != null) player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, SoundCategory.MASTER, 0.15f, 2.0f);
         }
         return true;

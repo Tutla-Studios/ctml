@@ -339,7 +339,7 @@ public final class CTMLHologram {
                 looking.add(player.getUniqueId());
                 moveCursor(player, hit[0], hit[1]);
                 CTMLHold hold = holds.get(player.getUniqueId());
-                if (hold != null) hold.follow(holograms.plugin(), ctx, point[0], point[1]);
+                if (hold != null) hold.follow(holograms.plugin(), player, ctx, point[0], point[1]);
                 if (hit[2] < best) {
                     best = hit[2];
                     nearest = player;
@@ -364,7 +364,8 @@ public final class CTMLHologram {
             DOMTreeElement over = CTMLEvents.at(under, ctx);
             if (over != hovered) {
                 hovered = over;
-                CTMLClicks.fire(holograms.plugin(), () -> CTMLEvents.hover(ctx, over));
+                Player by = nearest;
+                CTMLClicks.fire(holograms.plugin(), by, () -> CTMLEvents.hover(ctx, over));
                 if (over != null && nearest != null) {
                     nearest.playSound(nearest.getLocation(), Sound.UI_BUTTON_CLICK, SoundCategory.MASTER, 0.15f, 2.0f);
                 }

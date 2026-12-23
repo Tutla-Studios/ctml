@@ -2,7 +2,11 @@ package net.tutla.craftytml.client.tums;
 
 import net.tutla.tums.TumsAPI;
 import net.tutla.tums.tusan.TusanContext;
+import net.tutla.tums.tusan.Utils;
 import net.tutla.tums.tusan.Variable;
+import net.tutla.tums.tusan.interpreter.Interpreter;
+import net.tutla.tums.tusan.interpreter.InterpreterData;
+import net.tutla.tums.tusan.interpreter.TokenManager;
 import net.tutla.tums.tusan.lexer.LexerRule;
 import net.tutla.tums.tusan.lexer.Token;
 import net.tutla.tums.tusan.lexer.TokenType;
@@ -36,6 +40,10 @@ import java.util.function.Function;
  * ctml variable get <id> <name> as <variable>
  * ctml variable remove <id> <name>
  * ctml variable list <id> as <variable>
+ *
+ * ctml on <id> <callback> [hover|drag|right_click|middle_click] ... end
+ * ctml callback remove <id> <callback>
+ * ctml callback list <id> as <variable>
  * }</pre>
  *
  * <p>Its words are matched by what they say, so they are only special after {@code ctml} and scripts can still use
@@ -65,10 +73,12 @@ public final class CtmlEffect extends Node {
             case "register" -> register(text());
             case "run" -> run(text());
             case "variable" -> variable(nextWord());
+            case "on" -> on(text(), text());
+            case "callback" -> callback(nextWord());
             default -> {
                 UIKind kind = UIKind.of(action);
                 if (kind == null) {
-                    wrong(action, "register, run, variable, window, screen, hud or hologram");
+                    wrong(action, "register, run, on, variable, callback, window, screen, hud or hologram");
                 } else {
                     show(kind, nextWord());
                 }
@@ -177,6 +187,43 @@ public final class CtmlEffect extends Node {
                 store(all);
             }
             default -> wrong(action, "put, get, remove or list");
+        }
+    }
+
+    /** Keeps the lines up to the end for {@link CtmlCallbacks} to run, with the variables as they are now. */
+    private void on(String ui, String callback){
+        CtmlCallbacks.Event event = CtmlCallbacks.Event.PRESS;
+        for (CtmlCallbacks.Event other : CtmlCallbacks.Event.values()) {
+            if (other != CtmlCallbacks.Event.PRESS && accept(other.word())) {
+                event = other;
+                break;
+            }
+        }
+        List<Token> lines = Utils.collectInnerTokens(interpreter.tokenManager);
+        lines.add(new Token(PrebuiltTusanTokenType.ENDSCRIPT, "ctml on", interpreter));
+
+        Interpreter block = new Interpreter(interpreter.getTusan());
+        TokenManager tokens = new TokenManager(block);
+        // tokens of its own, as in a function or an event the ones here belong to a run that goes on
+        tokens.setTokens(lines.stream().map(line -> new Token(line.type, line.value, block).setGroup(line.group)).toList());
+        block.setup(snapshot(interpreter.data), tokens, null, null, interpreter.getCompileEnvironment());
+        CtmlCallbacks.put(ui, callback, event, block);
+    }
+
+    /** A copy of all the variables that can be seen from a scope, a function's own over its script's. */
+    private static InterpreterData snapshot(InterpreterData scope){
+        InterpreterData own = scope.copy();
+        if (scope.parent == null) return own;
+        InterpreterData all = snapshot(scope.parent);
+        all.vars.putAll(own.vars);
+        return all;
+    }
+
+    private void callback(String action){
+        switch (action) {
+            case "remove" -> CtmlCallbacks.remove(text(), text());
+            case "list" -> store(new ArrayList<Object>(CtmlCallbacks.names(text())));
+            default -> wrong(action, "remove or list. To answer one: ctml on \"ui\" \"callback\" ... end");
         }
     }
 

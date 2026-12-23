@@ -1,13 +1,13 @@
 ---
 title: "Tums scripts"
-summary: "The ctml effect: register, show and update uis from a Tums script, with no java."
+summary: "The ctml effect: register, show and update uis and answer their callbacks from a Tums script, with no java."
 created: "2026-12-23"
 updated: "2026-12-23"
 isdoc: true
 ---
 
 CraftyTML adds one effect to [Tums](https://wiki.tutla.net/tums), `ctml`. With it a script can show any
-`.ctml` file and change what it says, on a client and on a server.
+`.ctml` file, change what it says and answer its buttons, on a client and on a server.
 
 ## Register and run
 
@@ -126,9 +126,60 @@ don't return a value, so `set coins to ctml variable get ...` is an error.
 `get` also reads a variable java put on an open ui, and gives `nothing` if there is none. On a server these
 are the same variables `/ctml variable` sets.
 
+## Callbacks
+
+`ctml on` answers a [callback](/ctml/tutorial/callbacks). Its lines run every time an element with that
+callback is pressed in a ui shown as `shop`:
+
+```html
+<button callback="buy" value="sword" text="buy a sword"></button>
+```
+
+```text
+ctml on "shop" "buy"
+  send "You bought a " + event_value to event_player
+end
+```
+
+It can go anywhere in a script, also inside an event. What happened is in these variables:
+
+| Variable | What it is |
+| --- | --- |
+| `event_player` | Who pressed it. On a client that's you |
+| `event_ui` | The name the ui is shown under |
+| `event_id` | The element's `id` |
+| `event_value` | What an input, textarea or select holds now, or the element's `value`. A number for number and range inputs, true or false for a checkbox, and `nothing` if there is none |
+| `event_type` | `click`, `input`, `hover`, `drag`, `right_click` or `middle_click` |
+
+Without a word after the callback it runs for left clicks and for inputs that change. For anything else, say
+which: `hover`, `drag`, `right_click` or `middle_click`. One callback can have a block for each:
+
+```text
+ctml on "shop" "buy" hover
+  ctml variable put "shop" "hint" to "costs 5 coins"
+end
+```
+
+Every press runs the lines on their own, like calling a function, so ten quick presses are ten runs at the same
+time and a `wait` in one holds up nothing else. Each run starts with the script's variables as they were
+at the `ctml on` line, and what it changes is gone when it ends. Keep what has to last in a
+[variable of the ui](#variables). As runs overlap, two that `get` a number and `put` it back at the same
+moment can lose one of the changes.
+
+A ui opened `from "shop"` under another name has the blocks of `shop` too, and `event_ui` is its own name.
+Blocks for its own name go first.
+
+```text
+ctml callback list "shop" as names
+ctml callback remove "shop" "buy"
+```
+
+`remove` forgets every block of a callback, and writing `ctml on` again for the same thing replaces it. If
+`/ctml callback` set a command for the same callback, the script's block runs instead of it. Huds take no
+clicks, so they have no callbacks.
+
 ## Good to know
 
-- Scripts can't answer callbacks yet. On a server, `/ctml callback` can run a command for one.
 - Every `run` and `open` reads the file again, so an edit to a `.ctml` file shows the next time it's opened.
 - A mistake, like a file that isn't there, stops the script and says why in the console.
 - A script that uses `ctml` while the client is still starting waits until it has started.

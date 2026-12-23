@@ -10,10 +10,6 @@ architectury {
     minecraft = project.minecraft_version
 }
 
-// Tums' universal jar (Fabric mod and Paper plugin in one), straight out of the Tums checkout next to
-// this one: build it there with ./gradlew build first.
-ext.tumsJar = file("../Tums/build/libs/tums-${project.tums_version}.jar")
-
 allprojects {
     group = project.maven_group
     version = project.mod_version
@@ -35,12 +31,17 @@ subprojects {
 
     repositories {
         mavenCentral()
+        // Only asked for Tums, so nothing else is ever looked up there.
+        exclusiveContent {
+            forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+            filter { includeGroup 'maven.modrinth' }
+        }
     }
 
     dependencies {
         // Tusan, which ctml scripts are parsed and run with. Not bundled into CraftyTML: the same jar
         // is installed beside it, as a mod on Fabric and as a plugin on Paper.
-        compileOnly files(rootProject.tumsJar)
+        compileOnly "maven.modrinth:tums:${rootProject.tums_version}"
     }
 
     java {

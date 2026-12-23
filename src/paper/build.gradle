@@ -55,6 +55,8 @@ tasks.register('copyTestUi', Copy) {
 tasks.named('runServer') {
     dependsOn 'copyTestUi'
     minecraftVersion(rootProject.minecraft_version)
-    pluginJars(rootProject.tumsJar)
+    downloadPlugins {
+        modrinth('tums', rootProject.tums_version)
+    }
     jvmArgs('-Xms2G', '-Xmx2G')
 }

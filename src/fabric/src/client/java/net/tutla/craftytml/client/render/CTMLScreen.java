@@ -82,6 +82,11 @@ public class CTMLScreen extends Screen {
         this.domCtx = domCtx;
     }
 
+    /** Hands the keyboard to an element before the screen opens. */
+    void focusOn(DOMTreeElement element){
+        focus = element;
+    }
+
     public DOMTreeElement getDomTreeHeadElement(){
         return domTreeHeadElement;
     }
@@ -92,8 +97,10 @@ public class CTMLScreen extends Screen {
 
     /** Relays out only when the dom revision or screen size changes; otherwise redraws the cached boxes. */
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
 
         // anything part way through a smooth scroll moves on by however long the last frame took,
         // which marks the tree as changed and so brings it back through the layout below
@@ -341,7 +348,7 @@ public class CTMLScreen extends Screen {
         super.init();
         release(); // a resize rebuilds the screen, and nothing held across it can be trusted
         CTMLControls.closeAll(layout);
-        reveal = false;
+        reveal = layout == null && focus != null; // opened with something to type in already
         // the first control that asked for the keyboard gets it, once: a resize leaves it where the user put it
         if (focus == null) {
             for (DOMTreeElement each : domTreeHeadElement.findByProperty("autofocus", true)) {

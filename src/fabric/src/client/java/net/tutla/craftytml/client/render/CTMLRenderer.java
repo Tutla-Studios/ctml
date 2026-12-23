@@ -3,8 +3,8 @@ package net.tutla.craftytml.client.render;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.util.FormattedCharSequence;
 import net.tutla.craftytml.client.ctml.ElementStyle;
@@ -399,7 +399,7 @@ public class CTMLRenderer {
         int across = Math.max(1, Math.round((right - left) * (float) imageWidth / tile.width()));
         int down = Math.max(1, Math.round((bottom - top) * (float) imageHeight / tile.height()));
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture.id(), left, top, u, v,
+        graphics.blit(GuiPipeline.TEXTURED, texture.id(), left, top, u, v,
                 right - left, bottom - top, across, down, imageWidth, imageHeight, tint);
     }
 

@@ -2,13 +2,13 @@
 title: "Getting started"
 summary: "Add CraftyTML to a Fabric mod or a Paper plugin, write your first .ctml file and show it."
 created: "2026-11-01"
-updated: "2026-11-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
 CraftyTML reads html-like markup and draws it as minecraft ui. You write a `.ctml` file, style it
 with tailwind-like classes, and show it with one line of java. The same jar is a Fabric client mod and
-a Paper, Spigot and Bukkit plugin: on a client a tree opens as a screen or a hud, and on a server as a
+a Paper, Spigot and Bukkit plugin: on a client a tree opens as a screen, a hud or a hologram, and on a server as a
 window in front of one player or a hologram anyone can see.
 
 This page gets the dependency in place and a screen on the display. The
@@ -16,7 +16,7 @@ This page gets the dependency in place and a screen on the display. The
 
 ## What you need
 
-- A Fabric mod project for minecraft 26.3
+- A Fabric mod project for minecraft 26.4.1
 - Java 25
 - The CraftyTML jar, from [Modrinth](https://modrinth.com/mod/ctml)
 
@@ -125,16 +125,18 @@ first line asks. [Callbacks](/ctml/tutorial/callbacks) goes through the rest of 
 | --- | --- |
 | Build a screen step by step | [Tutorial](/ctml/tutorial) |
 | Draw over the game instead of over a screen | [Huds](/ctml/tutorial/huds) |
+| Stand a ui in the world | [Holograms](/ctml/tutorial/huds#in-the-world) |
 | Look up an element, a property or a class | [Reference](/ctml/reference) |
 | Call CraftyTML from java | [Java API](/ctml/reference/java) |
+| Show a ui from a script, with no java | [Tums scripts](/ctml/tutorial/tums) |
 
-There is no hot reload yet, so a changed `.ctml` file is only read when the game starts. An edit
-needs a restart.
+There is no hot reload yet, so the `UIRegistry` only reads a changed `.ctml` file when the game starts. An
+edit needs a restart, unless a [Tums script](/ctml/tutorial/tums) opens the ui, which reads the file each time.
 
 ## On a server
 
 For a Paper, Spigot or Bukkit plugin, you need:
-- a plugin project for minecraft 26.3 on Java 25
+- a plugin project for minecraft 26.4.1 on Java 25
 - the CraftyTML and Tums jars in the server's `plugins/` folder
 
 Compile against the same jar:
@@ -145,7 +147,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly "io.papermc.paper:paper-api:26.3.build.245-stable"
+    compileOnly "io.papermc.paper:paper-api:26.4.1.build.83-alpha"
     compileOnly files("libs/craftytml-0.1.0.jar")
 }
 ```

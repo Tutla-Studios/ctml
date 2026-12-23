@@ -1,8 +1,8 @@
 ---
 title: "Huds"
-summary: "Build a CTMLHud around the same tree to draw it over the game, and what a hud cannot do."
+summary: "Build a CTMLHud around the same tree to draw it over the game, what a hud cannot do, and holograms."
 created: "2026-11-01"
-updated: "2026-11-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -98,10 +98,42 @@ CTMLAPI.createUI("stats-hud.ctml", markup);
 CTMLAPI.createUI("stats-screen.ctml", markup);
 ```
 
+## In the world
+
+A hologram is the same tree standing in the world. Unlike a hud, it can be used:
+
+```java
+CTMLHologram.Place place = new CTMLHologram.Place(
+        client.level.dimension(), new Vec3(0, 70, 0), 180, 0);   // its middle, then the yaw and pitch it faces
+new HologramRenderer(place).show("stats", tree, ctx);
+```
+
+Only this client sees it, and the server doesn't have to know about CraftyTML. It draws everything a
+screen draws, rounded corners, shadows and images included.
+
+- **Looking** at it from up to 6 blocks away makes the crosshair the cursor, so `hover:` works.
+- **The attack button** is a left click, and holding it drags. **The use button** is a right click.
+- **The wheel** scrolls a box that scrolls, and changes the hotbar slot everywhere else.
+- **Typing:** pressing a text field opens the same tree as a screen to type in. Closing the screen goes
+  back to the hologram.
+
+It is laid out at 320 by 180 gui pixels, 100 to a block. Hand the renderer an id and settings to change
+that, or to have it turn to the player:
+
+```java
+CTMLHologram.Settings settings = CTMLHologram.Settings.DEFAULT
+        .withFacing(CTMLHologram.Facing.CAMERA)      // or VERTICAL, which only turns sideways
+        .withSize(200, 100, 0.01);
+new HologramRenderer(place, "board", settings).show("stats", tree, ctx);
+```
+
+`CraftytmlClient.holograms()` can `move`, `remove`, `get` and list them. They aren't saved, and leaving
+the world removes them all.
+
 ## On a server
 
-A server can't draw on a player's screen, so there are no huds. The closest thing is a hologram: the
-same tree standing in the world, which everyone near it can see. Unlike a hud, it hears clicks:
+A server can't draw on a player's screen, so there are no huds. The closest thing is a hologram, and a
+server's is one that everyone near it can see:
 
 ```java
 DOMTreeElement tree = UIRegistry.getUIFromName("stats.ctml");

@@ -2,7 +2,7 @@
 title: "CTMLHud"
 summary: "Draws the same tree a CTMLScreen would, but over the game as a hud."
 created: "2026-11-01"
-updated: "2026-12-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -32,5 +32,5 @@ import net.tutla.craftytml.client.render.CTMLHud;
 
 ### `public DOMContext getDomCtx()`
 
-### `public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker)`
+### `public void extractRenderState(GuiGraphicsExtractor graphics)`
 

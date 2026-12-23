@@ -2,7 +2,7 @@
 title: "CTMLScreen"
 summary: "A tree as an interactive screen: callbacks fire, boxes drag, scrollbars grab, and hover:, focus: and active: work."
 created: "2026-11-01"
-updated: "2026-12-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -26,7 +26,7 @@ import net.tutla.craftytml.client.render.CTMLScreen;
 
 ### `public Screen getParent()`
 
-### `public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)`
+### `public void extractRenderState(GuiGraphicsExtractor graphics)`
 
 ### `public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)`
 

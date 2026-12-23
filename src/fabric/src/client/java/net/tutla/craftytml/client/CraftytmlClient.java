@@ -10,7 +10,9 @@ import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.tutla.craftytml.client.demo.Demo;
 import net.tutla.craftytml.client.demo.DemoHUD;
 import net.tutla.craftytml.client.demo.FabricDemo;
+import net.tutla.craftytml.client.render.CTMLHolograms;
 import net.tutla.craftytml.client.render.CTMLTextures;
+import net.tutla.craftytml.client.tums.FabricCtmlActions;
 import net.tutla.craftytml.client.tusan.CTMLTusan;
 
 import java.io.IOException;
@@ -21,7 +23,12 @@ public class CraftytmlClient implements ClientModInitializer {
     Path gameDir = FabricLoader.getInstance().getGameDir();
     Path ctmlDir = gameDir.resolve("ctml/ui");
 
+    private static final CTMLHolograms holograms = new CTMLHolograms();
 
+    /** Holograms in the world, used by {@link net.tutla.craftytml.client.render.HologramRenderer}. */
+    public static CTMLHolograms holograms(){
+        return holograms;
+    }
 
     @Override
     public void onInitializeClient() {
@@ -31,6 +38,8 @@ public class CraftytmlClient implements ClientModInitializer {
         CTMLAPI.runAllScripts(ctmlDir); // run and register all client ones
 
         forgetTextureSizesOnReload();
+        holograms.start();
+        FabricCtmlActions.install(ctmlDir);
 
         if (Demo.doDemo){
             FabricDemo.openIntroOnMainMenu(); // swap for FabricDemo.openFirstUIOnMainMenu() to get the full demo

@@ -1176,7 +1176,7 @@ INTRO
 # that is there has to be named here, so a new page cannot be written and then left out of the
 # sidebar by accident.
 #
-TUTORIAL_ORDER="index first-screen styling variables callbacks huds scrolling java paper"
+TUTORIAL_ORDER="index first-screen styling variables callbacks huds scrolling java paper tums"
 
 # The title a hand written page carries in its frontmatter
 page_title(){ sed -n 's/^title: "\(.*\)"$/\1/p' "$OUT/$1" | head -1; }
@@ -1201,7 +1201,7 @@ gen_sidebar(){
         printf '    "website": "%s",\n' "$WEBSITE"
         printf '    "faq": {\n'
         printf '        "Do I need to write any java to make a screen?": '
-        printf '"No. A .ctml file in your minecraft folder under ctml/ui is read at startup and becomes a tree. You need java only to show that tree, to put variables in it or to answer its callbacks.",\n'
+        printf '"No. A .ctml file in your minecraft folder under ctml/ui is read at startup and becomes a tree. A Tums script can show it and set its variables with the ctml effect, or java can. Only answering its callbacks needs java, or /ctml callback on a server.",\n'
         printf '        "Does it work on a server?": '
         printf '"Yes, on Paper, Spigot and Bukkit. The same jar is a plugin there, and the same code builds the tree: it floats in front of one player as a window, or stands in the world as a hologram everyone can see, both made of display entities that players work by looking, clicking and scrolling the hotbar. See the Paper and Spigot page and the commands reference.",\n'
         printf '        "Is a screen different from a hud?": '
@@ -1209,7 +1209,7 @@ gen_sidebar(){
         printf '        "Which tailwind classes work?": '
         printf '"The ones listed in the classes reference, which is generated from the parser itself. A class nothing knows is handed back rather than quietly dropped, so your host can report a typo.",\n'
         printf '        "Why has my edit to a .ctml file not shown up?": '
-        printf '"There is no hot reload yet. A changed file needs the game restarted.",\n'
+        printf '"There is no hot reload yet. A changed file needs the game restarted, unless a Tums script or /ctml run opens it, which read the file each time.",\n'
         printf '        "Can I draw a ctml tree inside a gui I wrote myself?": '
         printf '"Yes. CTMLRenderer.layout gives you the boxes and CTMLRenderer.paint draws them, so a tree can go inside any screen you already have.",\n'
         printf '        "How do I check a layout without launching minecraft?": '

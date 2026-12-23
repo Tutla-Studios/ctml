@@ -2,7 +2,7 @@
 title: "Variables"
 summary: "Put a value in the dom context and every ${name} in the markup says it, from the next frame on."
 created: "2026-11-01"
-updated: "2026-11-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -124,6 +124,11 @@ over.
 
 On a server there is no `removed()` to hook. Call `rememberState` just before you close a window with
 `CraftytmlPaper.windows().close(player)`, and `restoreState` just after you show the tree again.
+
+## From a script
+
+A Tums script sets and reads the same variables with `ctml variable put` and `ctml variable get`. See
+[Tums scripts](/ctml/tutorial/tums#variables).
 
 ## Next
 

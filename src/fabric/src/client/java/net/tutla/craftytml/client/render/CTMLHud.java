@@ -1,7 +1,6 @@
 package net.tutla.craftytml.client.render;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.tutla.craftytml.client.dom.DOMContext;
 import net.tutla.craftytml.client.dom.DOMTreeElement;
@@ -55,7 +54,7 @@ public class CTMLHud implements HudElement {
      * <p>The window size is the full gui, read from the graphics.
      */
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker){
+    public void extractRenderState(GuiGraphicsExtractor graphics){
         if (domTreeHeadElement == null) return;
 
         int width = graphics.guiWidth();

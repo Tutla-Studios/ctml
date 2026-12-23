@@ -10,7 +10,7 @@ It work on both client and server. Elements are written like html, styled with t
 - **Screen (Client):** A Custom Minecraft Screen, for Minecraft Clients (Fabric)
 - **HUD:** A Minecraft HUD, for Minecraft Clients
 - **Window (Server):** A 3d window embedded into the world using DisplayEntities on Spigot/Paper.
-- **Holograms:** A 3d UI view accessible to all players and interactable. Meant for server developers.
+- **Holograms:** A 3d UI standing in the world that you look at and click. On a server everyone can see it, on a client (Fabric) only that player does.
 
 📖 **Full documentation @ [Tutla Wiki](https://wiki.tutla.net/ctml)**
 
@@ -35,7 +35,7 @@ Every command needs the `craftytml.use` permission, which ops have. Where a play
 #### Holograms
 ![Holograms](https://cdn.modrinth.com/data/y5uBAABM/images/9824f7e83670a111375a62a0ab42fde4ec832495_350.webp)
 
-Holograms are UIs that float in your world. Dedicated for Spigot/Paper using DisplayEntities.
+Holograms are UIs that float in your world. On Spigot/Paper they are made of DisplayEntities, so players need nothing installed. Fabric mods can put up their own, see [Demo](#demo).
 
 
 #### Command List
@@ -98,7 +98,7 @@ The same jar is the plugin. Compile against it and the server's api, and load af
 `build.gradle`
 ```groovy
 dependencies {
-    compileOnly "io.papermc.paper:paper-api:26.3.build.245-stable"
+    compileOnly "io.papermc.paper:paper-api:26.4.1.build.83-alpha"
     compileOnly files("libs/craftytml-0.1.0.jar")
 }
 ```
@@ -155,9 +155,9 @@ These are all the various UI renderers you can render using CTML:
 - **`CTMLScreen`** opens it as a screen. The mouse and the keyboard reach it, so callbacks fire, boxes drag, scrollbars can be grabbed and `hover:` and other variants work.
 - **`CTMLHud`** draws it over the game as a hud. Everything a script runs still works except callbacks.
 - **`WindowRenderer`** shows it on a server, as a window in front of one player, who is held still until it closes. Works the same as a screen
-- **`HologramRenderer`** Creates a customizable hologram floating in the world. Everyone looking at it gets a cursor of their own and can click, drag and scroll it. A per-player hologram gives every player near it a ui of their own instead. Holograms are gone after a restart.
+- **`HologramRenderer`** Creates a customizable hologram floating in the world. Everyone looking at it gets a cursor of their own and can click, drag and scroll it. A per-player hologram gives every player near it a ui of their own instead. Holograms are gone after a restart. Fabric has its own `HologramRenderer`, whose holograms only that client sees and which are gone when the player leaves the world.
 
-*Note: A window (server) or a hologram is drawn out of display entities, so rounded corners, shadows, images and letter-spacing are left out there, and gradients are drawn in bands.*
+*Note: A window or a hologram on a server is drawn out of display entities, so rounded corners, shadows, images and letter-spacing are left out there, and gradients are drawn in bands.*
 
 Everything before showing a tree, building it with `CTMLAPI`, its context, its variables and callbacks, is the same code on a client and on a server. Only the renderer at the end is different.
 
@@ -213,6 +213,13 @@ As a HUD (Fabric, Client-Side)
 HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("mymod", "myui"), new CTMLHud(tree, ctx));
 ```
 
+As a hologram (Fabric, Client-Side)
+```java
+// its middle, then the yaw and pitch its front faces
+var place = new CTMLHologram.Place(minecraft.level.dimension(), new Vec3(0, 70, 0), 180, 0);
+new HologramRenderer(place).show("myui", tree, ctx);
+```
+
 On server
 ```java
 // on a server, a tree of one player's own: built afresh, never registered, with the player in its scope
@@ -229,11 +236,26 @@ On server, as hologram
         new HologramRenderer(location).show("myui", tree, ctx);
 ```
 
+### From a Tums script
+
+No java needed: CraftyTML adds a `ctml` effect to [Tums](https://modrinth.com/mod/tums).
+
+```text
+ctml register "shop" from "shop.ctml" as window
+
+on player_join
+  ctml variable put "shop" "coins" to 5
+  ctml run "shop" to event_player
+end
+```
+
+It opens windows, screens, huds and holograms, see [Tums scripts](https://wiki.tutla.net/ctml/tutorial/tums).
+
 ## For Tusan developers
 
 CraftyTML, Tums & Tusan are fully open source
 
-`CTMLAPI` runs and registers scripts, and `CTMLRenderer.layout` and `CTMLRenderer.paint` are public as well, so you can lay a tree out and draw it inside a gui of your own. Anything that shows trees, the demos included, can take a `UIRenderer` and run unchanged on both platforms: `ScreenRenderer` on a client, `WindowRenderer` or `HologramRenderer` on a server.
+`CTMLAPI` runs and registers scripts, and `CTMLRenderer.layout` and `CTMLRenderer.paint` are public as well, so you can lay a tree out and draw it inside a gui of your own. Anything that shows trees, the demos included, can take a `UIRenderer` and run unchanged on both platforms: `ScreenRenderer` or `HologramRenderer` on a client, `WindowRenderer` or `HologramRenderer` on a server.
 
 The layout engine is pure arithmetic over a dom tree, so all of it can be checked without a running game; refer [`tools/headless`](https://github.com/Tutla-Studios/ctml/tree/master/tools/headless/README.md).
 
@@ -244,7 +266,7 @@ The project is an Architectury build in three modules under `src/`:
 | Module | What it is                                                                              |
 | --- |-----------------------------------------------------------------------------------------|
 | `common` | The ctml language, the dom, layout, `CTMLAPI`, `UIRegistry`, `UIRenderer` and the demos |
-| `fabric` | The client mod: screens, huds and painting with minecraft's gui                         |
+| `fabric` | The client mod: screens, huds, holograms and painting with minecraft's gui              |
 | `paper` | The server plugin: windows, holograms, dialogs and the `/ctml` command                  |
 
 - `./gradlew build` builds one universal jar, `build/libs/craftytml-<version>.jar`, which loads as a Fabric mod and as a Paper, Spigot or Bukkit plugin.

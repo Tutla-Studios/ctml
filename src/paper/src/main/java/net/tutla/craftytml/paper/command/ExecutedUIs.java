@@ -25,7 +25,7 @@ import java.util.function.Supplier;
  */
 public final class ExecutedUIs {
     /** What one ui name has had set on it. */
-    private record Profile(Map<String, String> variables, Map<String, String> callbacks) {
+    private record Profile(Map<String, Object> variables, Map<String, String> callbacks) {
         boolean isEmpty(){ return variables.isEmpty() && callbacks.isEmpty(); }
     }
 
@@ -56,7 +56,7 @@ public final class ExecutedUIs {
     }
 
     /** Sets a variable on a name. Returns how many open windows it reached. */
-    public int putVariable(String name, String variable, String value){
+    public int putVariable(String name, String variable, Object value){
         profile(name).variables().put(variable, value);
         List<CTMLWindow> open = CraftytmlPaper.windows().named(name);
         for (CTMLWindow window : open) window.context().putVariable(variable, value);
@@ -99,10 +99,25 @@ public final class ExecutedUIs {
         return had;
     }
 
-    /** A name's variables in insertion order, or null. */
-    public Map<String, String> variables(String name){
+    /** A variable's value: the one set on the name, or else the one an open ui of that name has. Null if there is none. */
+    public Object variable(String name, String variable){
         Profile profile = profiles.get(name);
-        return profile == null || profile.variables().isEmpty() ? null : Map.copyOf(profile.variables());
+        if (profile != null && profile.variables().containsKey(variable)) return profile.variables().get(variable);
+        for (CTMLWindow window : CraftytmlPaper.windows().named(name)) {
+            Object value = window.context().getVariableValue(variable);
+            if (value != null) return value;
+        }
+        for (CTMLHologram.View view : hologramViews(name)) {
+            Object value = view.context().getVariableValue(variable);
+            if (value != null) return value;
+        }
+        return null;
+    }
+
+    /** A name's variables in insertion order, or null. */
+    public Map<String, Object> variables(String name){
+        Profile profile = profiles.get(name);
+        return profile == null || profile.variables().isEmpty() ? null : new LinkedHashMap<>(profile.variables());
     }
 
     /** A name's callback commands, or null. */

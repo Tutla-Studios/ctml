@@ -3,11 +3,11 @@
     "modrinth": "https://modrinth.com/mod/ctml",
     "website": "https://tutla.net",
     "faq": {
-        "Do I need to write any java to make a screen?": "No. A .ctml file in your minecraft folder under ctml/ui is read at startup and becomes a tree. You need java only to show that tree, to put variables in it or to answer its callbacks.",
+        "Do I need to write any java to make a screen?": "No. A .ctml file in your minecraft folder under ctml/ui is read at startup and becomes a tree. A Tums script can show it and set its variables with the ctml effect, or java can. Only answering its callbacks needs java, or /ctml callback on a server.",
         "Does it work on a server?": "Yes, on Paper, Spigot and Bukkit. The same jar is a plugin there, and the same code builds the tree: it floats in front of one player as a window, or stands in the world as a hologram everyone can see, both made of display entities that players work by looking, clicking and scrolling the hotbar. See the Paper and Spigot page and the commands reference.",
         "Is a screen different from a hud?": "Not as a file. Nothing in the markup says which it is: building a CTMLScreen around the tree opens it as a screen, and building a CTMLHud draws the same tree over the game. A hud hears nothing from the user, so its callbacks never fire.",
         "Which tailwind classes work?": "The ones listed in the classes reference, which is generated from the parser itself. A class nothing knows is handed back rather than quietly dropped, so your host can report a typo.",
-        "Why has my edit to a .ctml file not shown up?": "There is no hot reload yet. A changed file needs the game restarted.",
+        "Why has my edit to a .ctml file not shown up?": "There is no hot reload yet. A changed file needs the game restarted, unless a Tums script or /ctml run opens it, which read the file each time.",
         "Can I draw a ctml tree inside a gui I wrote myself?": "Yes. CTMLRenderer.layout gives you the boxes and CTMLRenderer.paint draws them, so a tree can go inside any screen you already have.",
         "How do I check a layout without launching minecraft?": "The layout engine is arithmetic over a dom tree and needs no running game. The tools/headless folder in the repository lays trees out and prints the boxes."
     },
@@ -22,7 +22,8 @@
         "Huds": "/ctml/tutorial/huds",
         "Scrolling": "/ctml/tutorial/scrolling",
         "Driving it from java": "/ctml/tutorial/java",
-        "Paper and Spigot": "/ctml/tutorial/paper"
+        "Paper and Spigot": "/ctml/tutorial/paper",
+        "Tums scripts": "/ctml/tutorial/tums"
     },
     "Reference": {
         "Overview": "/ctml/reference",

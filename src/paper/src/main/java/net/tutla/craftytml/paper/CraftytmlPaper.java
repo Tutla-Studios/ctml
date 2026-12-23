@@ -1,12 +1,16 @@
 package net.tutla.craftytml.paper;
 
 import net.tutla.craftytml.client.CTMLAPI;
+import net.tutla.craftytml.client.tums.CtmlActions;
+import net.tutla.craftytml.client.tums.CtmlEffect;
 import net.tutla.craftytml.client.tusan.CTMLTusan;
 import net.tutla.craftytml.paper.command.CTMLCommand;
+import net.tutla.craftytml.paper.command.ExecutedUIs;
 import net.tutla.craftytml.paper.render.CTMLHolograms;
 import net.tutla.craftytml.paper.render.CTMLWindowListener;
 import net.tutla.craftytml.paper.render.CTMLWindows;
 import net.tutla.craftytml.paper.render.WindowRenderer;
+import net.tutla.craftytml.paper.tums.PaperCtmlActions;
 import net.tutla.tums.tusan.MinecraftEnvironment;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -54,9 +58,14 @@ public final class CraftytmlPaper extends JavaPlugin {
         holograms.start();
         getServer().getPluginManager().registerEvents(new CTMLWindowListener(windows, holograms), this);
 
+        ExecutedUIs executed = new ExecutedUIs();
+        // tums runs its scripts a tick after every plugin is enabled, so they can already use the effect
+        CtmlActions.install(new PaperCtmlActions(this, ui, executed));
+        CtmlEffect.register();
+
         PluginCommand command = getCommand("ctml");
         if (command != null) {
-            CTMLCommand ctml = new CTMLCommand(ui);
+            CTMLCommand ctml = new CTMLCommand(ui, executed);
             command.setExecutor(ctml);
             command.setTabCompleter(ctml);
         }

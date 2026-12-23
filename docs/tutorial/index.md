@@ -2,7 +2,7 @@
 title: "Tutorial"
 summary: "Build a CraftyTML screen and a hud from nothing, one idea at a time, on a client or a server."
 created: "2026-11-01"
-updated: "2026-11-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -37,8 +37,8 @@ Three things do the work, and keeping them apart is most of understanding Crafty
   Nothing in the file says whether it is a screen or a hud.
 - **The context.** A `DOMContext` holds the variables the tree reads and the callbacks it names. It
   is also how you reach into the tree by id.
-- **The view.** On a client, a `CTMLScreen` opens the tree as a screen and a `CTMLHud` draws the same
-  tree over the game. On a server, a `WindowRenderer` floats it in front of one player and a
+- **The view.** On a client, a `CTMLScreen` opens the tree as a screen, a `CTMLHud` draws the same
+  tree over the game and a `HologramRenderer` stands it in the world for that player. On a server, a `WindowRenderer` floats it in front of one player and a
   `HologramRenderer` stands it in the world for everyone. The view is the only thing that differs
   between them.
 
@@ -46,6 +46,7 @@ Three things do the work, and keeping them apart is most of understanding Crafty
                                             client:
 hello.ctml  ──CTMLAPI──▶  DOMTreeElement  ──┬──▶  CTMLScreen        (mouse, keyboard, callbacks)
                                  ▲          ├──▶  CTMLHud           (drawn only, hears nothing)
+                                 │          ├──▶  HologramRenderer  (this player only: look, click, wheel)
                                  │          │ server:
                             DOMContext      ├──▶  WindowRenderer    (one player: look, click, hotbar)
          (variables, callbacks,             └──▶  HologramRenderer  (everyone near it: look, click, hotbar)
@@ -57,6 +58,8 @@ never fire. Everything else is the same.
 
 ## Two things to know up front
 
-A `.ctml` file is read at startup only, so an edit needs the game, or the server, restarted. And every element is
-written with a closing tag, except `<hr>`, `<br>` and `<img>`, which hold nothing and may be written
+A `.ctml` file is read into the `UIRegistry` at startup only, so an edit needs the game, or the server,
+restarted. And every element is written with a closing tag, except `<hr>`, `<br>` and `<img>`, which hold nothing and may be written
 either way.
+
+The tutorial shows its uis from java. To do it from a script instead, see [Tums scripts](/ctml/tutorial/tums).

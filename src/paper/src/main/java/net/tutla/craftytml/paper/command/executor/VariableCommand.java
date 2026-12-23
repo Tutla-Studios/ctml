@@ -2,6 +2,7 @@ package net.tutla.craftytml.paper.command.executor;
 
 import net.tutla.craftytml.paper.command.ExecutedUIs;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -15,7 +16,15 @@ public final class VariableCommand extends StoreCommand {
                 "Every window open under the name changes straight away, and every one executed under it later.");
     }
 
-    @Override Map<String, String> entries(String name){ return executed.variables(name); }
+    @Override
+    Map<String, String> entries(String name){
+        Map<String, Object> had = executed.variables(name);
+        if (had == null) return null;
+        Map<String, String> entries = new LinkedHashMap<>();
+        had.forEach((key, value) -> entries.put(key, String.valueOf(value))); // a tums script can set any value
+        return entries;
+    }
+
     @Override int put(String name, String key, String value){ return executed.putVariable(name, key, value); }
     @Override boolean remove(String name, String key){ return executed.removeVariable(name, key); }
 
@@ -37,7 +46,7 @@ public final class VariableCommand extends StoreCommand {
     /** Suggests the current value for editing. */
     @Override
     List<String> values(String name, String key, int word){
-        Map<String, String> had = executed.variables(name);
+        Map<String, String> had = entries(name);
         String now = had == null ? null : had.get(key);
         return word == 0 && now != null ? List.of(now) : List.of();
     }

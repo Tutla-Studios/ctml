@@ -2,7 +2,7 @@
 title: "Paper and Spigot"
 summary: "Run the same .ctml files on a Paper, Spigot or Bukkit server, as a window in front of one player or a hologram in the world for everyone."
 created: "2026-11-09"
-updated: "2026-11-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -17,7 +17,7 @@ Nothing needs to be installed on the client. A vanilla client sees the window or
 ## Installing it
 
 Put the CraftyTML jar and the Tums jar in the server's `plugins/` folder. CraftyTML depends on Tums to
-run its scripts, and won't load without it. Both work on Paper, Spigot and Bukkit for minecraft 26.3.
+run its scripts, and won't load without it. Both work on Paper, Spigot and Bukkit for minecraft 26.4.1.
 
 Start the server once and it creates `plugins/CraftyTML/ui/`. That's where your `.ctml` files go.
 
@@ -31,6 +31,7 @@ last step, where the tree and its context are handed to a `UIRenderer`:
 | platform | renderer | shows the tree as |
 | --- | --- | --- |
 | Fabric | `ScreenRenderer` | a `CTMLScreen` |
+| Fabric | `HologramRenderer(place)` | a [hologram](/ctml/tutorial/huds#in-the-world) only that player sees |
 | Paper, Spigot, Bukkit | `WindowRenderer(player)` | a window in front of that player |
 | Paper, Spigot, Bukkit | `HologramRenderer(location)` | a hologram standing at that place, for everyone |
 
@@ -40,6 +41,8 @@ Everything here can also be done with `/ctml` commands: `open`, `run`, `execute`
 `callback`, `list`, `demo`, `close` and `help`. The [Commands](/ctml/reference/commands) reference lists
 each one with how it's written and what it does. That page is generated from the plugin, so it always
 matches what `/ctml help` prints in game.
+
+[Tums scripts](/ctml/tutorial/tums) can do most of it too, with the `ctml` effect.
 
 Leave the player out and it's whoever ran the command. The commands need the `craftytml.use`
 permission, which ops have. A window opened from a command has an empty context, so its callbacks call

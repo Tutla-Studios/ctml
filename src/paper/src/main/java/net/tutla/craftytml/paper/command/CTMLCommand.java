@@ -26,9 +26,8 @@ public final class CTMLCommand implements TabExecutor {
     private final Map<String, Subcommand> subcommands = new LinkedHashMap<>();
     private final HelpCommand help;
 
-    /** Creates the command, running scripts from this ui folder. */
-    public CTMLCommand(Path ui){
-        ExecutedUIs executed = new ExecutedUIs();
+    /** Creates the command, running scripts from this ui folder and setting variables and callbacks here. */
+    public CTMLCommand(Path ui, ExecutedUIs executed){
         add(new OpenCommand());
         add(new RunCommand(ui));
         add(new ExecuteCommand(executed));

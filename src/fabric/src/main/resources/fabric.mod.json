@@ -13,6 +13,7 @@
 
   "environment": "client",
   "entrypoints": {
+    "preLaunch": ["net.tutla.craftytml.client.tums.CtmlPreLaunch"],
     "fabric-datagen": ["net.tutla.craftytml.client.CraftytmlDataGenerator"],
     "client": ["net.tutla.craftytml.client.CraftytmlClient"],
     "main": ["net.tutla.craftytml.Craftytml"]

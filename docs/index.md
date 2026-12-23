@@ -18,17 +18,6 @@ It work on both client and server. Elements are written like html, styled with t
 - **Window (Server):** A 3d window embedded into the world using DisplayEntities on Spigot/Paper.
 - **Holograms:** A 3d UI standing in the world that you look at and click. On a server everyone can see it, on a client (Fabric) only that player does. It can also be attached to a player and go along above their name tag, on both.
 
-#### Features
-- **40 elements**, from `div` and tables to text fields, sliders, a date picker and a colour picker
-- **Tailwind-like classes** for flexbox, grid, borders, gradients, shadows and scrollbars, with variants like `hover:`, `dark:` and `md:`
-- **Live variables:** write `${coins}` in the markup and it changes as the value does
-- **Callbacks** for clicks, hovers, drags and changed inputs, answered from java, a [Tums script](#from-a-tums-script) or a command
-- **Scrolling, dragging and keyboard focus** built in
-- **Commands** to open, edit and test uis in game, [on a server](#command-list) and [on a client](#commands-on-fabric)
-- **Scripts:** the `ctml` effect in [Tums](#from-a-tums-script) does all of it with no java
-- **Holograms** that stand in the world or [follow a player](#attached-to-a-player), shared or one for each player
-- **One jar** for Fabric, Paper, Spigot and Bukkit, with the same markup and the same java on each
-
 📖 **Full documentation @ [Tutla Wiki](https://wiki.tutla.net/ctml)**
 
 ## How to install (for Players)
@@ -73,13 +62,6 @@ Holograms are UIs that float in your world. On Spigot/Paper they are made of Dis
 | `/ctml list [registered\|running]` | Names the registered uis, the windows open right now and who has them open, or both                                                                                                                                                                                                                                                                                                                                                                               |
 | `/ctml help [command]` | Lists every command, or explains one                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-#### Using a window or a hologram
-
-- **Looking** at it moves the cursor, **left and right click** press, and the **hotbar** scrolls.
-- **Dragging** takes two clicks: one picks a box or a scrollbar up, the next puts it down.
-- **Typing** opens the ui's inputs as one of Minecraft's own dialogs. Those need Paper, so on Spigot and Bukkit only checkboxes, radios and sliders work.
-- **A window** holds the player still until it closes. Sneaking closes it.
-- **A hologram** can be used by everyone within 6 blocks, each with a cursor of their own.
 
 #### Size
 
@@ -349,16 +331,16 @@ on player_join
 end
 ```
 
-| Effect | What it does |
-| --- | --- |
-| `ctml register "shop" from "shop.ctml" as window` | Names a ui and says what it is: a `window`, `screen`, `hud` or `hologram` |
-| `ctml run "shop"` | Shows a registered ui |
-| `ctml window\|screen\|hud\|hologram open\|create\|list` | Shows a file or markup written in the script, and lists what is open |
-| `ctml window\|screen\|hud close` | Closes one |
-| `ctml hologram move\|attach\|remove\|demo` | Does what `/ctml hologram` does |
-| `ctml variable put\|get\|remove\|list` | Sets and reads the variables of a ui |
+| Effect | Function                                                                                                                |
+| --- |-------------------------------------------------------------------------------------------------------------------------|
+| `ctml register "shop" from "shop.ctml" as window` | Names a ui and says what it is: a `window`, `screen`, `hud` or `hologram`                                               |
+| `ctml run "shop"` | Shows a registered ui                                                                                                   |
+| `ctml window\|screen\|hud\|hologram open\|create\|list` | Shows a file or markup written in the script, and lists what is open                                                    |
+| `ctml window\|screen\|hud close` | Closes one                                                                                                              |
+| `ctml hologram move\|attach\|remove\|demo` | Does what `/ctml hologram` does                                                                                         |
+| `ctml variable put\|get\|remove\|list` | Sets and reads the variables of a ui                                                                                    |
 | `ctml on "shop" "buy" ... end` | Runs its lines on each press. After the callback, `hover`, `drag`, `right_click` or `middle_click` answers that instead |
-| `ctml callback list\|remove` | Lists or forgets those blocks |
+| `ctml callback list\|remove` | Lists or forgets those blocks                                                                                           |
 
 Windows are for servers, screens and huds for clients, and holograms for both. In a `ctml on` block, `event_player`, `event_ui`, `event_id`, `event_value` and `event_type` say what happened. On a client, `send` takes no `to`.
 

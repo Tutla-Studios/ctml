@@ -1228,7 +1228,7 @@ gen_sidebar(){
         printf '    "website": "%s",\n' "$WEBSITE"
         printf '    "faq": {\n'
         printf '        "Do I need to write any java to make a screen?": '
-        printf '"No. A .ctml file in your minecraft folder under ctml/ui is read at startup and becomes a tree. A Tums script can show it, set its variables and answer its callbacks with the ctml effect, or java can.",\n'
+        printf '"No. A .ctml file in your minecraft folder under ctml/ui is read at startup and becomes a tree. A Tums script can show it, set its variables and answer its callbacks with the ctml effect, the /ctml command can on a client and on a server, or java can.",\n'
         printf '        "Does it work on a server?": '
         printf '"Yes, on Paper, Spigot and Bukkit. The same jar is a plugin there, and the same code builds the tree: it floats in front of one player as a window, or stands in the world as a hologram everyone can see, both made of display entities that players work by looking, clicking and scrolling the hotbar. See the Paper and Spigot page and the commands reference.",\n'
         printf '        "Is a screen different from a hud?": '

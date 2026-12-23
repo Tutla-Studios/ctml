@@ -87,6 +87,9 @@ worth checking rather than letting a null reach the screen.
 The screen is built before it is shown because the constructor takes the screen to go back to. Here
 that is the title screen the event handed you.
 
+To only look at the file, no java is needed: join a world and run `/ctml run stats.ctml`, which reads it again
+each time.
+
 ### On a server
 
 A server has no title screen. Show the panel when a player joins, or from a command of your own. Only

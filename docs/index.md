@@ -26,7 +26,9 @@ It work on both client and server. Elements are written like html, styled with t
 2. Drag and drop the downloaded `.jar` file into your `mods` folder
 3. Start Minecraft
 
-To check it works, join any world and run `/ctml help`. The mod's `/ctml` opens screens and holograms that only you see, in singleplayer and on any server, with the same words as the [server's](#command-list): `/ctml run <script>`, `/ctml hologram create <id> --attach=<player> <ctml>` and so on. On a server that has its own `/ctml` that you may use, yours is `/ctmlc`. Every one is explained in the [Fabric commands reference](https://wiki.tutla.net/ctml/reference/commands-fabric).
+4. Put your `.ctml` files in `[YOUR MINECRAFT FOLDER]/ctml/ui/`
+
+To check it works, join a world and run `/ctml help`. See [the commands](#commands-on-fabric).
 
 ## How to install (for Servers)
 
@@ -43,7 +45,7 @@ Every command needs the `craftytml.use` permission, which ops have. Where a play
 #### Holograms
 ![Holograms](https://cdn.modrinth.com/data/y5uBAABM/images/9824f7e83670a111375a62a0ab42fde4ec832495_350.webp)
 
-Holograms are UIs that float in your world. On Spigot/Paper they are made of DisplayEntities, so players need nothing installed. Fabric mods can put up their own, see [Demo](#demo).
+Holograms are UIs that float in your world. On Spigot/Paper they are made of DisplayEntities, so players need nothing installed. The Fabric mod puts up its own, that only you see, from [a command](#commands-on-fabric), a [script](#from-a-tums-script) or [java](#demo).
 
 
 #### Command List
@@ -61,7 +63,33 @@ Holograms are UIs that float in your world. On Spigot/Paper they are made of Dis
 | `/ctml list [registered\|running]` | Names the registered uis, the windows open right now and who has them open, or both                                                                                                                                                                                                                                                                                                                                                                               |
 | `/ctml help [command]` | Lists every command, or explains one                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-A player uses a window or a hologram by looking at it and clicking. Sneaking closes it.
+A player uses a window or a hologram by looking at it and clicking. Sneaking closes a window.
+
+`--attach=` and `attach` hang a hologram above a player's name tag. It follows them everywhere, is hidden while they are dead, invisible or a spectator, and is removed when they leave:
+
+```text
+/ctml hologram create tag --attach=Steve --up=0.5 --size=80x20 --scale=2 <ctml class="w-full h-full bg-slate-900/80 text-center"><span text="builder"></span></ctml>
+/ctml hologram attach board Steve
+```
+
+## Commands on Fabric
+
+The mod has a `/ctml` of its own. It runs on your client, so it works in singleplayer and on any server, needs no permission, and only you see what it opens. If a server has its own `/ctml` and you may use it, `/ctml` is the server's and `/ctmlc` is yours.
+
+| Command | What it does |
+| --- | --- |
+| `/ctml open <name>` | Opens a registered ui as a screen |
+| `/ctml run <script>` | Runs a script from the ui folder again and opens it as a screen, so an edit shows without a restart |
+| `/ctml execute [name] [json] <ctml>` | Opens ctml written into the command itself as a screen. The json maps callbacks to commands you run by pressing them: `{"home":"warp home"}` |
+| `/ctml hologram create <id> [x y z] [yaw] [--options] [json] <ctml>` | A hologram only you see, with the server's options except `--per-player` and `--shared`. `open`, `demo`, `attach`, `move`, `remove` and `list` work as on a server |
+| `/ctml variable list\|put\|remove [name] [variable] [value]` | Lists, sets or clears the variables of a screen, hud or hologram, those of a Tums script too |
+| `/ctml callback list\|put\|remove [name] [callback] [command]` | Lists, sets or clears the callback commands of a screen or hologram |
+| `/ctml list [registered\|running]` | Names the registered uis, the screen, huds and holograms showing now, or both |
+| `/ctml demo` | Shows the intro and the demo |
+| `/ctml close` | Closes the open screen, for a button to run |
+| `/ctml help [command]` | Lists every command, or explains one |
+
+Every one is explained in full in the [Fabric commands reference](https://wiki.tutla.net/ctml/reference/commands-fabric).
 
 ## For Developers
 
@@ -246,6 +274,9 @@ On server, as hologram
 ```java
 // or in the world for everyone, its middle at a location and its front facing the way the location looks
         new HologramRenderer(location).show("myui", tree, ctx);
+
+// or above a player, wherever they go
+        new HologramRenderer(new Attachment(player.getUniqueId())).show("myui", tree, ctx);
 ```
 
 ### From a Tums script
@@ -262,6 +293,10 @@ end
 
 ctml on "shop" "buy"
   send "Bought!" to event_player
+end
+
+on player_join
+  ctml hologram open "tag " + event_player's name from "tag.ctml" attach to event_player size 80, 20 scale 2
 end
 ```
 
@@ -282,15 +317,15 @@ The project is an Architectury build in three modules under `src/`:
 | Module | What it is                                                                              |
 | --- |-----------------------------------------------------------------------------------------|
 | `common` | The ctml language, the dom, layout, `CTMLAPI`, `UIRegistry`, `UIRenderer` and the demos |
-| `fabric` | The client mod: screens, huds, holograms and painting with minecraft's gui              |
-| `paper` | The server plugin: windows, holograms, dialogs and the `/ctml` command                  |
+| `fabric` | The client mod: screens, huds, holograms, painting with minecraft's gui and the client's `/ctml` command              |
+| `paper` | The server plugin: windows, holograms, dialogs and the server's `/ctml` command                  |
 
 - `./gradlew build` builds one universal jar, `build/libs/craftytml-<version>.jar`, which loads as a Fabric mod and as a Paper, Spigot or Bukkit plugin.
 - `./gradlew :fabric:runClient` starts a dev client with `run/ctml/ui` as its ui folder.
 - `./gradlew :paper:runServer` starts a Paper test server with Tums beside it, `run/ctml/ui` is loaded on each start.
 - `./docs/generate.sh` writes the reference pages, README and tutorials. 
 
-Read the full developer docs in the [CraftyTML reference](https://wiki.tutla.net/ctml/reference/), including the [java API](https://wiki.tutla.net/ctml/reference/java) and the [commands](https://wiki.tutla.net/ctml/reference/commands).
+Read the full developer docs in the [CraftyTML reference](https://wiki.tutla.net/ctml/reference/), including the [java API](https://wiki.tutla.net/ctml/reference/java) and the commands [on a server](https://wiki.tutla.net/ctml/reference/commands) and [on Fabric](https://wiki.tutla.net/ctml/reference/commands-fabric).
 
 ---
 

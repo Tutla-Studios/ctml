@@ -86,7 +86,8 @@ plugin:
   ```
 
 - **Showing a tree** goes through a renderer: `new WindowRenderer(player)` or
-  `new HologramRenderer(location)`.
+  `new HologramRenderer(location)`, or `new HologramRenderer(new Attachment(uuid))` to hang it above a player, which
+  is the same line on a client.
 - **Code that takes a `UIRenderer`** rather than one of those runs on both a client
   (`new ScreenRenderer()` or `new HologramRenderer(place)`) and a server unchanged. That's how the bundled intro and demo are written.
 - **Reaching into the tree** works the same, and `CTMLDiagnostics` reports bad classes the same way.

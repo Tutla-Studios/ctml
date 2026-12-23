@@ -32,6 +32,7 @@ last step, where the tree and its context are handed to a `UIRenderer`:
 | --- | --- | --- |
 | Fabric | `ScreenRenderer` | a `CTMLScreen` |
 | Fabric | `HologramRenderer(place)` | a [hologram](/ctml/tutorial/huds#in-the-world) only that player sees |
+| Fabric, Paper, Spigot, Bukkit | `HologramRenderer(attachment)` | a hologram [above a player](#attached-to-a-player) that follows them |
 | Paper, Spigot, Bukkit | `WindowRenderer(player)` | a window in front of that player |
 | Paper, Spigot, Bukkit | `HologramRenderer(location)` | a hologram standing at that place, for everyone |
 

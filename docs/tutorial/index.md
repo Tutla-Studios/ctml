@@ -24,10 +24,11 @@ It assumes you have the dependency in place and a `.ctml` file being read, which
 | [Styling](/ctml/tutorial/styling) | Classes, the spacing scale, flex and grid, variants |
 | [Variables](/ctml/tutorial/variables) | `${name}`, and changing what a screen says from java |
 | [Callbacks](/ctml/tutorial/callbacks) | Buttons, presses, hovers and drags |
-| [Huds](/ctml/tutorial/huds) | The same tree drawn over the game |
+| [Huds](/ctml/tutorial/huds) | The same tree drawn over the game, standing in the world, or above a player |
 | [Scrolling](/ctml/tutorial/scrolling) | Scrollports, styled bars and bringing a box into view |
 | [Driving it from java](/ctml/tutorial/java) | Markup written in java, your own gui, headless checks |
-| [Paper and Spigot](/ctml/tutorial/paper) | The same files on a server, as a window in front of one player |
+| [Paper and Spigot](/ctml/tutorial/paper) | The same files on a server, as a window in front of one player or a hologram for everyone |
+| [Tums scripts](/ctml/tutorial/tums) | The same things from a script, with no java |
 
 ## How the pieces fit
 
@@ -39,7 +40,8 @@ Three things do the work, and keeping them apart is most of understanding Crafty
   is also how you reach into the tree by id.
 - **The view.** On a client, a `CTMLScreen` opens the tree as a screen, a `CTMLHud` draws the same
   tree over the game and a `HologramRenderer` stands it in the world for that player. On a server, a `WindowRenderer` floats it in front of one player and a
-  `HologramRenderer` stands it in the world for everyone. The view is the only thing that differs
+  `HologramRenderer` stands it in the world for everyone. Either hologram can also hang above a player
+  and follow them. The view is the only thing that differs
   between them.
 
 ```text
@@ -59,7 +61,9 @@ never fire. Everything else is the same.
 ## Two things to know up front
 
 A `.ctml` file is read into the `UIRegistry` at startup only, so an edit needs the game, or the server,
-restarted. And every element is written with a closing tag, except `<hr>`, `<br>` and `<img>`, which
+restarted. `/ctml run` reads the file again each time, on a client and on a server, which is the quick way to
+look at an edit. And every element is written with a closing tag, except `<hr>`, `<br>` and `<img>`, which
 hold nothing and may be written either way.
 
-The tutorial shows its uis from java. To do it from a script instead, see [Tums scripts](/ctml/tutorial/tums).
+The tutorial shows its uis from java. To do it without, see [Tums scripts](/ctml/tutorial/tums) and
+the commands of [a client](/ctml/tutorial/huds#from-a-command) and [a server](/ctml/tutorial/paper#commands).

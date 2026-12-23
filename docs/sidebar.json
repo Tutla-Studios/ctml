@@ -3,7 +3,7 @@
     "modrinth": "https://modrinth.com/mod/ctml",
     "website": "https://tutla.net",
     "faq": {
-        "Do I need to write any java to make a screen?": "No. A .ctml file in your minecraft folder under ctml/ui is read at startup and becomes a tree. A Tums script can show it, set its variables and answer its callbacks with the ctml effect, or java can.",
+        "Do I need to write any java to make a screen?": "No. A .ctml file in your minecraft folder under ctml/ui is read at startup and becomes a tree. A Tums script can show it, set its variables and answer its callbacks with the ctml effect, the /ctml command can on a client and on a server, or java can.",
         "Does it work on a server?": "Yes, on Paper, Spigot and Bukkit. The same jar is a plugin there, and the same code builds the tree: it floats in front of one player as a window, or stands in the world as a hologram everyone can see, both made of display entities that players work by looking, clicking and scrolling the hotbar. See the Paper and Spigot page and the commands reference.",
         "Is a screen different from a hud?": "Not as a file. Nothing in the markup says which it is: building a CTMLScreen around the tree opens it as a screen, and building a CTMLHud draws the same tree over the game. A hud hears nothing from the user, so its callbacks never fire.",
         "Which tailwind classes work?": "The ones listed in the classes reference, which is generated from the parser itself. A class nothing knows is handed back rather than quietly dropped, so your host can report a typo.",

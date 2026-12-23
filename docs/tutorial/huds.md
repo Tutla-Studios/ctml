@@ -1,6 +1,6 @@
 ---
 title: "Huds"
-summary: "Build a CTMLHud around the same tree to draw it over the game, what a hud cannot do, and holograms."
+summary: "Build a CTMLHud around the same tree to draw it over the game, what a hud cannot do, holograms, and the client's /ctml command."
 created: "2026-11-01"
 updated: "2026-12-23"
 isdoc: true
@@ -175,9 +175,9 @@ DOMContext ctx = new DOMContext(tree);
 new HologramRenderer(location).show("stats", tree, ctx);
 ```
 
-Or without java: `/ctml hologram open stats stats.ctml`. A hologram stands where it's put rather than
-following the player, so it suits a scoreboard in a lobby better than a counter in the corner of the
-screen. [Paper and Spigot](/ctml/tutorial/paper#holograms) has the rest.
+Or without java: `/ctml hologram open stats stats.ctml`. A hologram stands where it's put, or hangs
+[above a player](/ctml/tutorial/paper#attached-to-a-player) and follows them, so it suits a scoreboard in a lobby
+or a name tag better than a counter in the corner of the screen. [Paper and Spigot](/ctml/tutorial/paper#holograms) has the rest.
 
 ## Next
 

@@ -125,10 +125,13 @@ over.
 On a server there is no `removed()` to hook. Call `rememberState` just before you close a window with
 `CraftytmlPaper.windows().close(player)`, and `restoreState` just after you show the tree again.
 
-## From a script
+## From a script or a command
 
 A Tums script sets and reads the same variables with `ctml variable put` and `ctml variable get`. See
 [Tums scripts](/ctml/tutorial/tums#variables).
+
+`/ctml variable put <name> <variable> <value>` does it from chat. On a client it reaches the screens, huds and
+holograms opened by `/ctml` or by a script, by the name they were opened under.
 
 ## Next
 

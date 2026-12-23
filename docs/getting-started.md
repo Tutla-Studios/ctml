@@ -86,7 +86,8 @@ There is nothing to do for that folder: CraftyTML reads every file in it as the 
 the tree each one produces under its file name. For a folder of your own, call `CTMLAPI.runAllScripts(path)`
 once on your client initialiser.
 
-Nothing is shown yet: a tree is just a tree until you build a screen, a hud or a hologram around it.
+Nothing is shown yet: a tree is just a tree until you build a screen, a hud or a hologram around it. To look at it
+straight away, join a world and run `/ctml open hello.ctml`.
 
 ## Show it
 

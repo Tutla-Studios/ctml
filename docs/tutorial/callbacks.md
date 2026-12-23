@@ -63,12 +63,15 @@ a server has no mouse or keyboard:
 Your context is made for one player, so a callback can use that player directly. On a hologram,
 which everyone shares, `CraftytmlPaper.holograms().get(id).presser()` is whoever clicked it.
 
-Without java, a [Tums script](/ctml/tutorial/tums#callbacks) can answer a callback with `ctml on`, on a
-client too. Or a callback can run a server command:
+## Without java
+
+A [Tums script](/ctml/tutorial/tums#callbacks) can answer a callback with `ctml on`, on a client and on a
+server. Or a callback can run a command, on both:
 - `/ctml callback put <name> <callback> <command>`
 - or the json in front of `/ctml execute` and `/ctml hologram create`
 
-`{player}` in the command is whoever pressed it.
+`{player}` in the command is whoever pressed it. On a server the console runs the command. On a client you run
+it yourself, as if you had typed it, so it can do only what you may do.
 
 ## Hovering as a feature
 

@@ -15,7 +15,7 @@ public class CTMLTusan extends Tusan {
     private static final List<LexerRule> LEXER_RULES = new ArrayList<>(List.of(
             //new LexerRule(CTMLTokenType.OPENING, "(<[a-zA-Z][a-zA-Z0-9-]*)\\b[^>]*(>)"),
 
-            new LexerRule(PrebuiltTusanTokenType.STRING, "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'"),
+            new LexerRule(PrebuiltTusanTokenType.STRING, "\"(?:[^\"\\\\]++|\\\\.)*+\"|'(?:[^'\\\\]++|\\\\.)*+'"), // ++ and *+, or a long text overflows the stack
             new LexerRule(PrebuiltTusanTokenType.STRING, "(?<=>\\s{0,99})[^<>\\s]++(?:\\s++[^<>\\s]++)*+"),
             new LexerRule(PrebuiltTusanTokenType.NUMBER, "\\d+(\\.\\d+)?"),
             new LexerRule(PrebuiltTusanTokenType.BOOL, WordedPattern.makeWordedPattern(List.of("true", "false")) ),

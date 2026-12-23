@@ -14,6 +14,7 @@ import net.tutla.tums.tusan.lexer.util.WordedPattern;
 import net.tutla.tums.tusan.lexer.util.prebuilt.PrebuiltTusanTokenGroup;
 import net.tutla.tums.tusan.lexer.util.prebuilt.PrebuiltTusanTokenType;
 import net.tutla.tums.tusan.node.Node;
+import net.tutla.tums.tusan.nodes.base.Words;
 import net.tutla.tums.tusan.nodes.expression.Expression;
 
 import java.util.ArrayList;
@@ -48,8 +49,8 @@ import java.util.function.Function;
  * ctml callback list <id> as <variable>
  * }</pre>
  *
- * <p>Its words are matched by what they say, so they are only special after {@code ctml} and scripts can still use
- * them as names.
+ * <p>Its words are matched by what they say, so they are only special after {@code ctml}. Scripts can still use them as
+ * names, except for the ones tums keeps for itself, like {@code from} and {@code at}.
  */
 public final class CtmlEffect extends Node {
     private enum Type implements TokenType { CTML }
@@ -155,7 +156,7 @@ public final class CtmlEffect extends Node {
             case "demo" -> {
                 if (!hologram) wrong(action, "open, create, close or list");
                 Token next = ctx.getNextToken();
-                String id = next != null && next.type == PrebuiltTusanTokenType.STRING ? text() : "demo";
+                String id = next.type == PrebuiltTusanTokenType.STRING ? text() : "demo";
                 Options options = options(kind);
                 if (options.perPlayer) error("SyntaxError", "The demo is one ui, so it cannot be per_player");
                 act(actions -> actions.demo(id, options.place(), options.turn(), options.size()));
@@ -216,7 +217,7 @@ public final class CtmlEffect extends Node {
         Interpreter block = new Interpreter(interpreter.getTusan());
         TokenManager tokens = new TokenManager(block);
         // tokens of its own, as in a function or an event the ones here belong to a run that goes on
-        tokens.setTokens(lines.stream().map(line -> new Token(line.type, line.value, block).setGroup(line.group)).toList());
+        tokens.setTokens(lines.stream().map(line -> line.copyFor(block)).toList());
         block.setup(snapshot(interpreter.data), tokens, null, null, interpreter.getCompileEnvironment());
         CtmlCallbacks.put(ui, callback, event, block);
     }
@@ -390,7 +391,7 @@ public final class CtmlEffect extends Node {
 
     private boolean accept(String word){
         Token next = ctx.getNextToken();
-        if (next == null || next.type == PrebuiltTusanTokenType.STRING || !next.value.equals(word)) return false;
+        if (next.type == PrebuiltTusanTokenType.STRING || !next.value.equals(word)) return false;
         ctx.nextToken();
         return true;
     }
@@ -399,13 +400,12 @@ public final class CtmlEffect extends Node {
         if (!accept(word)) {
             Token next = ctx.getNextToken();
             error("UnexpectedToken", "Expected " + word + " after " + ctx.getCurrentToken().value + ", got "
-                    + (next == null || next.value.isEmpty() ? "the end of the script" : next.value));
+                    + (next.type == PrebuiltTusanTokenType.ENDSCRIPT ? "the end of the script" : next.value));
         }
     }
 
     private boolean nextIs(TokenType type){
-        Token next = ctx.getNextToken();
-        return next != null && next.type == type;
+        return ctx.getNextToken().type == type;
     }
 
     private void comma(){
@@ -432,9 +432,7 @@ public final class CtmlEffect extends Node {
     private void store(Object value){
         expect("as");
         String name = nextWord();
-        if (ctx.getCurrentToken().type != PrebuiltTusanTokenType.IDENTIFIER) {
-            error("ReservedWord", (name.isEmpty() ? "A text" : name + " is a word of the language, so it") + " cannot be the name of a variable");
-        }
+        Words.checkVariable(interpreter, ctx.getCurrentToken());
         Map<String, Variable> scope = interpreter.data.scopeOf(name);
         (scope != null ? scope : interpreter.data.vars).put(name, new Variable(name, value, null));
     }

@@ -19,7 +19,7 @@ This page gets the dependency in place and a screen on the display. The
 - A Fabric mod project for minecraft 26.4.1
 - Java 25
 - The CraftyTML jar, from [Modrinth](https://modrinth.com/mod/ctml)
-- [Tums](https://modrinth.com/mod/tums), which CraftyTML won't load without
+- [Tums](https://modrinth.com/mod/tums), 1.1.0 or newer, which CraftyTML won't load without
 
 The first half of this page sets up a Fabric client mod. Writing a plugin instead? Skip to
 [On a server](#on-a-server): everything except the setup and the last line of showing a tree is the same.
@@ -50,7 +50,7 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
     implementation files("libs/craftytml-26.4.1-1.1.0.jar")
-    implementation "maven.modrinth:tums:1.0.1"
+    implementation "maven.modrinth:tums:1.1.0"
 }
 ```
 

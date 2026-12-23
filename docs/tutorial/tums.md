@@ -6,7 +6,7 @@ updated: "2026-12-23"
 isdoc: true
 ---
 
-CraftyTML adds one effect to [Tums](https://wiki.tutla.net/tums), `ctml`. With it a script can show any
+CraftyTML adds one effect to [Tums](https://wiki.tutla.net/tums) 1.1.0 or newer, `ctml`. With it a script can show any
 `.ctml` file, change what it says and answer its buttons, on a client and on a server.
 
 ## Register and run
@@ -145,7 +145,8 @@ ctml window open mine from "shop" to event_player
 ```
 
 `get` and `list` put what they find in the script variable after `as`, making it if it isn't there yet. They
-don't return a value, so `set coins to ctml variable get ...` is an error.
+don't return a value, so `set coins to ctml variable get ...` is an error. The name can't be a word Tums uses itself, like
+`item`, `server` or `left`.
 
 `get` also reads a variable java put on an open ui, and gives `nothing` if there is none. These are the
 same variables `/ctml variable` sets, on a client and on a server.
@@ -164,6 +165,8 @@ ctml on "shop" "buy"
   send "You bought a " + event_value to event_player
 end
 ```
+
+On a client, `send` writes in the chat as you and takes no `to`: `send "I bought a " + event_value`.
 
 It can go anywhere in a script, also inside an event. What happened is in these variables:
 

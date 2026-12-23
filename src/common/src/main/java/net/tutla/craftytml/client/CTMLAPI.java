@@ -8,6 +8,7 @@ import net.tutla.tums.tusan.MinecraftEnvironment;
 import net.tutla.tums.tusan.Variable;
 import net.tutla.tums.tusan.interpreter.Interpreter;
 import net.tutla.tums.tusan.interpreter.InterpreterData;
+import net.tutla.tums.tusan.lexer.util.prebuilt.PrebuiltTusanTokenType;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -43,12 +44,12 @@ public class CTMLAPI {
     }
 
     public static void createUI(Path script){
-        Interpreter interpreter = setupInterpreter(null, script);
+        Interpreter interpreter = setupInterpreter(null, null, script);
         runScript(script.getFileName().toString(), interpreter);
     }
 
     public static void createUI(String name, String script){
-        Interpreter interpreter = setupInterpreter(script, null);
+        Interpreter interpreter = setupInterpreter(null, script, null);
         runScript(name, interpreter);
     }
 
@@ -69,8 +70,7 @@ public class CTMLAPI {
         HashMap<String, Variable> scope = new HashMap<>();
         variables.forEach((name, value) -> scope.put(name, new Variable(name, value, null)));
 
-        Interpreter interpreter = new Interpreter(tusan);
-        interpreter.setup(new InterpreterData(scope, null, null, null), null, markup, script, environment);
+        Interpreter interpreter = setupInterpreter(new InterpreterData(scope, null, null, null), markup, script);
         try {
             interpreter.compile();
         } catch (Exception e) {
@@ -80,9 +80,12 @@ public class CTMLAPI {
         return interpreter.returned instanceof DOMTreeElement tree ? tree : null;
     }
 
-    private static Interpreter setupInterpreter(String script, Path scriptPath){
+    private static Interpreter setupInterpreter(InterpreterData data, String script, Path scriptPath){
         Interpreter interpreter = new Interpreter(tusan);
-        interpreter.setup(null, null, script, scriptPath, environment);
+        interpreter.setup(data, null, script, scriptPath, environment);
+        // the > of a tag, a comment or a tag there is no element for: tums stops at characters no rule knows, ctml skips them
+        interpreter.tokenManager.setTokens(interpreter.tokenManager.getAll().stream()
+                .filter(token -> token.type != PrebuiltTusanTokenType.UNKNOWN).toList());
         return interpreter;
     }
 

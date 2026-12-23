@@ -123,7 +123,7 @@ dependencies {
 
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     implementation files("libs/[MOD FILENAME].jar") // <---- HERE!
-    implementation "maven.modrinth:tums:1.0.1" // CraftyTML needs Tums, from https://api.modrinth.com/maven
+    implementation "maven.modrinth:tums:1.1.0" // CraftyTML needs Tums, from https://api.modrinth.com/maven
 }
 ```
 3. Import `CTMLAPI` and start developing!

@@ -36,7 +36,7 @@ To check it works, run `/ctml demo` in game for a window, or `/ctml hologram dem
 Every command needs the `craftytml.use` permission, which ops have. Where a player is optional, it is whoever runs the command. Every one is explained in full in the [commands reference](https://wiki.tutla.net/ctml/reference/commands), and in game by `/ctml help <command>`.
 
 #### Holograms
-![Holograms](https://cdn.modrinth.com/data/y5uBAABM/images/9824f7e83670a111375a62a0ab42fde4ec832495_350.webp)
+![Holograms](https://cdn.modrinth.com/data/jzrecYLz/images/b95d9de7eb29362cbf59eb925df4ea2f0922f4e3_350.webp)
 
 Holograms are UIs that float in your world. On Spigot/Paper they are made of DisplayEntities, so players need nothing installed. The Fabric mod puts up its own, that only you see, from [a command](#commands-on-fabric), a [script](#from-a-tums-script) or [java](#demo).
 

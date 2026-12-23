@@ -1,6 +1,7 @@
 package net.tutla.craftytml.paper.command.executor;
 
 import net.tutla.craftytml.client.CTMLAPI;
+import net.tutla.craftytml.client.command.CommandText;
 import net.tutla.craftytml.client.dom.DOMTreeElement;
 import net.tutla.craftytml.paper.command.Args;
 import net.tutla.craftytml.paper.command.ExecutedUIs;
@@ -71,7 +72,7 @@ public final class ExecuteCommand extends Subcommand {
             at++;
         }
 
-        Args.Markup markup = Args.markup(sender, Args.rest(args, at));
+        CommandText.Markup markup = Args.markup(sender, Args.rest(args, at));
         if (markup == null) return true;
         String ctml = markup.ctml();
         Map<String, String> callbacks = markup.callbacks();

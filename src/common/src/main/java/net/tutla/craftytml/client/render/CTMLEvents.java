@@ -1,5 +1,7 @@
 package net.tutla.craftytml.client.render;
 
+import net.tutla.craftytml.client.ctml.element.input.Input;
+import net.tutla.craftytml.client.ctml.element.input.FormControl;
 import net.tutla.craftytml.client.dom.CTMLCallback;
 import net.tutla.craftytml.client.dom.CTMLCallback.CallbackType;
 import net.tutla.craftytml.client.dom.DOMContext;
@@ -63,6 +65,30 @@ public final class CTMLEvents {
 
     public static boolean drag(DOMContext ctx, DOMTreeElement element){
         return ctx != null && ctx.fire(CallbackType.DRAG, element, CTMLCallback.NO_KEY);
+    }
+
+    /** Whether a tree has anything for a mouse: a callback, form control, draggable or scrollable box. */
+    public static boolean isInteractive(DOMTreeElement tree){
+        boolean[] found = { false };
+        tree.walk(node -> {
+            if (!(node instanceof DOMTreeElement element)) return;
+            boolean scrolls = CTMLScroll.userScrolls(CTMLScroll.overflowX(element.getStyle()))
+                    || CTMLScroll.userScrolls(CTMLScroll.overflowY(element.getStyle()));
+            if (element.getCallback() != null || element.isDraggable() || scrolls
+                    || element.getElement() instanceof FormControl control && isFilledIn(control)) {
+                found[0] = true;
+            }
+        });
+        return found[0];
+    }
+
+    /** Whether a control is filled in by whoever uses it (not a button or hidden). */
+    public static boolean isFilledIn(FormControl control){
+        if (!(control instanceof Input input)) return true;
+        return switch (input.kind()) {
+            case BUTTON, SUBMIT, RESET, HIDDEN -> false;
+            default -> true;
+        };
     }
 
     /** Mouse button numbers. SDL counts from 1, so left is 1. */

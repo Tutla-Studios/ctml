@@ -11,6 +11,7 @@ import io.papermc.paper.registry.data.dialog.input.TextDialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
+import net.tutla.craftytml.client.render.CTMLEvents;
 import net.tutla.craftytml.client.ctml.element.input.FormControl;
 import net.tutla.craftytml.client.ctml.element.input.Input;
 import net.tutla.craftytml.client.ctml.element.input.Option;
@@ -65,7 +66,7 @@ final class PaperForms {
         List<DOMTreeElement> controls = new ArrayList<>();
         root.walk(node -> {
             if (node instanceof DOMTreeElement element && element.getElement() instanceof FormControl control
-                    && control.isEditable() && CTMLClicks.isControl(control)) {
+                    && control.isEditable() && CTMLEvents.isFilledIn(control)) {
                 controls.add(element);
             }
         });

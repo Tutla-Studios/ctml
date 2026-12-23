@@ -11,6 +11,7 @@ isdoc: true
 The `/ctml` command, on a Paper, Spigot or Bukkit server. Every subcommand needs the `craftytml.use`
 permission, which ops have, and where a player is optional it is whoever runs the command. The same lines
 are what `/ctml help` prints in game, and [Paper and Spigot](/ctml/tutorial/paper) walks through using them.
+A Fabric client has [a `/ctml` of its own](/ctml/reference/commands-fabric).
 
 | Command | What it does |
 | --- | --- |
@@ -66,7 +67,7 @@ Shows ctml written into the command itself.
 ## hologram
 
 ```text
-/ctml hologram create|open|demo|move|remove|list <id> [x y z] [yaw] [--options] ...
+/ctml hologram create|open|demo|attach|move|remove|list <id> [x y z] [yaw] [--options] ...
 ```
 
 Stands a ui in the world for everyone to see.
@@ -75,6 +76,8 @@ Stands a ui in the world for everyone to see.
 - open &lt;id&gt; &lt;ui&gt; [x y z] [yaw] [--options]: a registered ui.
 - demo [id] [x y z] [yaw] [--options]: the intro and the demo, with all their callbacks, under the id demo unless named.
 - move &lt;id&gt; [x y z] [yaw] [--pitch=] [--roll=], remove &lt;id&gt;, and list.
+- attach &lt;id&gt; [player] [--up=]: one already up goes along above that player, or you; move takes it off again.
+- --attach=&lt;player&gt; on create, open and demo does that from the start, instead of a place, and --up=0.5 hangs it higher.
 - Coordinates take ~ like any command; without them it goes 3 blocks in front of you.
 - yaw is the way its front faces; without it, it faces you. --pitch= tilts it and --roll= rolls it, in degrees.
 - --face=camera turns it to face every viewer, --face=vertical only about the upright, --face=fixed keeps it still.

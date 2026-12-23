@@ -42,6 +42,9 @@ Everything here can also be done with `/ctml` commands: `open`, `run`, `execute`
 each one with how it's written and what it does. That page is generated from the plugin, so it always
 matches what `/ctml help` prints in game.
 
+Players with the Fabric mod have [a `/ctml` of their own](/ctml/tutorial/huds#from-a-command), for uis only they
+see. Where they may use the server's, `/ctml` is the server's and `/ctmlc` is theirs.
+
 [Tums scripts](/ctml/tutorial/tums) can do most of it too, with the `ctml` effect.
 
 Leave the player out and it's whoever ran the command. The commands need the `craftytml.use`
@@ -100,6 +103,7 @@ Each player carries their own, so two people can move two boxes at once.
 /ctml hologram open sign shop.ctml 100 70 -20
 /ctml hologram demo lobby 0 70 0 180
 /ctml hologram move board ~ ~3 ~
+/ctml hologram attach board Steve
 /ctml hologram remove board
 /ctml hologram list
 ```
@@ -130,6 +134,8 @@ Options written anywhere between the id and the markup change how a hologram sta
 | `--per-player` | Every player near it gets a ui of their own that only they see and use. |
 | `--size=<width>x<height>` | How many pixels it is laid out in, 320x180 if left out. |
 | `--scale=<times>` | Draws every pixel that many times as large, so the same layout gets bigger or smaller. |
+| `--attach=<player>` | Hangs it above that player instead of standing it at a place. See [below](#attached-to-a-player). |
+| `--up=<blocks>` | With `--attach`, how much higher it hangs, or lower if it's below 0. |
 
 ```text
 /ctml hologram create sign ~ ~2 ~ --face=vertical <ctml class="bg-slate-900/80 p-2"><div text="welcome"></div></ctml>
@@ -149,7 +155,36 @@ registered tree:
 `move` can change the place, the yaw, the pitch and the roll. Which way a hologram faces and whether it's
 per player are set when it's put up; to change them, put it up again under the same id.
 
-From java, `HologramRenderer` is the renderer. Like every other renderer, it's the last step after the
+### Attached to a player
+
+A hologram can hang above a player's name tag and go wherever they go, across worlds too:
+
+```text
+/ctml hologram create tag --attach=Steve --size=80x20 --scale=2 <ctml class="w-full h-full bg-slate-900/80 text-center"><span text="builder"></span></ctml>
+/ctml hologram attach board Steve --up=0.5
+/ctml hologram move board ~ ~2 ~
+```
+
+- **`--attach=`** on `create`, `open` and `demo` takes the place of the coordinates and the yaw.
+- **`attach`** puts a hologram that's already up on a player, or on you if you name nobody. **`move`** takes
+  it off again and stands it somewhere.
+- **It faces every viewer** unless `--face=` says otherwise. One that was put up first and attached later
+  keeps the facing it had.
+- **It's hidden** while the player is dead, invisible or a spectator, and removed when they leave. A plugin
+  that hides players some other way doesn't hide what is attached to them.
+- **Its wearer can't click it.** Everyone else can, and where it has nothing to click, clicks and hits go
+  through to whoever is behind it.
+
+From java, hand the renderer an `Attachment` where the location would go. It's the same class on a client:
+
+```java
+new HologramRenderer(new Attachment(player.getUniqueId())).show("tag", tree, ctx);
+CraftytmlPaper.holograms().attach("board", new Attachment(player.getUniqueId(), 0.5));
+```
+
+### From java
+
+`HologramRenderer` is the renderer. Like every other renderer, it's the last step after the
 usual tree and context:
 
 ```java
@@ -164,7 +199,7 @@ new HologramRenderer(location).show("board", tree, ctx);
 ```
 
 The location's yaw and pitch are the way its front faces. `CraftytmlPaper.holograms()` can `move`,
-`remove`, `get` and list them, and a hologram's `presser()` is whoever clicked it last, which is how a
+`attach`, `remove`, `get` and list them, and a hologram's `presser()` is whoever clicked it last, which is how a
 callback finds out who pressed it.
 
 `CTMLHologram.Settings` holds the rest of how it stands: its facing, roll, size, and whether it's per

@@ -1,7 +1,9 @@
 package net.tutla.craftytml.paper.tums;
 
 import net.tutla.craftytml.client.demo.DemoIntro;
+import net.tutla.craftytml.client.dom.DOMContext;
 import net.tutla.craftytml.client.dom.DOMTreeElement;
+import net.tutla.craftytml.client.render.Attachment;
 import net.tutla.craftytml.client.tums.CtmlActions;
 import net.tutla.craftytml.client.tums.UIKind;
 import net.tutla.craftytml.client.tums.UIRequest;
@@ -24,6 +26,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 /** The {@code ctml} effect on a server: windows and holograms, sharing their variables with {@code /ctml}. */
 public final class PaperCtmlActions extends CtmlActions {
@@ -68,31 +71,46 @@ public final class PaperCtmlActions extends CtmlActions {
     private void hologram(UIRequest request){
         CTMLHolograms holograms = CraftytmlPaper.holograms();
         String id = request.id();
-        Location at = location(request.place(), request.turn());
-        CTMLHologram.Settings settings = settings(request.turn(), request.size());
+        Attachment attachment = attachment(request.place());
+        Location at = attachment == null ? location(request.place(), request.turn()) : null;
+        CTMLHologram.Settings settings = settings(request.place(), request.turn(), request.size());
         if (request.perPlayer()) {
             if (!rebuilds(request)) {
                 throw new IllegalArgumentException(request.ui() + " has no file to build each player's own from, so it cannot be per_player");
             }
             build(request, Map.of()); // a mistake in it stops the script now, not once a player comes near
-            holograms.spawn(id, at, viewer -> {
+            Function<Player, CTMLHologram.Content> factory = viewer -> {
                 DOMTreeElement tree = build(request, Map.of("player", viewer));
                 UUID own = viewer.getUniqueId();
                 return new CTMLHologram.Content(tree, executed.context(id, request.ui(), tree, () -> Bukkit.getPlayer(own), Map.of()));
-            }, settings);
+            };
+            if (attachment != null) holograms.spawn(id, attachment, factory, settings);
+            else holograms.spawn(id, at, factory, settings);
             return;
         }
         DOMTreeElement tree = build(request, Map.of());
-        holograms.spawn(id, at, tree, executed.context(id, request.ui(), tree, () -> {
+        DOMContext ctx = executed.context(id, request.ui(), tree, () -> {
             CTMLHologram standing = holograms.get(id);
             return standing == null ? null : standing.presser();
-        }, Map.of()), settings);
+        }, Map.of());
+        if (attachment != null) holograms.spawn(id, attachment, tree, ctx, settings);
+        else holograms.spawn(id, at, tree, ctx, settings);
     }
 
     @Override
     protected void demo(String id, UIRequest.Place place, UIRequest.Turn turn, UIRequest.Size size){
-        if (!DemoIntro.open(new HologramRenderer(location(place, turn), id, settings(turn, size)))) {
+        Attachment attachment = attachment(place);
+        CTMLHologram.Settings settings = settings(place, turn, size);
+        if (!DemoIntro.open(attachment != null ? new HologramRenderer(attachment, id, settings)
+                : new HologramRenderer(location(place, turn), id, settings))) {
             throw new IllegalArgumentException(DemoIntro.INTRO_UI + " is not in the ui folder");
+        }
+    }
+
+    @Override
+    protected void attach(String id, UIRequest.Place to){
+        if (!CraftytmlPaper.holograms().attach(id, attachment(to))) {
+            throw new IllegalArgumentException("There is no hologram called " + id);
         }
     }
 
@@ -158,16 +176,24 @@ public final class PaperCtmlActions extends CtmlActions {
         return new CTMLWindow.Frame(size.width(), size.height(), size.blocksPerPixel(), CTMLWindow.Frame.DEFAULT.distance());
     }
 
-    private static CTMLHologram.Settings settings(UIRequest.Turn turn, UIRequest.Size size){
+    /** One on a player turns to face each viewer unless the script says otherwise. */
+    private static CTMLHologram.Settings settings(UIRequest.Place place, UIRequest.Turn turn, UIRequest.Size size){
         CTMLHologram.Settings settings = CTMLHologram.Settings.DEFAULT.withFrame(frame(size));
+        if (place != null && place.isAttached()) settings = settings.withFacing(CTMLSurface.Facing.CAMERA);
         if (turn.facing() != null) settings = settings.withFacing(CTMLSurface.Facing.valueOf(turn.facing().toUpperCase()));
         if (turn.roll() != null) settings = settings.withRoll(turn.roll());
         return settings;
     }
 
+    /** The player a hologram is attached to, or null if it stands somewhere. */
+    private static Attachment attachment(UIRequest.Place place){
+        if (place == null || !place.isAttached()) return null;
+        return new Attachment(player(place.player()).getUniqueId(), place.up());
+    }
+
     /** Coordinates in the first world unless another is named, or three blocks in front of a player, facing them. */
     private static Location location(UIRequest.Place place, UIRequest.Turn turn){
-        if (place == null) throw new IllegalArgumentException("Say where the hologram goes: at x, y, z or at event_player");
+        if (place == null) throw new IllegalArgumentException("Say where the hologram goes: at x, y, z, at event_player or attach to event_player");
         Location at;
         if (place.player() != null) {
             at = Args.place(player(place.player()), new String[0], new int[]{ 0 }, "");

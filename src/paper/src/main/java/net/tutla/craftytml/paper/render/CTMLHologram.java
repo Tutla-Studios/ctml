@@ -1,13 +1,14 @@
 package net.tutla.craftytml.paper.render;
 
-import net.tutla.craftytml.client.ctml.element.input.FormControl;
 import net.tutla.craftytml.client.dom.DOMContext;
 import net.tutla.craftytml.client.dom.DOMTreeElement;
+import net.tutla.craftytml.client.render.Attachment;
 import net.tutla.craftytml.client.render.CTMLEvents;
 import net.tutla.craftytml.client.render.CTMLFocus;
 import net.tutla.craftytml.client.render.CTMLLayout;
 import net.tutla.craftytml.client.render.CTMLScroll;
 import net.tutla.craftytml.client.render.CTMLStates;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -41,6 +42,8 @@ import java.util.logging.Level;
  * click and dropped by the next. Scrolling the hotbar scrolls the box under their look (the slot is kept only if
  * something scrolled). hover: follows the nearest looking player; active: lights up on a press.
  *
+ * <p>Attached to a player, it glides along above their name tag instead, see {@link Attachment}.
+ *
  * <p>{@link View#presser()} is the last player to click, for callbacks. Holograms are not saved across restarts or
  * reloads.
  */
@@ -72,6 +75,8 @@ public final class CTMLHologram {
     private static final int PRESS_TICKS = 3;
     /** Distance within which a per-player hologram builds a player's tree. */
     private static final double VIEW_RANGE = 48;
+    /** A step longer than this puts an attached hologram up again there, rather than gliding it across. */
+    private static final double GLIDE_RANGE = 8;
     private static final String CURSOR_GLYPH = "●";
 
     private final CTMLHolograms holograms;
@@ -86,6 +91,10 @@ public final class CTMLHologram {
     private final boolean interactive;
 
     private Location location;
+    /** The player it follows, or null if it stands where it was put. */
+    private Attachment attachment;
+    /** Whether it is taken down for now, since its player is not to be seen. */
+    private boolean hidden;
     private Interaction hitbox;
     private UUID lastPresser;
 
@@ -96,7 +105,7 @@ public final class CTMLHologram {
         this.settings = settings;
         this.factory = null;
         this.shared = new View(null, tree, ctx);
-        this.interactive = clickable(tree);
+        this.interactive = CTMLEvents.isInteractive(tree);
     }
 
     /** A per-player hologram: the factory builds each nearby player a private tree. */
@@ -120,6 +129,9 @@ public final class CTMLHologram {
 
     /** Its centre, and facing when fixed. */
     public Location location(){ return location.clone(); }
+
+    /** The player it is attached to, or null. */
+    public Attachment attachment(){ return attachment; }
 
     /** Whether anything in it is clickable. */
     public boolean isInteractive(){ return interactive; }
@@ -146,8 +158,14 @@ public final class CTMLHologram {
 
     // ---- standing ----
 
-    /** Moves it to the location, facing its direction, keeping the roll. */
+    /** Moves it to the location, facing its direction, keeping the roll. Detaches it from its player. */
     void place(Location at){
+        attachment = null;
+        hidden = false;
+        stand(at);
+    }
+
+    private void stand(Location at){
         location = at.clone();
         for (View view : views()) view.place();
 
@@ -155,18 +173,72 @@ public final class CTMLHologram {
         hitbox = null;
         if (interactive) {
             // empty handed right clicks at the air send the server nothing, so there is a box to aim at
-            float size = (float) Math.max(settings.frame().widthBlocks(), settings.frame().heightBlocks());
-            Location box = at.clone().subtract(0, size / 2, 0);
-            box.setYaw(0);
-            box.setPitch(0);
+            float width = (float) settings.frame().widthBlocks(), height = (float) settings.frame().heightBlocks();
+            // on a player it stays as low as the ui, to keep clear of the head under it
+            float size = attachment != null ? height : Math.max(width, height);
+            Location box = hitboxAt(size);
             hitbox = box.getWorld().spawn(box, Interaction.class, i -> {
                 i.setPersistent(false);
                 i.getPersistentDataContainer().set(holograms.entityKey(), PersistentDataType.BYTE, (byte) 1);
-                i.setInteractionWidth(size);
+                i.setInteractionWidth(Math.max(width, height));
                 i.setInteractionHeight(size);
                 i.setResponsive(false);
             });
         }
+    }
+
+    /** Where a hitbox that tall goes, with the centre in its middle. */
+    private Location hitboxAt(float height){
+        return new Location(location.getWorld(), location.getX(), location.getY() - height / 2, location.getZ());
+    }
+
+    // ---- on a player ----
+
+    /** Attaches it to a player, or throws if they are not online. A new one, with no location yet, faces their way. */
+    void attach(Attachment to){
+        Player player = holograms.plugin().getServer().getPlayer(to.player());
+        if (player == null) throw new IllegalArgumentException("that player is not online");
+        attachment = to;
+        if (location == null) {
+            location = player.getLocation();
+            location.setPitch(0);
+        } else {
+            takeDown();
+        }
+        hidden = true; // so following puts it up
+        follow();
+    }
+
+    /** Brings it to its player. False if it is down: they are not to be seen, or left and took it with them. */
+    private boolean follow(){
+        Player player = holograms.plugin().getServer().getPlayer(attachment.player());
+        if (player == null) {
+            holograms.remove(id);
+            return false;
+        }
+        if (player.isDead() || player.isInvisible() || player.getGameMode() == GameMode.SPECTATOR) {
+            if (!hidden) takeDown();
+            hidden = true;
+            return false;
+        }
+        Location to = player.getLocation();
+        to.add(0, attachment.middle(player.getHeight(), settings.frame().heightBlocks()), 0);
+        to.setYaw(location.getYaw());
+        to.setPitch(location.getPitch());
+        if (hidden || to.getWorld() != location.getWorld() || to.distanceSquared(location) > GLIDE_RANGE * GLIDE_RANGE) {
+            hidden = false;
+            stand(to);
+        } else if (!to.equals(location)) {
+            location = to;
+            for (View view : views()) view.glide();
+            if (hitbox != null && hitbox.isValid()) hitbox.teleport(hitboxAt(hitbox.getInteractionHeight()));
+        }
+        return true;
+    }
+
+    /** Whether it is that player's own to wear, which they don't get to click. */
+    private boolean isWornBy(Player player){
+        return attachment != null && attachment.player().equals(player.getUniqueId());
     }
 
     /** Moves it and sets a new roll. */
@@ -181,12 +253,13 @@ public final class CTMLHologram {
      * ones.
      */
     void tick(int now){
+        if (attachment != null && !follow()) return;
         if (now % 20 == 0) {
             if (!location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) return;
             if (shared == null) gather();
             boolean broken = interactive && (hitbox == null || !hitbox.isValid());
             for (View view : views()) broken |= !view.surface.intact();
-            if (broken) place(location);
+            if (broken) stand(location);
         }
         for (View view : views()) view.tick(now);
     }
@@ -228,13 +301,15 @@ public final class CTMLHologram {
     /** Where the player's look hits their tree, as { x, y, distance } in layout pixels, or null if not in reach. */
     double[] lookedAt(Player player, double reach){
         View view = viewOf(player);
-        return view == null ? null : view.lookedAt(player, reach);
+        // one on a player must not keep clicks from them unless there is something in it to click
+        if (view == null || attachment != null && (isWornBy(player) || !view.clickable)) return null;
+        return view.lookedAt(player, reach);
     }
 
     /** Handles a player's click on their tree. */
     void click(Player player, int button, int now){
         View view = viewOf(player);
-        if (view != null) view.click(player, button, now);
+        if (view != null && !isWornBy(player)) view.click(player, button, now);
     }
 
     /** Handles a player's hotbar scroll. Returns whether anything scrolled. */
@@ -251,25 +326,15 @@ public final class CTMLHologram {
     }
 
     void remove(){
-        for (View view : views()) view.remove();
+        takeDown();
         views.clear();
-        if (hitbox != null && hitbox.isValid()) hitbox.remove();
-        hitbox = null;
     }
 
-    /** Whether the tree has a callback, form control, draggable or scrollable box. */
-    private static boolean clickable(DOMTreeElement tree){
-        boolean[] found = { false };
-        tree.walk(node -> {
-            if (!(node instanceof DOMTreeElement element)) return;
-            boolean scrolls = CTMLScroll.userScrolls(CTMLScroll.overflowX(element.getStyle()))
-                    || CTMLScroll.userScrolls(CTMLScroll.overflowY(element.getStyle()));
-            if (element.getCallback() != null || element.isDraggable() || scrolls
-                    || element.getElement() instanceof FormControl control && CTMLClicks.isControl(control)) {
-                found[0] = true;
-            }
-        });
-        return found[0];
+    /** Takes its entities out of the world, ready to {@link #stand} again. */
+    private void takeDown(){
+        for (View view : views()) view.remove();
+        if (hitbox != null && hitbox.isValid()) hitbox.remove();
+        hitbox = null;
     }
 
     /**
@@ -280,6 +345,7 @@ public final class CTMLHologram {
         private final UUID viewer;
         private final DOMContext ctx;
         private final CTMLSurface surface;
+        private final boolean clickable;
         private final CTMLStates states = new CTMLStates();
         private final Map<UUID, TextDisplay> cursors = new HashMap<>();
         private final Map<UUID, CTMLHold> holds = new HashMap<>();
@@ -291,6 +357,7 @@ public final class CTMLHologram {
         private View(UUID viewer, DOMTreeElement tree, DOMContext ctx){
             this.viewer = viewer;
             this.ctx = ctx;
+            this.clickable = CTMLEvents.isInteractive(tree);
             this.surface = new CTMLSurface(holograms.plugin(), holograms.entityKey(), tree, settings.frame(),
                     viewer == null ? null : List.of(viewer), settings.facing());
         }
@@ -313,9 +380,15 @@ public final class CTMLHologram {
             Vector along = facing.clone().multiply(-1); // the way someone reading it looks
             double yaw = Math.toRadians(location.getYaw() + 180);
             Vector fallbackRight = new Vector(-Math.cos(yaw), 0, -Math.sin(yaw));
+            surface.setGliding(attachment != null);
             surface.place(location.getWorld(), location.toVector(), along, fallbackRight, settings.roll());
             removeCursors(); // they were turned to face the old plane
             if (surface.layout() == null) surface.relayout();
+        }
+
+        private void glide(){
+            surface.glide(location.toVector());
+            for (TextDisplay cursor : cursors.values()) if (cursor.isValid()) surface.glideMarker(cursor);
         }
 
         private void tick(int now){
@@ -331,6 +404,7 @@ public final class CTMLHologram {
             double near = CTMLHolograms.REACH + Math.max(settings.frame().widthBlocks(), settings.frame().heightBlocks());
             for (Player player : location.getWorld().getPlayers()) {
                 if (viewer != null && !viewer.equals(player.getUniqueId())) continue;
+                if (isWornBy(player)) continue;
                 if (player.getLocation().distanceSquared(location) > near * near) continue;
                 double[] hit = surface.hit(player.getEyeLocation().toVector(), player.getEyeLocation().getDirection());
                 if (hit == null || hit[2] > CTMLHolograms.REACH) continue;

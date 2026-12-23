@@ -126,9 +126,11 @@ first line asks. [Callbacks](/ctml/tutorial/callbacks) goes through the rest of 
 | Look up an element, a property or a class | [Reference](/ctml/reference) |
 | Call CraftyTML from java | [Java API](/ctml/reference/java) |
 | Show a ui from a script, with no java | [Tums scripts](/ctml/tutorial/tums) |
+| Show a ui from a command | [From a command](/ctml/tutorial/huds#from-a-command) |
 
 There is no hot reload yet, so the `UIRegistry` only reads a changed `.ctml` file when the game starts. An
-edit needs a restart, unless a [Tums script](/ctml/tutorial/tums) opens the ui, which reads the file each time.
+edit needs a restart, unless `/ctml run` or a [Tums script](/ctml/tutorial/tums) opens the ui, which read the file each
+time.
 
 ## On a server
 

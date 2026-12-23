@@ -26,7 +26,7 @@ FIXED keeps its placed orientation. CAMERA faces the camera fully; VERTICAL turn
 
 ### `public record Place(ResourceKey<Level> level, Vec3 center, float yaw, float pitch) {}`
 
-Where it stands: a level, its centre, and the yaw and pitch its front looks along when fixed, in degrees.
+Where it is: a level, its centre, and the yaw and pitch its front looks along when fixed, in degrees.
 
 ### `public record Settings(Facing facing, double roll, int width, int height, double blocksPerPixel)`
 
@@ -46,7 +46,11 @@ Its context; variables and callbacks can change while it stands.
 
 ### `public Place place(){ return place; }`
 
-Where it stands.
+Where it is. For one attached to a player, where it was last drawn.
+
+### `public Attachment attachment(){ return attachment; }`
+
+The player it is attached to, or null.
 
 ### `public Settings settings(){ return settings; }`
 

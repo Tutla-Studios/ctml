@@ -7,6 +7,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
+import net.tutla.craftytml.client.command.CTMLCommand;
+import net.tutla.craftytml.client.command.ExecutedUIs;
 import net.tutla.craftytml.client.demo.Demo;
 import net.tutla.craftytml.client.demo.DemoHUD;
 import net.tutla.craftytml.client.demo.FabricDemo;
@@ -43,7 +45,9 @@ public class CraftytmlClient implements ClientModInitializer {
 
         forgetTextureSizesOnReload();
         holograms.start();
-        FabricCtmlActions.install(ctmlDir);
+        ExecutedUIs executed = new ExecutedUIs();
+        FabricCtmlActions.install(ctmlDir, executed);
+        CTMLCommand.register(ctmlDir, executed);
 
         if (Demo.doDemo){
             FabricDemo.openIntroOnMainMenu(); // swap for FabricDemo.openFirstUIOnMainMenu() to get the full demo

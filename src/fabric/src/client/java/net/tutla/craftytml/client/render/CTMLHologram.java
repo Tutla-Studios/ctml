@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -33,7 +34,7 @@ public final class CTMLHologram {
      */
     public enum Facing { FIXED, VERTICAL, CAMERA }
 
-    /** Where it stands: a level, its centre, and the yaw and pitch its front looks along when fixed, in degrees. */
+    /** Where it is: a level, its centre, and the yaw and pitch its front looks along when fixed, in degrees. */
     public record Place(ResourceKey<Level> level, Vec3 center, float yaw, float pitch) {}
 
     /** Facing, clockwise roll in degrees, layout size in gui pixels, and blocks per pixel. */
@@ -70,11 +71,15 @@ public final class CTMLHologram {
     private final DOMTreeElement tree;
     private final DOMContext ctx;
     private Place place;
+    /** The player it follows, or null if it stands where it was put. */
+    private Attachment attachment;
     private Settings settings;
 
     /** Last frame's boxes, drawn and hit-tested, and the revision they were laid out at. */
     private CTMLLayout.Box layout;
     private long revision = -1;
+    /** Whether the last layout had anything to click. */
+    private boolean interactive;
 
     private final CTMLStates states = new CTMLStates();
 
@@ -106,22 +111,49 @@ public final class CTMLHologram {
     /** Its context; variables and callbacks can change while it stands. */
     public DOMContext context(){ return ctx; }
 
-    /** Where it stands. */
+    /** Where it is. For one attached to a player, where it was last drawn. */
     public Place place(){ return place; }
+
+    /** The player it is attached to, or null. */
+    public Attachment attachment(){ return attachment; }
 
     /** Its settings. */
     public Settings settings(){ return settings; }
 
     void place(Place to){
         place = to;
+        attachment = null;
     }
 
     void place(Place to, double roll){
-        place = to;
+        place(to);
         settings = settings.withRoll(roll);
     }
 
+    void attach(Attachment to){
+        attachment = to;
+    }
+
     // ---- where it is ----
+
+    /**
+     * Brings it to where its player is drawn this frame. False if it is not to be seen now: they are not near, or not
+     * to be seen themselves.
+     */
+    boolean follow(Minecraft client, float partialTick){
+        if (attachment == null) return true;
+        Player player = client.level.getPlayerByUUID(attachment.player());
+        if (player == null || !player.isAlive() || player.isSpectator() || player.isInvisibleTo(client.player)) return false;
+        if (player == client.player && client.options.getCameraType().isFirstPerson()) return false;
+        double up = attachment.middle(player.getBbHeight(), settings.height() * settings.blocksPerPixel());
+        place = new Place(client.level.dimension(), player.getPosition(partialTick).add(0, up, 0), place.yaw(), place.pitch());
+        return true;
+    }
+
+    /** Whether the crosshair can be on it. One on a player lets it through unless there is something to click. */
+    boolean takesClicks(Minecraft client){
+        return attachment == null || interactive && !attachment.player().equals(client.player.getUUID());
+    }
 
     private Basis basis(CameraRenderState camera){
         // the way someone reading it straight on looks
@@ -177,6 +209,7 @@ public final class CTMLHologram {
                 layout = CTMLRenderer.layout(tree, settings.width(), settings.height());
             }
             revision = DOMTreeNode.revision();
+            interactive = CTMLEvents.isInteractive(tree);
             under = under(); // the boxes may have moved under the crosshair
             states.cursor(under);
         }

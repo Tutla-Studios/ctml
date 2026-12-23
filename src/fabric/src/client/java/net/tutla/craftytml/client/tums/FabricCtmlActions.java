@@ -3,27 +3,25 @@ package net.tutla.craftytml.client.tums;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.tutla.craftytml.client.CraftytmlClient;
+import net.tutla.craftytml.client.command.ExecutedUIs;
 import net.tutla.craftytml.client.demo.DemoIntro;
 import net.tutla.craftytml.client.dom.DOMContext;
 import net.tutla.craftytml.client.dom.DOMTreeElement;
+import net.tutla.craftytml.client.render.Attachment;
 import net.tutla.craftytml.client.render.CTMLHologram;
 import net.tutla.craftytml.client.render.CTMLHolograms;
 import net.tutla.craftytml.client.render.CTMLHud;
 import net.tutla.craftytml.client.render.CTMLScreen;
 import net.tutla.craftytml.client.render.HologramRenderer;
-import net.tutla.tums.fabric.FabricPlayer;
 import net.tutla.tums.platform.GameThread;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -32,22 +30,18 @@ public final class FabricCtmlActions extends CtmlActions {
     /** How far in front of the player a hologram with no place goes, as with /ctml hologram. */
     private static final double AHEAD = 3;
 
-    private record Opened(String id, CTMLScreen screen, DOMContext ctx) {}
+    private final ExecutedUIs executed;
 
-    private final Map<String, CTMLHud> huds = new LinkedHashMap<>();
-    private final Map<String, Map<String, Object>> variables = new HashMap<>();
-    /** The last screen a script opened, which may be closed by now. */
-    private Opened opened;
-
-    private FabricCtmlActions(Path ui){
+    private FabricCtmlActions(Path ui, ExecutedUIs executed){
         super(ui);
+        this.executed = executed;
     }
 
     /** Called once from the client's initialiser. Scripts can use the effect once the game has started. */
-    public static void install(Path ui){
-        FabricCtmlActions actions = new FabricCtmlActions(ui);
+    public static void install(Path ui, ExecutedUIs executed){
+        FabricCtmlActions actions = new FabricCtmlActions(ui, executed);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("craftytml", "script-huds"),
-                graphics -> actions.huds.values().forEach(hud -> hud.extractRenderState(graphics)));
+                graphics -> executed.huds().values().forEach(hud -> hud.extractRenderState(graphics)));
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> CtmlActions.install(actions));
     }
 
@@ -67,31 +61,36 @@ public final class FabricCtmlActions extends CtmlActions {
     protected void show(UIRequest request){
         String id = request.id();
         if (request.perPlayer()) throw new IllegalArgumentException("Only you see a hologram your client puts up, so it cannot be per_player");
-        CTMLHologram.Place place = request.kind() == UIKind.HOLOGRAM ? place(request.place(), request.turn()) : null;
+        boolean hologram = request.kind() == UIKind.HOLOGRAM;
+        Attachment attachment = hologram ? attachment(request.place()) : null;
+        CTMLHologram.Place place = hologram && attachment == null ? place(request.place(), request.turn()) : null;
         DOMTreeElement tree = build(request, Map.of());
-        DOMContext ctx = CtmlCallbacks.context(tree, id, request.ui(), () -> {
-            LocalPlayer you = Minecraft.getInstance().player;
-            return you == null ? null : new FabricPlayer("event_player", you);
-        });
-        variables(id).forEach(ctx::putVariable);
+        DOMContext ctx = executed.context(id, request.ui(), tree, Map.of());
         switch (request.kind()) {
-            case SCREEN -> {
-                Minecraft client = Minecraft.getInstance();
-                Screen under = client.gui.screen();
-                // one script screen replaces another, rather than closing back to it
-                if (opened != null && under == opened.screen()) under = opened.screen().getParent();
-                opened = new Opened(id, new CTMLScreen(id, tree, under, ctx), ctx);
-                client.setScreenAndShow(opened.screen());
+            case SCREEN -> executed.open(id, tree, ctx);
+            case HUD -> executed.huds().put(id, new CTMLHud(tree, ctx));
+            default -> {
+                CTMLHologram.Settings settings = settings(request.place(), request.turn(), request.size());
+                if (attachment != null) CraftytmlClient.holograms().spawn(id, attachment, tree, ctx, settings);
+                else CraftytmlClient.holograms().spawn(id, place, tree, ctx, settings);
             }
-            case HUD -> huds.put(id, new CTMLHud(tree, ctx));
-            default -> CraftytmlClient.holograms().spawn(id, place, tree, ctx, settings(request.turn(), request.size()));
         }
     }
 
     @Override
     protected void demo(String id, UIRequest.Place place, UIRequest.Turn turn, UIRequest.Size size){
-        if (!DemoIntro.open(new HologramRenderer(place(place, turn), id, settings(turn, size)))) {
+        Attachment attachment = attachment(place);
+        CTMLHologram.Settings settings = settings(place, turn, size);
+        if (!DemoIntro.open(attachment != null ? new HologramRenderer(attachment, id, settings)
+                : new HologramRenderer(place(place, turn), id, settings))) {
             throw new IllegalArgumentException(DemoIntro.INTRO_UI + " is not in the ui folder");
+        }
+    }
+
+    @Override
+    protected void attach(String id, UIRequest.Place to){
+        if (!CraftytmlClient.holograms().attach(id, attachment(to))) {
+            throw new IllegalArgumentException("There is no hologram called " + id);
         }
     }
 
@@ -110,7 +109,7 @@ public final class FabricCtmlActions extends CtmlActions {
     @Override
     protected void remove(UIKind kind, String id){
         check(kind);
-        if (kind == UIKind.HUD) huds.remove(id);
+        if (kind == UIKind.HUD) executed.huds().remove(id);
         else CraftytmlClient.holograms().remove(id);
     }
 
@@ -124,8 +123,8 @@ public final class FabricCtmlActions extends CtmlActions {
     protected List<String> list(UIKind kind){
         check(kind);
         return switch (kind) {
-            case SCREEN -> isOpen() ? List.of(opened.id()) : List.of();
-            case HUD -> List.copyOf(huds.keySet());
+            case SCREEN -> executed.open() != null ? List.of(executed.open()) : List.of();
+            case HUD -> List.copyOf(executed.huds().keySet());
             default -> CraftytmlClient.holograms().all().stream().map(CTMLHologram::id).toList();
         };
     }
@@ -134,56 +133,46 @@ public final class FabricCtmlActions extends CtmlActions {
 
     @Override
     protected void putVariable(String id, String name, Object value){
-        variables.computeIfAbsent(id, i -> new LinkedHashMap<>()).put(name, value);
-        for (DOMContext ctx : showing(id)) ctx.putVariable(name, value);
+        executed.putVariable(id, name, value);
     }
 
     @Override
     protected void removeVariable(String id, String name){
-        Map<String, Object> set = variables.get(id);
-        if (set != null) set.remove(name);
-        for (DOMContext ctx : showing(id)) ctx.removeVariable(name);
+        executed.removeVariable(id, name);
     }
 
     @Override
     protected Object variable(String id, String name){
-        Map<String, Object> set = variables(id);
-        if (set.containsKey(name)) return set.get(name);
-        for (DOMContext ctx : showing(id)) {
-            Object value = ctx.getVariableValue(name);
-            if (value != null) return value;
-        }
-        return null;
+        return executed.variable(id, name);
     }
 
     @Override
     protected Map<String, Object> variables(String id){
-        return new LinkedHashMap<>(variables.getOrDefault(id, Map.of()));
-    }
-
-    /** The contexts of everything showing under an id. */
-    private List<DOMContext> showing(String id){
-        List<DOMContext> all = new ArrayList<>();
-        if (isOpen() && opened.id().equals(id)) all.add(opened.ctx());
-        CTMLHud hud = huds.get(id);
-        if (hud != null) all.add(hud.getDomCtx());
-        CTMLHologram hologram = CraftytmlClient.holograms().get(id);
-        if (hologram != null) all.add(hologram.context());
-        return all;
-    }
-
-    private boolean isOpen(){
-        return opened != null && Minecraft.getInstance().gui.screen() == opened.screen();
+        return executed.variables(id);
     }
 
     // ---- places ----
 
-    private static CTMLHologram.Settings settings(UIRequest.Turn turn, UIRequest.Size size){
+    /** One on a player turns to face you unless the script says otherwise. */
+    private static CTMLHologram.Settings settings(UIRequest.Place place, UIRequest.Turn turn, UIRequest.Size size){
         CTMLHologram.Settings settings = CTMLHologram.Settings.DEFAULT
                 .withSize(size.width(), size.height(), size.blocksPerPixel());
+        if (place != null && place.isAttached()) settings = settings.withFacing(CTMLHologram.Facing.CAMERA);
         if (turn.facing() != null) settings = settings.withFacing(CTMLHologram.Facing.valueOf(turn.facing().toUpperCase()));
         if (turn.roll() != null) settings = settings.withRoll(turn.roll());
         return settings;
+    }
+
+    /** The player a hologram is attached to, or null if it stands somewhere. */
+    private static Attachment attachment(UIRequest.Place place){
+        if (place == null || !place.isAttached()) return null;
+        if (place.player() instanceof Player player) return new Attachment(player.getUUID(), place.up());
+        // one too far away to see is known by name
+        String name = String.valueOf(place.player());
+        LocalPlayer you = Minecraft.getInstance().player;
+        PlayerInfo listed = you == null ? null : you.connection.getPlayerInfo(name);
+        if (listed == null) throw new IllegalArgumentException("No player called " + name + " is online");
+        return new Attachment(listed.getProfile().id(), place.up());
     }
 
     /** Coordinates in the world the player is in, or in front of them if there are none, facing them. */

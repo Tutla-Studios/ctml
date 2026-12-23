@@ -64,6 +64,8 @@ public final class CTMLSurface {
     public enum Facing { FIXED, VERTICAL, CAMERA }
 
     private static final float MARKER_SCALE = 0.35f;
+    /** Ticks a client takes to bring a display to where a glide put it: as many as it takes over a player's steps. */
+    private static final int GLIDE_TICKS = 3;
     // ---- what a vanilla text display draws (the client's TextDisplayRenderer) ----------------------
     // One of its pixels is 0.025 blocks at scale 1. A display of a single space draws a background 5 px
     // wide (a 4 px advance and a pixel of padding) and 10 px tall, its bottom on the entity and its middle
@@ -115,6 +117,9 @@ public final class CTMLSurface {
 
     private final List<Display> displays = new ArrayList<>();
     private final List<Paint> drawn = new ArrayList<>();
+
+    /** Whether it is moved about by {@link #glide}, so clients smooth its steps. */
+    private boolean gliding;
 
     private World world;
     private Vector center;
@@ -204,6 +209,22 @@ public final class CTMLSurface {
         // the displays stand on the old middle, so they go, and the next paint puts new ones down
         removeDisplays();
         if (layout != null) repaint();
+    }
+
+    /** Sets whether displays put down from now on are smoothed as {@link #glide} moves them. */
+    void setGliding(boolean to){
+        gliding = to;
+    }
+
+    /** Slides the plane to another centre in the same world, keeping its displays. */
+    void glide(Vector to){
+        center = to.clone();
+        for (int i = 0; i < displays.size(); i++) displays.get(i).teleport(standing(i * DEPTH_STEP));
+    }
+
+    /** Brings a viewer's dot along with the plane. On a fixed surface {@link #moveMarker} does. */
+    void glideMarker(TextDisplay marker){
+        if (billboarded()) marker.teleport(standing(0));
     }
 
     /**
@@ -799,6 +820,7 @@ public final class CTMLSurface {
             d.setShadowRadius(0f);
             d.setShadowStrength(0f);
             d.setViewRange(viewers == null ? 1.0f : 0.5f);
+            if (gliding) d.setTeleportDuration(GLIDE_TICKS);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
             dress.accept(d);
         });
@@ -814,6 +836,7 @@ public final class CTMLSurface {
             d.setShadowRadius(0f);
             d.setShadowStrength(0f);
             d.setViewRange(viewers == null ? 1.0f : 0.5f);
+            if (gliding) d.setTeleportDuration(GLIDE_TICKS);
             d.setDefaultBackground(false);
             d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
             d.setAlignment(TextDisplay.TextAlignment.LEFT);

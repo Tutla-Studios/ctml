@@ -127,8 +127,42 @@ CTMLHologram.Settings settings = CTMLHologram.Settings.DEFAULT
 new HologramRenderer(place, "board", settings).show("stats", tree, ctx);
 ```
 
-`CraftytmlClient.holograms()` can `move`, `remove`, `get` and list them. They aren't saved, and leaving
+Give it a player instead of a place and it hangs above their name tag, wherever they go. It's placed anew
+every frame, so it never trails behind:
+
+```java
+new HologramRenderer(new Attachment(player.getUUID())).show("tag", tree, ctx);
+new HologramRenderer(new Attachment(player.getUUID(), 0.5), "tag").show("tag", tree, ctx);   // half a block higher
+```
+
+It turns to face the camera unless its settings say otherwise, and it's hidden while the player is too far
+away to see, dead, invisible or a spectator. You see your own only in third person. `Attachment` is the same
+class [on a server](/ctml/tutorial/paper#attached-to-a-player).
+
+`CraftytmlClient.holograms()` can `move`, `attach`, `remove`, `get` and list them. They aren't saved, and leaving
 the world removes them all.
+
+## From a command
+
+The mod has a `/ctml` command, so you can look at a ui without writing any java. It runs on your client and
+works in singleplayer and on any server:
+
+```text
+/ctml run stats.ctml
+/ctml hologram open board stats.ctml ~ ~2 ~3
+/ctml hologram create tag --attach=Steve --size=80x20 --scale=2 <ctml class="w-full h-full bg-slate-900/80 text-center"><span text="${word}"></span></ctml>
+/ctml variable put tag word builder
+/ctml execute menu {"home":"warp home"} <ctml><button callback="home" text="home"></button></ctml>
+```
+
+- **`open`**, **`run`** and **`execute`** open a screen. `run` reads the file each time, so an edit shows
+  without a restart.
+- **A callback's command** is one you run by pressing it, as if you had typed it.
+- **`variable`** and **`callback`** reach anything by name, including the screens, huds and holograms of a
+  [Tums script](/ctml/tutorial/tums). A hud itself is put up by a script or by java.
+
+If the server has a `/ctml` you may use, that name is the server's. `/ctmlc` is always your client's. The
+[reference](/ctml/reference/commands-fabric) has every subcommand.
 
 ## On a server
 

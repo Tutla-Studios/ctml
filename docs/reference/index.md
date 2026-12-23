@@ -2,7 +2,7 @@
 title: "Reference"
 summary: "The generated reference: elements, properties, styles, classes, variants, colours and the java API."
 created: "2026-11-01"
-updated: "2026-11-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -20,6 +20,7 @@ The whole of ctml, as the code has it. Every page here is generated from the sou
 | [Variants](/ctml/reference/variants) | The 21 conditions a class can sit behind |
 | [Colours](/ctml/reference/colors) | The palette, and how to write one of your own |
 | [Commands](/ctml/reference/commands) | The 10 `/ctml` subcommands a server has |
+| [Commands (Fabric)](/ctml/reference/commands-fabric) | The 10 a Fabric client has |
 | [Java API](/ctml/reference/java) | The classes a mod talks to |
 
 ## Writing the reference

@@ -34,6 +34,7 @@
         "Variants": "/ctml/reference/variants",
         "Colours": "/ctml/reference/colors",
         "Commands": "/ctml/reference/commands",
+        "Commands (Fabric)": "/ctml/reference/commands-fabric",
         "Java API": {
             "Overview": "/ctml/reference/java",
             "CTMLAPI": "/ctml/reference/java/ctmlapi",
@@ -50,6 +51,7 @@
             "TailwindParser": "/ctml/reference/java/tailwindparser",
             "CTMLDiagnostics": "/ctml/reference/java/ctmldiagnostics",
             "UIRenderer": "/ctml/reference/java/uirenderer",
+            "Attachment": "/ctml/reference/java/attachment",
             "ScreenRenderer": "/ctml/reference/java/screenrenderer",
             "HologramRenderer (Fabric)": "/ctml/reference/java/hologramrenderer-fabric",
             "CTMLHolograms (Fabric)": "/ctml/reference/java/ctmlholograms-fabric",

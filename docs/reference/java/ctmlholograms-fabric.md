@@ -32,6 +32,18 @@ Places a tree under an id, replacing any hologram already there.
 
 Same, with settings.
 
+### `public CTMLHologram spawn(String id, Attachment to, DOMTreeElement tree, DOMContext ctx)`
+
+Attaches a tree to a player under an id, turning to face the camera.
+
+### `public CTMLHologram spawn(String id, Attachment to, DOMTreeElement tree, DOMContext ctx, CTMLHologram.Settings settings)`
+
+Same, with settings. A fixed one keeps facing the way the player looks now. The player only has to be on the server: it is drawn whenever they are near.
+
+### `public boolean attach(String id, Attachment to)`
+
+Attaches a standing hologram to a player. Moving it detaches it again. False if the id doesn't exist.
+
 ### `public boolean move(String id, CTMLHologram.Place to)`
 
 Moves a hologram. False if the id doesn't exist.

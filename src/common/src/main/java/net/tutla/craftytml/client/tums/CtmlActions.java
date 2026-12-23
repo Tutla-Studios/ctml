@@ -106,7 +106,10 @@ public abstract class CtmlActions {
     /** Puts up the intro and the demo as a hologram. */
     protected abstract void demo(String id, UIRequest.Place place, UIRequest.Turn turn, UIRequest.Size size);
 
-    /** Moves a hologram. A world, yaw, pitch or roll that is not given stays as it was. */
+    /** Attaches a hologram to a player. */
+    protected abstract void attach(String id, UIRequest.Place to);
+
+    /** Moves a hologram, detaching it from a player. A world, yaw, pitch or roll that is not given stays as it was. */
     protected abstract void move(String id, UIRequest.Place place, UIRequest.Turn turn);
 
     /** Takes a hud or hologram down. Nothing happens if there is none. */

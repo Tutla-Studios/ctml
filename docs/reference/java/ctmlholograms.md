@@ -2,7 +2,7 @@
 title: "CTMLHolograms"
 summary: "All holograms on the server by id, ticked by one task."
 created: "2026-11-09"
-updated: "2026-12-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -41,6 +41,22 @@ Places a shared tree under an id, replacing any existing one. For per-player, us
 ### `public CTMLHologram spawn(String id, Location at, Function<Player, CTMLHologram.Content> factory, CTMLHologram.Settings settings)`
 
 Places a per-player hologram: the factory builds each nearby player a private tree, or returns null to show them nothing.
+
+### `public CTMLHologram spawn(String id, Attachment to, DOMTreeElement tree, DOMContext ctx)`
+
+Attaches a shared tree to an online player under an id, turning to face each viewer.
+
+### `public CTMLHologram spawn(String id, Attachment to, DOMTreeElement tree, DOMContext ctx, CTMLHologram.Settings settings)`
+
+Same, with settings. A fixed one keeps facing the way the player looks now.
+
+### `public CTMLHologram spawn(String id, Attachment to, Function<Player, CTMLHologram.Content> factory, CTMLHologram.Settings settings)`
+
+Attaches a per-player hologram to an online player: everyone near them sees a private tree above them.
+
+### `public boolean attach(String id, Attachment to)`
+
+Attaches a standing hologram to an online player. Moving it detaches it again. False if the id doesn't exist.
 
 ### `public boolean move(String id, Location to)`
 

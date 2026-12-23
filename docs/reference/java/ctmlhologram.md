@@ -2,7 +2,7 @@
 title: "CTMLHologram"
 summary: "A ctml tree in the world: a CTMLSurface not tied to one player."
 created: "2026-11-09"
-updated: "2026-12-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -13,6 +13,8 @@ A ctml tree in the world: a `CTMLSurface` not tied to one player. Centred on its
 Shared or per player, per `Settings.perPlayer()`. Shared: one tree, so everyone sees each player's clicks, hovers and drags. Per player: a factory builds each nearby player their own private tree.
 
 Players aren't frozen. If anything is clickable, each player in reach gets a private cursor, and clicks work as in a window via `CTMLClicks`: focus, then controls, then callbacks; draggables and scrollbars are picked up by one click and dropped by the next. Scrolling the hotbar scrolls the box under their look (the slot is kept only if something scrolled). hover: follows the nearest looking player; active: lights up on a press.
+
+Attached to a player, it glides along above their name tag instead, see `Attachment`.
 
 `View.presser()` is the last player to click, for callbacks. Holograms are not saved across restarts or reloads.
 
@@ -45,6 +47,10 @@ Whether each player gets their own tree.
 ### `public Location location(){ return location.clone(); }`
 
 Its centre, and facing when fixed.
+
+### `public Attachment attachment(){ return attachment; }`
+
+The player it is attached to, or null.
 
 ### `public boolean isInteractive(){ return interactive; }`
 

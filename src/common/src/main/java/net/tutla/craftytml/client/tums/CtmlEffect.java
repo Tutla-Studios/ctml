@@ -33,6 +33,8 @@ import java.util.function.Function;
  * ctml window|screen|hud|hologram open <id> [from <ui>] ...
  * ctml window|screen|hud|hologram create <id> with <markup> ...
  * ctml window close <player>, ctml screen close, ctml hud close <id>
+ * ctml hologram open <id> [from <ui>] attach to <player> [up <blocks>] ...
+ * ctml hologram attach <id> to <player> [up <blocks>]
  * ctml hologram move <id> at ..., remove <id>, demo [id] at ...
  * ctml window|screen|hud|hologram list as <variable>
  *
@@ -131,10 +133,19 @@ public final class CtmlEffect extends Node {
                 List<Object> ids = new ArrayList<>(ask(actions -> actions.list(kind)));
                 store(ids);
             }
+            case "attach" -> {
+                if (!hologram) wrong(action, "open, create, close or list");
+                String id = text();
+                UIRequest.Place to = attached();
+                act(actions -> actions.attach(id, to));
+            }
             case "move" -> {
                 if (!hologram) wrong(action, "open, create, close or list");
                 String id = text();
                 Options options = options(kind);
+                if (options.place != null && options.place.isAttached()) {
+                    error("SyntaxError", "To attach one that is already up: ctml hologram attach \"" + id + "\" to event_player");
+                }
                 if (options.place == null) error("SyntaxError", "Say where the hologram moves to: at x, y, z");
                 if (options.facing != null || options.perPlayer || options.sized) {
                     error("SyntaxError", "facing, size, scale and per_player are set when a hologram is put up. Open it again to change them");
@@ -149,7 +160,7 @@ public final class CtmlEffect extends Node {
                 if (options.perPlayer) error("SyntaxError", "The demo is one ui, so it cannot be per_player");
                 act(actions -> actions.demo(id, options.place(), options.turn(), options.size()));
             }
-            default -> wrong(action, hologram ? "open, create, demo, move, remove or list" : "open, create, close or list");
+            default -> wrong(action, hologram ? "open, create, demo, attach, move, remove or list" : "open, create, close or list");
         }
     }
 
@@ -246,7 +257,7 @@ public final class CtmlEffect extends Node {
 
         UIRequest.Place place(){
             if (place == null || world == null) return place;
-            return new UIRequest.Place(place.player(), place.x(), place.y(), place.z(), place.yaw(), world);
+            return new UIRequest.Place(place.player(), place.x(), place.y(), place.z(), place.yaw(), world, null);
         }
 
         UIRequest.Turn turn(){
@@ -276,6 +287,8 @@ public final class CtmlEffect extends Node {
                 break;
             } else if (accept("at")) {
                 options.place = place();
+            } else if (accept("attach")) {
+                options.place = attached();
             } else if (accept("world")) {
                 options.world = text();
             } else if (accept("facing")) {
@@ -294,13 +307,23 @@ public final class CtmlEffect extends Node {
         if (options.world != null && (options.place == null || options.place.player() != null)) {
             error("SyntaxError", "world goes with coordinates: at x, y, z world \"world_nether\"");
         }
+        if (options.place != null && options.place.isAttached() && options.pitch != null) {
+            error("SyntaxError", "pitch goes with a place, not with attach");
+        }
         return options;
+    }
+
+    /** Reads {@code to} and the player to hang above, and maybe how much higher. */
+    private UIRequest.Place attached(){
+        expect("to");
+        Object player = player();
+        return new UIRequest.Place(player, accept("up") ? number() : 0);
     }
 
     /** A player to stand in front of, or x, y, z and maybe a yaw. */
     private UIRequest.Place place(){
         Object first = value();
-        if (!(first instanceof Number x)) return new UIRequest.Place(player(first), 0, 0, 0, null, null);
+        if (!(first instanceof Number x)) return new UIRequest.Place(player(first), 0, 0, 0, null, null, null);
         comma();
         double y = number();
         comma();
@@ -310,7 +333,7 @@ public final class CtmlEffect extends Node {
             comma();
             yaw = number();
         }
-        return new UIRequest.Place(null, x.doubleValue(), y, z, yaw, null);
+        return new UIRequest.Place(null, x.doubleValue(), y, z, yaw, null, null);
     }
 
     // ---------------------------------------------------------------- reading the script

@@ -64,6 +64,7 @@ Everything `/ctml hologram` does:
 ctml hologram open "board" from "shop.ctml" at 0, 70, 0
 ctml hologram create "sign" with "<ctml><div text='hello'></div></ctml>" at event_player
 ctml hologram move "board" at 0, 72, 0
+ctml hologram attach "board" to event_player
 ctml hologram remove "board"
 ctml hologram demo at 0, 70, 0
 ctml hologram list as holograms
@@ -82,6 +83,28 @@ the same thing. After that, in any order:
 | `per_player` | Gives each player near it a ui of their own, on a server |
 
 `move` keeps the world, yaw, pitch and roll you don't mention.
+
+### Attached to a player
+
+With `attach to` in place of `at`, a hologram hangs above a player's name tag and goes wherever they go. It
+works the same on a client and on a server, and the script doesn't have to move anything:
+
+```text
+on player_join
+  ctml hologram open "tag " + event_player's name from "tag.ctml" attach to event_player size 80, 20 scale 2
+end
+```
+
+- `up 0.5` after the player hangs it half a block higher, and `up -0.5` lower.
+- It turns to face each viewer. For anything else, say `facing fixed` or `facing vertical`.
+- `ctml hologram attach "board" to event_player up 0.5` puts one that is already standing on a player, and
+  `move` takes it off again.
+- It's hidden while the player is dead, invisible or a spectator, and it's gone once they leave the server.
+- The player wearing it can't click it. Others can, and where it has nothing to click, their clicks go
+  through it, so a health bar never blocks a hit.
+
+On a client the player can also be one from `loop all players in server`. One who is too far away to see gets
+theirs when they come near.
 
 ## Size
 

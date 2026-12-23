@@ -16,7 +16,7 @@ It work on both client and server. Elements are written like html, styled with t
 - **Screen (Client):** A Custom Minecraft Screen, for Minecraft Clients (Fabric)
 - **HUD:** A Minecraft HUD, for Minecraft Clients
 - **Window (Server):** A 3d window embedded into the world using DisplayEntities on Spigot/Paper.
-- **Holograms:** A 3d UI standing in the world that you look at and click. On a server everyone can see it, on a client (Fabric) only that player does.
+- **Holograms:** A 3d UI standing in the world that you look at and click. On a server everyone can see it, on a client (Fabric) only that player does. It can also be attached to a player and go along above their name tag, on both.
 
 📖 **Full documentation @ [Tutla Wiki](https://wiki.tutla.net/ctml)**
 
@@ -25,6 +25,8 @@ It work on both client and server. Elements are written like html, styled with t
 1. Download the latest version from [Modrinth](https://modrinth.com/mod/ctml), and [Tums](https://modrinth.com/mod/tums)
 2. Drag and drop the downloaded `.jar` file into your `mods` folder
 3. Start Minecraft
+
+To check it works, join any world and run `/ctml help`. The mod's `/ctml` opens screens and holograms that only you see, in singleplayer and on any server, with the same words as the [server's](#command-list): `/ctml run <script>`, `/ctml hologram create <id> --attach=<player> <ctml>` and so on. On a server that has its own `/ctml` that you may use, yours is `/ctmlc`. Every one is explained in the [Fabric commands reference](https://wiki.tutla.net/ctml/reference/commands-fabric).
 
 ## How to install (for Servers)
 
@@ -53,7 +55,7 @@ Holograms are UIs that float in your world. On Spigot/Paper they are made of Dis
 | `/ctml execute [targets] [name] [--size=] [--scale=] [json] <ctml>` | Shows ctml written into the command itself. `targets` is a player or a selector like `@a`, the name defaults to `default`, and the json maps callbacks to commands: `{"buy":"give {player} diamond 1"}`                                                                                                                                                                                                                                                           |
 | `/ctml variable list\|put\|remove [name] [variable] [value]` | Lists, sets or clears the variables of an executed ui or a hologram, on every window of it straight away                                                                                                                                                                                                                                                                                                                                                          |
 | `/ctml callback list\|put\|remove [name] [callback] [command]` | Lists, sets or clears the callback commands of an executed ui or a hologram, on every window of it straight away                                                                                                                                                                                                                                                                                                                                                  |
-| `/ctml hologram create <id> [x y z] [yaw] [--options] [json] <ctml>` | Completely customizable hologram for everyone to see and click, at a place (`~` works) facing yaw. `--pitch=` and `--roll=` turn it, `--face=camera` or `--face=vertical` turn it to face each viewer, `--size=480x270` and `--scale=2` set how big it is, and `--per-player` gives every player a ui of their own. `open <id> <ui>` does the same with a registered ui, and `move`, `remove` and `list` manage them. Players looking at one get a cursor and can click, drag and scroll it |
+| `/ctml hologram create <id> [x y z] [yaw] [--options] [json] <ctml>` | Completely customizable hologram for everyone to see and click, at a place (`~` works) facing yaw. `--pitch=` and `--roll=` turn it, `--face=camera` or `--face=vertical` turn it to face each viewer, `--size=480x270` and `--scale=2` set how big it is, and `--per-player` gives every player a ui of their own. `--attach=<player>` hangs it above a player instead, wherever they go. `open <id> <ui>` does the same with a registered ui, and `attach`, `move`, `remove` and `list` manage them. Players looking at one get a cursor and can click, drag and scroll it |
 | `/ctml demo [player]` | Shows the intro and the demo                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `/ctml close [player]` | Closes a player's window                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `/ctml list [registered\|running]` | Names the registered uis, the windows open right now and who has them open, or both                                                                                                                                                                                                                                                                                                                                                                               |
@@ -162,7 +164,7 @@ These are all the various UI renderers you can render using CTML:
 - **`CTMLScreen`** opens it as a screen. The mouse and the keyboard reach it, so callbacks fire, boxes drag, scrollbars can be grabbed and `hover:` and other variants work.
 - **`CTMLHud`** draws it over the game as a hud. Everything a script runs still works except callbacks.
 - **`WindowRenderer`** shows it on a server, as a window in front of one player, who is held still until it closes. Works the same as a screen
-- **`HologramRenderer`** Creates a customizable hologram floating in the world. Everyone looking at it gets a cursor of their own and can click, drag and scroll it. A per-player hologram gives every player near it a ui of their own instead. Holograms are gone after a restart. Fabric has its own `HologramRenderer`, whose holograms only that client sees and which are gone when the player leaves the world.
+- **`HologramRenderer`** Creates a customizable hologram floating in the world. Everyone looking at it gets a cursor of their own and can click, drag and scroll it. A per-player hologram gives every player near it a ui of their own instead. Hand it an `Attachment` instead of a location and it goes along above a player. Holograms are gone after a restart. Fabric has its own `HologramRenderer`, whose holograms only that client sees and which are gone when the player leaves the world.
 
 *Note: A window or a hologram on a server is drawn out of display entities, so rounded corners, shadows, images and letter-spacing are left out there, and gradients are drawn in bands.*
 
@@ -225,6 +227,9 @@ As a hologram (Fabric, Client-Side)
 // its middle, then the yaw and pitch its front faces
 var place = new CTMLHologram.Place(minecraft.level.dimension(), new Vec3(0, 70, 0), 180, 0);
 new HologramRenderer(place).show("myui", tree, ctx);
+
+// or above a player, wherever they go
+new HologramRenderer(new Attachment(player.getUUID())).show("myui", tree, ctx);
 ```
 
 On server

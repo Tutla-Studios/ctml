@@ -98,19 +98,10 @@ public final class CTMLClicks {
         player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, SoundCategory.MASTER, 0.5f, 0.8f);
     }
 
-    /** Whether a control is filled in by a form (not a button or hidden). */
-    static boolean isControl(FormControl control){
-        if (!(control instanceof Input input)) return true;
-        return switch (input.kind()) {
-            case BUTTON, SUBMIT, RESET, HIDDEN -> false;
-            default -> true;
-        };
-    }
-
     /** The innermost form-filled control in the chain, or null. */
     private static CTMLLayout.Box control(List<CTMLLayout.Box> chain){
         for (int i = chain.size() - 1; i >= 0; i--) {
-            if (chain.get(i).element().getElement() instanceof FormControl control && isControl(control)) {
+            if (chain.get(i).element().getElement() instanceof FormControl control && CTMLEvents.isFilledIn(control)) {
                 return chain.get(i);
             }
         }

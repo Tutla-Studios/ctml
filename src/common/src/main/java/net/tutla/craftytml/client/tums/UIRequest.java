@@ -13,8 +13,20 @@ public record UIRequest(UIKind kind, String id, String ui, String markup, Object
                         Turn turn, Size size, boolean perPlayer) {
     public record Offset(double right, double up) {}
 
-    /** Where a hologram goes: in front of a player, or at coordinates, with a yaw and a world if given. */
-    public record Place(Object player, double x, double y, double z, Double yaw, String world) {}
+    /**
+     * Where a hologram goes: in front of a player, at coordinates, with a yaw and a world if given, or attached to a
+     * player, that many blocks up from just above their name tag.
+     */
+    public record Place(Object player, double x, double y, double z, Double yaw, String world, Double up) {
+        /** Attached to a player. */
+        public Place(Object player, double up){
+            this(player, 0, 0, 0, null, null, up);
+        }
+
+        public boolean isAttached(){
+            return up != null;
+        }
+    }
 
     /** How big a window or hologram is: the gui pixels it is laid out in, and how many times as large they are drawn. */
     public record Size(int width, int height, double scale) {

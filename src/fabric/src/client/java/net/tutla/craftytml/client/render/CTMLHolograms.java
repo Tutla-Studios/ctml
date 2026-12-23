@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
@@ -83,6 +84,36 @@ public final class CTMLHolograms {
         return hologram;
     }
 
+    /** Attaches a tree to a player under an id, turning to face the camera. */
+    public CTMLHologram spawn(String id, Attachment to, DOMTreeElement tree, DOMContext ctx){
+        return spawn(id, to, tree, ctx, CTMLHologram.Settings.DEFAULT.withFacing(CTMLHologram.Facing.CAMERA));
+    }
+
+    /**
+     * Same, with settings. A fixed one keeps facing the way the player looks now. The player only has to be on the
+     * server: it is drawn whenever they are near.
+     */
+    public CTMLHologram spawn(String id, Attachment to, DOMTreeElement tree, DOMContext ctx,
+                              CTMLHologram.Settings settings){
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null) throw new IllegalStateException("there is no world with players to attach a hologram to");
+        if (isGone(client, to)) throw new IllegalArgumentException("that player is not online");
+        Player player = client.level.getPlayerByUUID(to.player());
+        CTMLHologram.Place at = new CTMLHologram.Place(client.level.dimension(),
+                player == null ? Vec3.ZERO : player.position(), player == null ? 0 : player.getYRot(), 0);
+        CTMLHologram hologram = spawn(id, at, tree, ctx, settings);
+        hologram.attach(to);
+        return hologram;
+    }
+
+    /** Attaches a standing hologram to a player. Moving it detaches it again. False if the id doesn't exist. */
+    public boolean attach(String id, Attachment to){
+        CTMLHologram hologram = holograms.get(id);
+        if (hologram == null) return false;
+        hologram.attach(to);
+        return true;
+    }
+
     /** Moves a hologram. False if the id doesn't exist. */
     public boolean move(String id, CTMLHologram.Place to){
         CTMLHologram hologram = holograms.get(id);
@@ -128,9 +159,18 @@ public final class CTMLHolograms {
             pressed = null;
             return;
         }
+        for (CTMLHologram hologram : all()) {
+            if (hologram.attachment() != null && isGone(client, hologram.attachment())) remove(hologram.id());
+        }
         while (looked != null && client.gui.screen() == null && client.options.keyUse.consumeClick()) {
             looked.press(CTMLEvents.MouseButton.RIGHT);
         }
+    }
+
+    /** Whether a hologram's player left the server. One who is only too far away is still in its player list. */
+    private static boolean isGone(Minecraft client, Attachment to){
+        return client.level.getPlayerByUUID(to.player()) == null
+                && (client.getConnection() == null || client.getConnection().getPlayerInfo(to.player()) == null);
     }
 
     private InteractionResult use(Level level){
@@ -155,8 +195,9 @@ public final class CTMLHolograms {
 
         CameraRenderState camera = context.levelState().cameraRenderState;
         List<CTMLHologram> here = new ArrayList<>();
+        float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         for (CTMLHologram hologram : holograms.values()) {
-            if (hologram.place().level().equals(client.level.dimension())) here.add(hologram);
+            if (hologram.follow(client, partialTick) && hologram.place().level().equals(client.level.dimension())) here.add(hologram);
         }
 
         CTMLHologram.Point point = look(client, camera, here);
@@ -196,6 +237,7 @@ public final class CTMLHolograms {
         CTMLHologram.Point nearest = null;
         CTMLHologram on = null;
         for (CTMLHologram hologram : here) {
+            if (!hologram.takesClicks(client)) continue;
             CTMLHologram.Point point = hologram.lookedAt(camera, eye, look);
             if (point == null || !hologram.covers(point) || point.distance() > REACH) continue;
             if (nearest != null && point.distance() >= nearest.distance()) continue;

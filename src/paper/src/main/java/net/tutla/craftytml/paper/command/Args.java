@@ -16,11 +16,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.help.HelpTopic;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Argument parsing and tab completion lists for {@code /ctml}. */
@@ -47,6 +49,54 @@ public final class Args {
         if (sender instanceof Player player) return player;
         Reply.fail(sender, "The console has no window: name the player to show it to.");
         return null;
+    }
+
+    // ---- sizes ----
+
+    /** The options {@link #withoutSize} reads, as completion offers them. */
+    public static final List<String> SIZES = List.of("--size=", "--scale=");
+    private static final Pattern SIZE = Pattern.compile("([1-9]\\d{0,4})x([1-9]\\d{0,4})");
+
+    /**
+     * Strips --size= and --scale= from args into frame[0], which stays null if neither is given. Only words before the
+     * json or ctml count. Null, with a message, if one is invalid.
+     */
+    public static String[] withoutSize(CommandSender sender, String[] args, CTMLWindow.Frame[] frame){
+        List<String> plain = new ArrayList<>();
+        boolean markup = false;
+        for (String arg : args) {
+            markup |= arg.startsWith("<") || arg.startsWith("{");
+            String option = arg.toLowerCase();
+            CTMLWindow.Frame old = frame[0] == null ? CTMLWindow.Frame.DEFAULT : frame[0];
+            if (!markup && option.startsWith("--size")) {
+                Matcher size = SIZE.matcher(option.substring(Math.min(option.length(), "--size=".length())));
+                if (!size.matches()) {
+                    Reply.fail(sender, "--size takes a width and a height in pixels, like --size=480x270.");
+                    return null;
+                }
+                frame[0] = new CTMLWindow.Frame(Integer.parseInt(size.group(1)), Integer.parseInt(size.group(2)),
+                        old.blocksPerPixel(), old.distance());
+            } else if (!markup && option.startsWith("--scale")) {
+                String scale = option.substring(Math.min(option.length(), "--scale=".length()));
+                if (!NUMBER.matcher(scale).matches() || Double.parseDouble(scale) <= 0) {
+                    Reply.fail(sender, "--scale takes a number more than 0, like --scale=2.");
+                    return null;
+                }
+                frame[0] = new CTMLWindow.Frame(old.width(), old.height(),
+                        CTMLWindow.Frame.DEFAULT.blocksPerPixel() * Double.parseDouble(scale), old.distance());
+            } else {
+                plain.add(arg);
+            }
+        }
+        return plain.toArray(String[]::new);
+    }
+
+    /** The args completion counts: those already written without their --options, and the one being typed. */
+    public static String[] withoutOptions(String[] args){
+        List<String> kept = new ArrayList<>();
+        for (int i = 0; i < args.length - 1; i++) if (!args[i].startsWith("--")) kept.add(args[i]);
+        kept.add(args[args.length - 1]);
+        return kept.toArray(String[]::new);
     }
 
     // ---- the json in front of markup ----

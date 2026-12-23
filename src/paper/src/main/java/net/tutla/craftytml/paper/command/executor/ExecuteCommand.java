@@ -6,6 +6,7 @@ import net.tutla.craftytml.paper.command.Args;
 import net.tutla.craftytml.paper.command.ExecutedUIs;
 import net.tutla.craftytml.paper.command.Reply;
 import net.tutla.craftytml.paper.command.Subcommand;
+import net.tutla.craftytml.paper.render.CTMLWindow;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -16,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code /ctml execute [targets] [name] [json] <ctml>}: shows inline markup. Targets are a player or selector (e.g.
+ * {@code /ctml execute [targets] [name] [--size=] [--scale=] [json] <ctml>}: shows inline markup. Targets are a player or selector (e.g.
  * {@code @a}), defaulting to the sender. The optional json maps callback names to commands. Each target gets its own
  * unregistered tree, gone when their window closes.
  */
@@ -27,16 +28,20 @@ public final class ExecuteCommand extends Subcommand {
     private final ExecutedUIs executed;
 
     public ExecuteCommand(ExecutedUIs executed){
-        super("execute", "/ctml execute [targets] [name] [json] <ctml>", "Shows ctml written into the command itself.",
+        super("execute", "/ctml execute [targets] [name] [--size=] [--scale=] [json] <ctml>", "Shows ctml written into the command itself.",
                 "targets is a player or a selector like @a, and defaults to you.",
                 "name is what variable and callback find it by, and defaults to default.",
                 "json maps callbacks to commands run from the console: {\"buy\":\"give {player} diamond 1\"}.",
+                "--size=480x270 lays it out in that many pixels instead of 320x180, and --scale=2 draws them twice as large.",
                 "Everything after that is the ctml, built afresh for every target.");
         this.executed = executed;
     }
 
     @Override
     public boolean run(CommandSender sender, String[] args){
+        CTMLWindow.Frame[] frame = { null };
+        args = Args.withoutSize(sender, args, frame);
+        if (args == null) return true;
         if (args.length < 2) return usage(sender, "Give the ctml to show.");
         int at = 1;
         List<Player> targets;
@@ -80,7 +85,7 @@ public final class ExecuteCommand extends Subcommand {
                 return Reply.fail(sender, "That ctml built no ui. The console has its errors."
                         + (shown > 0 ? " It was shown to " + shown + " player(s) before that." : ""));
             }
-            if (Reply.show(sender, target, name, tree, executed.context(name, tree, target, callbacks))) shown++;
+            if (Reply.show(sender, target, name, tree, executed.context(name, tree, target, callbacks), frame[0])) shown++;
         }
         if (shown == 0) return true; // each failure has already been said
         String callbacksSaid = callbacks.isEmpty() ? "" : " with " + callbacks.size()
@@ -93,6 +98,11 @@ public final class ExecuteCommand extends Subcommand {
     @Override
     public List<String> complete(CommandSender sender, String[] args){
         String typed = args[args.length - 1];
+        boolean written = Arrays.stream(args).anyMatch(arg -> arg.startsWith("<") || arg.startsWith("{"));
+        if (!written) {
+            if (typed.startsWith("-")) return Args.matching(Args.SIZES, typed);
+            args = Args.withoutOptions(args);
+        }
         int at = 1;
         List<String> options = new ArrayList<>();
         // the targets, the first time round

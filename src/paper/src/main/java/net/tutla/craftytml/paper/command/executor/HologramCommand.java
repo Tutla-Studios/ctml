@@ -13,6 +13,7 @@ import net.tutla.craftytml.paper.command.Subcommand;
 import net.tutla.craftytml.paper.render.CTMLHologram;
 import net.tutla.craftytml.paper.render.CTMLHolograms;
 import net.tutla.craftytml.paper.render.CTMLSurface;
+import net.tutla.craftytml.paper.render.CTMLWindow;
 import net.tutla.craftytml.paper.render.HologramRenderer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -43,18 +44,20 @@ public final class HologramCommand extends Subcommand {
     private static final List<String> ACTIONS = List.of("create", "open", "demo", "move", "remove", "list");
     private static final List<String> YAWS = List.of("0", "90", "180", "-90");
     private static final List<String> OPTIONS = List.of("--face=fixed", "--face=vertical", "--face=camera",
-            "--pitch=", "--roll=", "--per-player", "--shared");
+            "--pitch=", "--roll=", "--size=", "--scale=", "--per-player", "--shared");
     private static final List<String> TURNS = List.of("--pitch=", "--roll=");
 
-    /** Parsed --options, null if not given: facing, pitch and roll in degrees, and per-player. */
-    private record Options(CTMLSurface.Facing facing, Double pitch, Double roll, Boolean perPlayer) {
-        static final Options NONE = new Options(null, null, null, null);
+    /** Parsed --options, null if not given: facing, pitch and roll in degrees, per-player, and size. */
+    private record Options(CTMLSurface.Facing facing, Double pitch, Double roll, Boolean perPlayer,
+                           CTMLWindow.Frame frame) {
+        static final Options NONE = new Options(null, null, null, null, null);
 
         CTMLHologram.Settings settings(){
             CTMLHologram.Settings settings = CTMLHologram.Settings.DEFAULT;
             if (facing != null) settings = settings.withFacing(facing);
             if (roll != null) settings = settings.withRoll(roll);
             if (perPlayer != null) settings = settings.withPerPlayer(perPlayer);
+            if (frame != null) settings = settings.withFrame(frame);
             return settings;
         }
 
@@ -78,6 +81,7 @@ public final class HologramCommand extends Subcommand {
                 "Coordinates take ~ like any command; without them it goes 3 blocks in front of you.",
                 "yaw is the way its front faces; without it, it faces you. --pitch= tilts it and --roll= rolls it, in degrees.",
                 "--face=camera turns it to face every viewer, --face=vertical only about the upright, --face=fixed keeps it still.",
+                "--size=480x270 lays it out in that many pixels instead of 320x180, and --scale=2 draws them twice as large.",
                 "--per-player gives each player near it a ui of their own that only they see and use; --shared, the default, is one for everyone.",
                 "Anyone looking at it within 6 blocks gets a cursor and can click it; hover follows the nearest of them.",
                 "variable and callback reach it by its id.",
@@ -109,6 +113,9 @@ public final class HologramCommand extends Subcommand {
      * option is invalid.
      */
     private static String[] withoutOptions(CommandSender sender, String[] args, Options[] options){
+        CTMLWindow.Frame[] frame = { null };
+        args = Args.withoutSize(sender, args, frame);
+        if (args == null) return null;
         List<String> plain = new ArrayList<>();
         CTMLSurface.Facing facing = null;
         Double pitch = null, roll = null;
@@ -142,12 +149,12 @@ public final class HologramCommand extends Subcommand {
                 case "per-player" -> perPlayer = true;
                 case "shared" -> perPlayer = false;
                 default -> {
-                    Reply.fail(sender, arg + " is not an option. They are --face=, --pitch=, --roll=, --per-player and --shared.");
+                    Reply.fail(sender, arg + " is not an option. They are --face=, --pitch=, --roll=, --size=, --scale=, --per-player and --shared.");
                     return null;
                 }
             }
         }
-        options[0] = new Options(facing, pitch, roll, perPlayer);
+        options[0] = new Options(facing, pitch, roll, perPlayer, frame[0]);
         return plain.toArray(String[]::new);
     }
 
@@ -235,8 +242,8 @@ public final class HologramCommand extends Subcommand {
         String id = args[2];
         CTMLHolograms holograms = CraftytmlPaper.holograms();
         if (holograms.get(id) == null) return Reply.fail(sender, "There is no hologram called " + id + ".");
-        if (options.facing() != null || options.perPlayer() != null) {
-            return Reply.usage(sender, "Which way a hologram faces and whether it is per player are set when it is put up: "
+        if (options.facing() != null || options.perPlayer() != null || options.frame() != null) {
+            return Reply.usage(sender, "Which way a hologram faces, its size and whether it is per player are set when it is put up: "
                     + "put it up again under the same id to change them.", MOVE);
         }
         int[] next = { 3 };
@@ -264,7 +271,7 @@ public final class HologramCommand extends Subcommand {
         return true;
     }
 
-    /** A hologram's location, pitch and roll if set, facing, and audience. */
+    /** A hologram's location, pitch and roll if set, facing, size if not the usual, and audience. */
     private static String describe(CTMLHologram hologram){
         CTMLHologram.Settings settings = hologram.settings();
         Location at = hologram.location();
@@ -273,6 +280,13 @@ public final class HologramCommand extends Subcommand {
         if (settings.roll() != 0) out.append(String.format(", roll %.0f", settings.roll()));
         if (settings.facing() != CTMLSurface.Facing.FIXED) out.append(", turning to face ")
                 .append(settings.facing() == CTMLSurface.Facing.CAMERA ? "each viewer" : "each viewer upright");
+        CTMLWindow.Frame frame = settings.frame(), usual = CTMLWindow.Frame.DEFAULT;
+        if (frame.width() != usual.width() || frame.height() != usual.height()) {
+            out.append(", ").append(frame.width()).append("x").append(frame.height()).append(" pixels");
+        }
+        if (frame.blocksPerPixel() != usual.blocksPerPixel()) {
+            out.append(String.format(", scale %.2f", frame.blocksPerPixel() / usual.blocksPerPixel()));
+        }
         out.append(hologram.isPerPlayer() ? ", one for each player" : ", shared");
         return out.toString();
     }
@@ -327,10 +341,7 @@ public final class HologramCommand extends Subcommand {
             return Args.matching(args[1].equalsIgnoreCase("move") ? TURNS : OPTIONS, typed);
         }
         // the options already written take no part in where the rest of the arguments fall
-        List<String> kept = new ArrayList<>();
-        for (int i = 0; i < args.length - 1; i++) if (!args[i].startsWith("--")) kept.add(args[i]);
-        kept.add(typed);
-        args = kept.toArray(String[]::new);
+        args = Args.withoutOptions(args);
         int at = args.length - 1;
         if (at == 1) return Args.matching(ACTIONS, typed);
         String action = args[1].toLowerCase();

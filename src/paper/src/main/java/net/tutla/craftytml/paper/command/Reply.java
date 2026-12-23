@@ -3,7 +3,7 @@ package net.tutla.craftytml.paper.command;
 import net.tutla.craftytml.client.dom.DOMContext;
 import net.tutla.craftytml.client.dom.DOMTreeElement;
 import net.tutla.craftytml.paper.CraftytmlPaper;
-import net.tutla.craftytml.paper.render.WindowRenderer;
+import net.tutla.craftytml.paper.render.CTMLWindow;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
@@ -51,9 +51,10 @@ public final class Reply {
                 + String.format(" %.1f %.1f %.1f, facing %.0f", at.getX(), at.getY(), at.getZ(), at.getYaw());
     }
 
-    public static boolean show(CommandSender sender, Player target, String name, DOMTreeElement tree, DOMContext ctx){
+    public static boolean show(CommandSender sender, Player target, String name, DOMTreeElement tree, DOMContext ctx,
+                               CTMLWindow.Frame frame){
         try {
-            new WindowRenderer(target).show(name, tree, ctx);
+            CraftytmlPaper.windows().open(target, name, tree, ctx, frame == null ? CTMLWindow.Frame.DEFAULT : frame);
             return true;
         } catch (RuntimeException e) {
             CraftytmlPaper.getPlugin(CraftytmlPaper.class).getLogger()

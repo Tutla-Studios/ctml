@@ -128,6 +128,8 @@ Options written anywhere between the id and the markup change how a hologram sta
 | `--face=vertical` | It turns to face every viewer but stays upright, like a sign spinning on a post. |
 | `--shared` | The default: one ui everyone sees. One player's click, hover or drag is seen by all. |
 | `--per-player` | Every player near it gets a ui of their own that only they see and use. |
+| `--size=<width>x<height>` | How many pixels it is laid out in, 320x180 if left out. |
+| `--scale=<times>` | Draws every pixel that many times as large, so the same layout gets bigger or smaller. |
 
 ```text
 /ctml hologram create sign ~ ~2 ~ --face=vertical <ctml class="bg-slate-900/80 p-2"><div text="welcome"></div></ctml>
@@ -277,6 +279,13 @@ another size:
 
 ```java
 CraftytmlPaper.windows().open(player, "map", tree, ctx, new CTMLWindow.Frame(480, 270, 0.008, 3.0));
+```
+
+From a command, `open`, `run` and `execute` take the size in pixels and a scale, before any json or ctml:
+
+```text
+/ctml open shop.ctml Steve --size=480x270 --scale=0.8
+/ctml execute @a --size=160x90 <ctml class="bg-slate-900 p-2"><div text="hello"></div></ctml>
 ```
 
 ### Where a window goes

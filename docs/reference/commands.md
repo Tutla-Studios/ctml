@@ -2,7 +2,7 @@
 title: "Commands"
 summary: "Every /ctml subcommand on a Paper, Spigot or Bukkit server: how it is written and what it does."
 created: "2026-11-09"
-updated: "2026-11-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -28,29 +28,31 @@ are what `/ctml help` prints in game, and [Paper and Spigot](/ctml/tutorial/pape
 ## open
 
 ```text
-/ctml open <name> [player]
+/ctml open <name> [player] [--size=] [--scale=]
 ```
 
 Shows a registered ui to a player.
 
 - name is a ui in the registry: /ctml list registered names them.
 - Leave the player out to show it to yourself.
+- --size=480x270 lays it out in that many pixels instead of 320x180, and --scale=2 draws them twice as large.
 
 ## run
 
 ```text
-/ctml run <script> [player]
+/ctml run <script> [player] [--size=] [--scale=]
 ```
 
 Runs a script from the ui folder again, as a ui of that player's own.
 
 - script is a file in plugins/CraftyTML/ui.
 - The script sees the player as player, and the tree it builds is not registered.
+- --size=480x270 lays it out in that many pixels instead of 320x180, and --scale=2 draws them twice as large.
 
 ## execute
 
 ```text
-/ctml execute [targets] [name] [json] <ctml>
+/ctml execute [targets] [name] [--size=] [--scale=] [json] <ctml>
 ```
 
 Shows ctml written into the command itself.
@@ -58,6 +60,7 @@ Shows ctml written into the command itself.
 - targets is a player or a selector like @a, and defaults to you.
 - name is what variable and callback find it by, and defaults to default.
 - json maps callbacks to commands run from the console: {"buy":"give {player} diamond 1"}.
+- --size=480x270 lays it out in that many pixels instead of 320x180, and --scale=2 draws them twice as large.
 - Everything after that is the ctml, built afresh for every target.
 
 ## hologram
@@ -75,6 +78,7 @@ Stands a ui in the world for everyone to see.
 - Coordinates take ~ like any command; without them it goes 3 blocks in front of you.
 - yaw is the way its front faces; without it, it faces you. --pitch= tilts it and --roll= rolls it, in degrees.
 - --face=camera turns it to face every viewer, --face=vertical only about the upright, --face=fixed keeps it still.
+- --size=480x270 lays it out in that many pixels instead of 320x180, and --scale=2 draws them twice as large.
 - --per-player gives each player near it a ui of their own that only they see and use; --shared, the default, is one for everyone.
 - Anyone looking at it within 6 blocks gets a cursor and can click it; hover follows the nearest of them.
 - variable and callback reach it by its id.

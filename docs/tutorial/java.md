@@ -2,7 +2,7 @@
 title: "Driving it from java"
 summary: "Markup written in java, a ctml tree inside your own gui, reading back what a script was told, and checking a layout headless."
 created: "2026-11-01"
-updated: "2026-11-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -39,9 +39,14 @@ public class MyScreen extends Screen {
     private final DOMTreeElement tree;
     private CTMLLayout.Box layout;
 
+    public MyScreen(DOMTreeElement tree){
+        super(Component.literal("my screen"));
+        this.tree = tree;
+    }
+
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick){
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics){
+        super.extractRenderState(graphics);
 
         layout = CTMLRenderer.layout(tree, graphics.guiWidth(), graphics.guiHeight());
         CTMLRenderer.paint(layout, graphics);
@@ -83,7 +88,7 @@ plugin:
 - **Showing a tree** goes through a renderer: `new WindowRenderer(player)` or
   `new HologramRenderer(location)`.
 - **Code that takes a `UIRenderer`** rather than one of those runs on both a client
-  (`new ScreenRenderer()`) and a server unchanged. That's how the bundled intro and demo are written.
+  (`new ScreenRenderer()` or `new HologramRenderer(place)`) and a server unchanged. That's how the bundled intro and demo are written.
 - **Reaching into the tree** works the same, and `CTMLDiagnostics` reports bad classes the same way.
 
 A window is a surface of text displays laid out against the vanilla font, sized by

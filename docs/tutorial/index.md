@@ -1,6 +1,6 @@
 ---
 title: "Tutorial"
-summary: "Build a CraftyTML screen and a hud from nothing, one idea at a time, on a client or a server."
+summary: "Build a CraftyTML screen, hud and hologram from nothing, one idea at a time, on a client or a server."
 created: "2026-11-01"
 updated: "2026-12-23"
 isdoc: true
@@ -34,7 +34,7 @@ It assumes you have the dependency in place and a `.ctml` file being read, which
 Three things do the work, and keeping them apart is most of understanding CraftyTML:
 
 - **The tree.** A `.ctml` file is read once and becomes a `DOMTreeElement` with everything under it.
-  Nothing in the file says whether it is a screen or a hud.
+  Nothing in the file says whether it is a screen, a hud or a hologram.
 - **The context.** A `DOMContext` holds the variables the tree reads and the callbacks it names. It
   is also how you reach into the tree by id.
 - **The view.** On a client, a `CTMLScreen` opens the tree as a screen, a `CTMLHud` draws the same
@@ -59,7 +59,7 @@ never fire. Everything else is the same.
 ## Two things to know up front
 
 A `.ctml` file is read into the `UIRegistry` at startup only, so an edit needs the game, or the server,
-restarted. And every element is written with a closing tag, except `<hr>`, `<br>` and `<img>`, which hold nothing and may be written
-either way.
+restarted. And every element is written with a closing tag, except `<hr>`, `<br>` and `<img>`, which
+hold nothing and may be written either way.
 
 The tutorial shows its uis from java. To do it from a script instead, see [Tums scripts](/ctml/tutorial/tums).

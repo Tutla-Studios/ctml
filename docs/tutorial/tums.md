@@ -120,6 +120,9 @@ ctml variable put mine "coins" to 5
 ctml window open mine from "shop" to event_player
 ```
 
+`get` and `list` put what they find in the script variable after `as`, making it if it isn't there yet. They
+don't return a value, so `set coins to ctml variable get ...` is an error.
+
 `get` also reads a variable java put on an open ui, and gives `nothing` if there is none. On a server these
 are the same variables `/ctml variable` sets.
 

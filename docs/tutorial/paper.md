@@ -250,7 +250,8 @@ ctx.putCallBack("buy", callback -> {
 renderer.show("shop.ctml", tree, ctx);
 ```
 
-`renderer` is `new ScreenRenderer()` on a client and `new WindowRenderer(player)` on a server. Code that
+`renderer` is `new ScreenRenderer()` on a client and `new WindowRenderer(player)` on a server, or the
+`HologramRenderer` of either. Code that
 takes a `UIRenderer` and doesn't care which one it gets runs on both platforms unchanged. The intro and
 the demo work this way: `DemoIntro.open(renderer)` is the same call on both.
 

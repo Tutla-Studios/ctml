@@ -7,8 +7,10 @@ import net.tutla.craftytml.client.dom.DOMTreeElement;
  * Shows a tree; the only platform-specific part. Pass it a tree from {@code CTMLAPI} or {@link UIRegistry} and its
  * {@link DOMContext}:
  * <ul>
- * <li>Fabric: {@code ScreenRenderer} opens a {@code CTMLScreen};
- * <li>Paper/Spigot: {@code WindowRenderer} opens a window for one player.
+ * <li>Fabric: {@code ScreenRenderer} opens a {@code CTMLScreen}, and {@code HologramRenderer} stands it in the world for
+ * this client only;
+ * <li>Paper/Spigot: {@code WindowRenderer} opens a window for one player, and {@code HologramRenderer} stands it in the
+ * world for everyone.
  * </ul>
  */
 public interface UIRenderer {

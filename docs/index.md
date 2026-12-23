@@ -76,7 +76,7 @@ To get started, follow these steps:
 ├── gradlew
 ├── gradlew.bat
 ├── libs
-│   └── craftytml-0.1.0.jar <-- here!
+│   └── craftytml-26.4.1-1.1.0.jar <-- here!
 ├── LICENSE
 ├── README.md
 ├── settings.gradle
@@ -93,6 +93,7 @@ dependencies {
 
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     implementation files("libs/[MOD FILENAME].jar") // <---- HERE!
+    implementation "maven.modrinth:tums:1.0.1" // CraftyTML needs Tums, from https://api.modrinth.com/maven
 }
 ```
 3. Import `CTMLAPI` and start developing!
@@ -105,7 +106,7 @@ The same jar is the plugin. Compile against it and the server's api, and load af
 ```groovy
 dependencies {
     compileOnly "io.papermc.paper:paper-api:26.4.1.build.83-alpha"
-    compileOnly files("libs/craftytml-0.1.0.jar")
+    compileOnly files("libs/craftytml-26.4.1-1.1.0.jar")
 }
 ```
 

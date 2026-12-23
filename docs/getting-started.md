@@ -19,6 +19,7 @@ This page gets the dependency in place and a screen on the display. The
 - A Fabric mod project for minecraft 26.4.1
 - Java 25
 - The CraftyTML jar, from [Modrinth](https://modrinth.com/mod/ctml)
+- [Tums](https://modrinth.com/mod/tums), which CraftyTML won't load without
 
 The first half of this page sets up a Fabric client mod. Writing a plugin instead? Skip to
 [On a server](#on-a-server): everything except the setup and the last line of showing a tree is the same.
@@ -32,19 +33,24 @@ your-mod/
 ├── build.gradle
 ├── gradle.properties
 ├── libs
-│   └── ctml-0.1.0.jar
+│   └── craftytml-26.4.1-1.1.0.jar
 └── src
 ```
 
-Then depend on it in `build.gradle`:
+Then depend on it in `build.gradle`, along with Tums, which CraftyTML runs its scripts with:
 
 ```groovy
+repositories {
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-    implementation files("libs/ctml-0.1.0.jar")
+    implementation files("libs/craftytml-26.4.1-1.1.0.jar")
+    implementation "maven.modrinth:tums:1.0.1"
 }
 ```
 
@@ -76,20 +82,11 @@ Three things are worth noticing already:
 
 ## Run the scripts
 
-Point CraftyTML at the folder once, on your client initialiser:
+There is nothing to do for that folder: CraftyTML reads every file in it as the game starts, and registers
+the tree each one produces under its file name. For a folder of your own, call `CTMLAPI.runAllScripts(path)`
+once on your client initialiser.
 
-```java
-public class ExampleModClient implements ClientModInitializer {
-    @Override
-    public void onInitializeClient(){
-        Path ui = FabricLoader.getInstance().getGameDir().resolve("ctml/ui");
-        CTMLAPI.runAllScripts(ui);
-    }
-}
-```
-
-Every file in the folder is read and the tree it produces is registered under its file name. Nothing
-is shown yet: a tree is just a tree until you build a screen or a hud around it.
+Nothing is shown yet: a tree is just a tree until you build a screen, a hud or a hologram around it.
 
 ## Show it
 
@@ -148,7 +145,7 @@ repositories {
 
 dependencies {
     compileOnly "io.papermc.paper:paper-api:26.4.1.build.83-alpha"
-    compileOnly files("libs/craftytml-0.1.0.jar")
+    compileOnly files("libs/craftytml-26.4.1-1.1.0.jar")
 }
 ```
 

@@ -1,8 +1,8 @@
 ---
 title: "Java API"
-summary: "The CraftyTML classes a mod talks to: building a tree, showing it as a screen or a hud, and driving it from java."
+summary: "The CraftyTML classes a mod talks to: building a tree, showing it as a screen, a hud, a window or a hologram, and driving it from java."
 created: "2026-11-01"
-updated: "2026-12-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -27,6 +27,10 @@ The classes a mod talks to, with the javadoc the source carries.
 | [CTMLDiagnostics](/ctml/reference/java/ctmldiagnostics) | Reports script problems without stopping the parse, unlike the interpreter's error(). |
 | [UIRenderer](/ctml/reference/java/uirenderer) | Shows a tree; the only platform-specific part. |
 | [ScreenRenderer](/ctml/reference/java/screenrenderer) | The client UIRenderer: opens trees as a CTMLScreen over the current screen; links go through minecraft's confirm screen. |
+| [HologramRenderer (Fabric)](/ctml/reference/java/hologramrenderer-fabric) | The client UIRenderer for holograms: shows a tree standing in the world, replacing what it showed before. |
+| [CTMLHolograms (Fabric)](/ctml/reference/java/ctmlholograms-fabric) | All of this client's holograms by id. |
+| [CTMLHologram (Fabric)](/ctml/reference/java/ctmlhologram-fabric) | Draws the same tree a CTMLScreen would, but standing in the world. |
+| [CraftytmlClient](/ctml/reference/java/craftytmlclient) | Fabric client entry point. |
 | [WindowRenderer](/ctml/reference/java/windowrenderer) | Server UIRenderer for one player: opens trees as a window, replacing any open one; links go to their chat. |
 | [HologramRenderer](/ctml/reference/java/hologramrenderer) | UIRenderer for holograms: shows a tree at a location for everyone, replacing what it showed before. |
 | [CTMLHolograms](/ctml/reference/java/ctmlholograms) | All holograms on the server by id, ticked by one task. |

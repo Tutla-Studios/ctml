@@ -19,6 +19,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+/**
+ * Fabric client entry point. Runs every script in {@code ctml/ui} in the game folder through {@code CTMLAPI} into the
+ * {@code UIRegistry}, and starts drawing {@link #holograms()}.
+ */
 public class CraftytmlClient implements ClientModInitializer {
     Path gameDir = FabricLoader.getInstance().getGameDir();
     Path ctmlDir = gameDir.resolve("ctml/ui");

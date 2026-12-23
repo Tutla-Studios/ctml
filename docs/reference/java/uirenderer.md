@@ -2,7 +2,7 @@
 title: "UIRenderer"
 summary: "Shows a tree; the only platform-specific part."
 created: "2026-11-09"
-updated: "2026-12-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -10,8 +10,8 @@ isdoc: true
 
 Shows a tree; the only platform-specific part. Pass it a tree from `CTMLAPI` or `UIRegistry` and its `DOMContext`:
 
-- Fabric: `ScreenRenderer` opens a `CTMLScreen`;
-- Paper/Spigot: `WindowRenderer` opens a window for one player.
+- Fabric: `ScreenRenderer` opens a `CTMLScreen`, and `HologramRenderer` stands it in the world for this client only;
+- Paper/Spigot: `WindowRenderer` opens a window for one player, and `HologramRenderer` stands it in the world for everyone.
 
 ```java
 import net.tutla.craftytml.client.render.UIRenderer;

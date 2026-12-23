@@ -70,6 +70,7 @@ group_title(){ case "$1" in
   *) echo "$1";; esac; }
 
 # the classes the java reference is built from, in sidebar order: file:Title
+# <file>:<class>, and where a class of the same name is on the other platform, :<platform> to tell its page apart
 JAVA_API="
 CTMLAPI.java:CTMLAPI
 render/UIRegistry.java:UIRegistry
@@ -86,6 +87,10 @@ ctml/style/TailwindParser.java:TailwindParser
 ctml/CTMLDiagnostics.java:CTMLDiagnostics
 render/UIRenderer.java:UIRenderer
 render/ScreenRenderer.java:ScreenRenderer
+render/HologramRenderer.java:HologramRenderer:Fabric
+render/CTMLHolograms.java:CTMLHolograms:Fabric
+render/CTMLHologram.java:CTMLHologram:Fabric
+CraftytmlClient.java:CraftytmlClient
 paper/render/WindowRenderer.java:WindowRenderer
 paper/render/HologramRenderer.java:HologramRenderer
 paper/render/CTMLHolograms.java:CTMLHolograms
@@ -999,13 +1004,14 @@ first_sentence(){
 }
 
 gen_java(){
-    local rel title file out sig doc
+    local rel title class platform file out sig doc
     local links=""
     for entry in $JAVA_API; do
-        rel="${entry%%:*}"; title="${entry##*:}"
+        IFS=: read -r rel class platform <<< "$entry"
+        title="$class${platform:+ ($platform)}"
         file="$(api_file "$rel")"
         [ -f "$file" ] || { echo "JAVA_API names a file that is not there: $rel" >&2; exit 1; }
-        out="reference/java/$(echo "$title" | tr 'A-Z' 'a-z').md"
+        out="reference/java/$(echo "$class${platform:+-$platform}" | tr 'A-Z' 'a-z').md"
         links="$links$title|$out|$rel
 "
         local dir pkg
@@ -1017,7 +1023,7 @@ gen_java(){
         {
             jdoc_body "$file"
             echo
-            printf '```java\nimport %s.%s;\n```\n\n' "$pkg" "$title"
+            printf '```java\nimport %s.%s;\n```\n\n' "$pkg" "$class"
             echo '## Members'
             echo
             members "$file" | while IFS='|' read -r _ sig doc; do
@@ -1167,7 +1173,7 @@ INTRO
             printf '| [%s](%s) | %s |\n' "$title" "$BASE/${out%.md}" "$(first_sentence "$(api_file "$rel")")"
         done < "$WORK/javalinks.tsv"
     } | emit "reference/java/index.md" "Java API" \
-        "The CraftyTML classes a mod talks to: building a tree, showing it as a screen or a hud, and driving it from java."
+        "The CraftyTML classes a mod talks to: building a tree, showing it as a screen, a hud, a window or a hologram, and driving it from java."
 }
 
 # ---------------------------------------------------------------------------- sidebar

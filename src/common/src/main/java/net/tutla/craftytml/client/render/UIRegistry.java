@@ -9,8 +9,8 @@ import java.util.Set;
 /**
  * Trees run by {@link net.tutla.craftytml.client.CTMLAPI}, by file name or the given name for markup.
  *
- * <p>Order is run order (ui folder listing order). Registered trees aren't shown until a screen or hud is built around
- * them.
+ * <p>Order is run order (ui folder listing order). Registered trees aren't shown until something, like a screen or a
+ * hologram, is built around them.
  */
 public class UIRegistry {
     private static final LinkedHashMap<String, DOMTreeElement> UIMapping = new LinkedHashMap<>();

@@ -2,7 +2,7 @@
 title: "UIRegistry"
 summary: "Trees run by CTMLAPI, by file name or the given name for markup."
 created: "2026-11-01"
-updated: "2026-12-09"
+updated: "2026-12-23"
 isdoc: true
 ---
 
@@ -10,7 +10,7 @@ isdoc: true
 
 Trees run by `CTMLAPI`, by file name or the given name for markup.
 
-Order is run order (ui folder listing order). Registered trees aren't shown until a screen or hud is built around them.
+Order is run order (ui folder listing order). Registered trees aren't shown until something, like a screen or a hologram, is built around them.
 
 ```java
 import net.tutla.craftytml.client.render.UIRegistry;
